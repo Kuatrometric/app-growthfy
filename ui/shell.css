@@ -76,6 +76,8 @@
 .user-btn .who span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 #user-menu [data-popover] { min-width: 14rem; }
 
+#demo-meeting-title { font-size: var(--fs-3xl); font-weight: 600; line-height: 1.3; letter-spacing: var(--h1-track); text-wrap: balance; }
+
 /* ---------- Estructura principal ---------- */
 .app-main { min-height: 100dvh; display: flex; flex-direction: column; min-width: 0; overflow-x: clip; }
 .topbar { position: sticky; top: 0; z-index: 20; height: 3.25rem; display: flex; align-items: center; gap: var(--space-8);

@@ -8,6 +8,7 @@ import { SERVICES, TEAM_SIZES, normalizeProfile } from './data/onboarding.js';
 import { withThemeTransition } from './motion.js';
 import { TARGETS } from './alerts.js';
 import { deepLink } from './data/deeplink.js';
+import { whatsappUrl } from './data/brand.js';
 
 // Módulos que la agencia tiene activos (null = todos). Inicio, Equipo y Agencia nunca se apagan: así nadie se queda sin poder volver a encenderlos.
 const ALWAYS_ON = ['home', 'team', 'agency'];
@@ -43,6 +44,7 @@ const BADGE_META = {
   dev: { tone: 'info', title: n => pl(n, 'reporte nuevo', 'reportes nuevos') },
 };
 const CMD_RECENT_KEY = 'gf:cmd-recent';
+const DEMO_PHONE = '+54 9 260 427 2400';
 /**
  * Refresco automático del módulo activo (docs/MODULES.md → «Refresco automático»): al volver a la pestaña o a la ventana después de
  * REFRESH_AWAY_MS y cada REFRESH_EVERY_MS mientras está visible. Si hay un panel abierto, cambios sin guardar o se está escribiendo
@@ -102,6 +104,10 @@ export function createShell(views) {
     me: null, tenant: null, settings: null, cmdQ: '', timer: null, timerNow: Date.now(), isDev: false, noBackend: false, routeNotice: null,
     report: { text: '', error: '', busy: false, done: false },
     demoPersonas: demo ? DEMO_PERSONAS : [],
+    demoContact: demo ? {
+      phone: DEMO_PHONE, tel: 'tel:' + DEMO_PHONE.replaceAll(' ', ''),
+      whatsapp: whatsappUrl(DEMO_PHONE, '¡Hola! Quiero agendar una reunión para instalar Growthfy en mi agencia.'),
+    } : null,
 
     // ---- arranque y sesión
     async boot() {
@@ -393,6 +399,19 @@ export function createShell(views) {
       await db.auth.signOut();
       Object.assign(this, { me: null, tenant: null, view: 'login', isDev: false });
       this.announce();
+    },
+
+    // Una vez por visita, incluso al cambiar de sección o de persona en la demo.
+    watchDemoClicks(dialog) {
+      let clicks = 0;
+      const count = event => {
+        if (!event.isTrusted || !event.detail) return;   // ignorar .click() internos y clics reenviados por un label
+        if (++clicks <= 10) return;
+        document.removeEventListener('click', count, { capture: true });
+        // La navegación o la apertura de una ficha debe terminar antes de mostrar el diálogo.
+        requestAnimationFrame(() => dialog.showModal());
+      };
+      document.addEventListener('click', count, { capture: true });
     },
 
     async switchPersona(id) {
