@@ -449,7 +449,7 @@
         <div class="row"><img src="/assets/logo-black.svg" width="32" height="32" alt=""><strong>Growthfy</strong></div>
         <header>
           <h2 id="demo-meeting-title">Agendá una reunión para que lo instalemos en tu agencia</h2>
-          <p id="demo-meeting-contact">Kuatrometric · <a class="link-u nowrap" :href="demoContact.tel" x-text="demoContact.phone"></a></p>
+          <p id="demo-meeting-contact">Llamanos al <a class="link-u nowrap" :href="demoContact.tel" x-text="demoContact.phone"></a></p>
         </header>
         <footer>
           <button type="button" class="btn" data-variant="outline" @click="$el.closest('dialog').close()">Seguir en la demo</button>
@@ -457,6 +457,12 @@
             <svg class="i" aria-hidden="true"><use href="/ui/icons.svg#message"/></svg>Agendar por WhatsApp
           </a>
         </footer>
+        <a class="demo-credit row small" href="https://kuatrometric.com/" target="_blank" rel="noopener noreferrer">
+          <img src="/assets/kuatrometric.svg" width="22" height="22" alt="">
+          <span>Hecho por <strong>Kuatrometric</strong></span>
+          <svg class="i sm" aria-hidden="true"><use href="/ui/icons.svg#arrow-out"/></svg>
+          <span class="sr-only">(se abre en otra pestaña)</span>
+        </a>
       </div>
     </dialog>
   </template>
