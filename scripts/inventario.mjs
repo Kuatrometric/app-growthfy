@@ -1,0 +1,195 @@
+// Inventario de Growthfy generado desde el código: pantallas, lógica pura, migraciones, Edge Functions, tests, permisos y librerías externas.
+// Es el mapa que leen los agentes antes de afirmar algo sobre el proyecto (AGENTS.md). Como sale del código, no se desactualiza a mano:
+// `npm test` falla (tests/inventario.test.mjs) si docs/INVENTARIO.md no coincide con lo que genera este script.
+//
+//   node scripts/inventario.mjs           → reescribe docs/INVENTARIO.md
+//   node scripts/inventario.mjs --check   → sale con 1 si docs/INVENTARIO.md está desactualizado o si hay problemas de consistencia
+//
+// Sin dependencias y sin fechas en la salida: el mismo código produce siempre el mismo archivo.
+import { readFileSync, readdirSync, existsSync, statSync, writeFileSync } from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+
+export const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+export const OUT = path.join(ROOT, 'docs', 'INVENTARIO.md');
+
+const read = rel => readFileSync(path.join(ROOT, rel), 'utf8');
+const exists = rel => existsSync(path.join(ROOT, rel));
+const list = (rel, filter = () => true) => (exists(rel) ? readdirSync(path.join(ROOT, rel)).filter(filter).sort() : []);
+const isDir = rel => exists(rel) && statSync(path.join(ROOT, rel)).isDirectory();
+const cell = s => String(s ?? '').replace(/\|/g, '\\|').replace(/\s+/g, ' ').trim();
+const yes = ok => (ok ? '✓' : '—');
+
+/** Primera línea de comentario del archivo (`//` o `--`), sin el prefijo «Growthfy · », recortada a una frase corta. */
+function summary(rel, marker) {
+  const lines = read(rel).split('\n').slice(0, 25);
+  const line = lines.find(l => l.trim().startsWith(marker));
+  if (!line) return '';
+  let s = line.trim().slice(marker.length).trim().replace(/^Growthfy\s*·\s*/i, '');
+  if (s.length > 140) s = s.slice(0, s.lastIndexOf(' ', 137)) + '…';
+  return s;
+}
+
+const DOCS = ['README.md', 'supabase/README.md', 'supabase/functions/README.md', ...list('docs', f => f.endsWith('.md') && f !== 'INVENTARIO.md').map(f => 'docs/' + f)];
+
+export async function collect() {
+  const { routes } = await import(pathToFileURL(path.join(ROOT, 'js/routes.js')).href);
+  const { CATALOG } = await import(pathToFileURL(path.join(ROOT, 'js/rbac.js')).href);
+
+  const screens = routes.map(r => ({
+    ...r,
+    module: `js/modules/${r.id}.js`, view: `views/${r.id}.html`,
+    hasModule: exists(`js/modules/${r.id}.js`), hasView: exists(`views/${r.id}.html`),
+  }));
+
+  const migrations = list('supabase/migrations', f => f.endsWith('.sql')).map(f => {
+    const base = f.replace(/\.sql$/, '');
+    return {
+      file: f, base, version: base.split('_')[0], name: base.slice(base.indexOf('_') + 1),
+      rollback: exists(`supabase/rollback/${base}_drop.sql`),
+      inSupabaseReadme: read('supabase/README.md').includes(base),
+      summary: summary(`supabase/migrations/${f}`, '--'),
+    };
+  });
+  const migrationBases = new Set(migrations.map(m => m.base));
+  const orphanRollbacks = list('supabase/rollback', f => f.endsWith('.sql')).filter(f => !migrationBases.has(f.replace(/_drop\.sql$/, '')));
+
+  const fnReadme = read('supabase/functions/README.md');
+  const functions = list('supabase/functions', f => isDir('supabase/functions/' + f)).map(name => {
+    const files = list('supabase/functions/' + name, f => !f.startsWith('.'));
+    // Archivos con el mismo nombre que uno de js/data/. Las copias (Deno no importa fuera de la carpeta de la función) son idénticas
+    // y su test lo verifica (p. ej. tests/ga4.test.mjs); un archivo distinto con el mismo nombre se marca, pero no es un error.
+    const copies = files.filter(f => f.endsWith('.js') && exists('js/data/' + f)).map(f => ({
+      file: f, same: read(`supabase/functions/${name}/${f}`) === read('js/data/' + f),
+    }));
+    return { name, files, copies, inReadme: fnReadme.includes('`' + name + '`') || fnReadme.includes(name + '/'), summary: summary(`supabase/functions/${name}/index.ts`, '//') };
+  });
+
+  const dataFiles = list('js/data', f => f.endsWith('.js')).map(f => ({ file: 'js/data/' + f, summary: summary('js/data/' + f, '//') }));
+
+  const tests = {
+    node: list('tests', f => f.endsWith('.test.mjs')),
+    browser: list('tests', f => f.endsWith('-browser.js')),
+    sql: list('supabase/tests', f => f.endsWith('.test.sql')),
+    local: list('supabase/tests/local', f => f.endsWith('.mjs')),
+  };
+
+  // Librerías por CDN: en las páginas (con o sin SRI) y en los módulos JS (import dinámico, sin SRI posible).
+  const cdn = new Map();
+  const addCdn = (url, where, sri) => {
+    const m = url.match(/cdn\.jsdelivr\.net\/npm\/((?:@[^/@]+\/)?[^/@]+)@([^/]+)/);
+    if (!m) return;
+    const key = `${m[1]}@${m[2]}`;
+    const prev = cdn.get(key) || { pkg: m[1], version: m[2], where: new Set(), sri: new Set() };
+    prev.where.add(where); prev.sri.add(sri ? 'sí' : 'no');
+    cdn.set(key, prev);
+  };
+  for (const page of list('.', f => f.endsWith('.html'))) {
+    for (const [tag] of read(page).matchAll(/<(?:script|link)\b[^>]*>/gi)) {
+      const url = tag.match(/(?:src|href)="([^"]+)"/)?.[1];
+      if (url) addCdn(url, page, /\bintegrity=/.test(tag));
+    }
+  }
+  const walk = rel => list(rel).flatMap(f => (isDir(`${rel}/${f}`) ? walk(`${rel}/${f}`) : f.endsWith('.js') ? [`${rel}/${f}`] : []));
+  for (const file of walk('js')) for (const [url] of read(file).matchAll(/https:\/\/cdn\.jsdelivr\.net\/npm\/[^'"`\s)]+/g)) addCdn(url, file, false);
+
+  const docs = DOCS.filter(exists).map(rel => ({ file: rel, title: (read(rel).match(/^#\s+(.+)$/m) || [])[1] || '' }));
+  const skills = list('skills', f => exists(`skills/${f}/SKILL.md`));
+
+  return { screens, migrations, orphanRollbacks, functions, dataFiles, tests, cdn: [...cdn.values()], permissions: CATALOG, docs, skills };
+}
+
+/** Problemas de consistencia que hacen fallar `--check` (y npm test). Lo que solo falta documentar no es un problema: va como hueco. */
+export function problems(d) {
+  const out = [];
+  for (const s of d.screens) {
+    if (!s.hasModule) out.push(`La pantalla «${s.id}» no tiene ${s.module}`);
+    if (!s.hasView) out.push(`La pantalla «${s.id}» no tiene ${s.view}`);
+  }
+  for (const m of d.migrations) {
+    if (!/^\d{14}_[a-z0-9_]+\.sql$/.test(m.file)) out.push(`Nombre de migración fuera del formato AAAAMMDDNNNNNN_nombre.sql: ${m.file}`);
+    if (!m.rollback) out.push(`La migración ${m.file} no tiene supabase/rollback/${m.base}_drop.sql`);
+  }
+  for (const f of d.orphanRollbacks) out.push(`El rollback ${f} no tiene migración`);
+  const versions = d.migrations.map(m => m.version);
+  for (const v of new Set(versions)) if (versions.filter(x => x === v).length > 1) out.push(`Dos migraciones con la misma versión ${v}`);
+  return out;
+}
+
+export function render(d) {
+  const L = [];
+  const p = (...lines) => L.push(...lines);
+  const flags = s => [s.demoOnly && 'solo demo', s.devOnly && 'solo desarrollo', s.hidden && 'oculta en el menú', s.menu === false && `dentro de «${s.parent}»`, s.alwaysOn && 'siempre activa'].filter(Boolean).join(', ');
+  const perm = s => (s.permission === null || s.permission === undefined ? '—' : Array.isArray(s.permission) ? s.permission.map(x => '`' + x + '`').join(' o ') : '`' + s.permission + '`');
+
+  p('# Inventario de Growthfy (generado desde el código)', '',
+    '> **No se edita a mano.** Lo genera `node scripts/inventario.mjs` leyendo el código, y `npm test` falla si quedó viejo.',
+    '> Es un mapa para ubicarse: la verdad está en los archivos que cita. Las reglas para usarlo están en [AGENTS.md](../AGENTS.md).', '');
+
+  const issues = problems(d);
+  p('## Consistencia', '');
+  if (issues.length) p(...issues.map(i => '- ✗ ' + i)); else p('- ✓ Cada pantalla tiene su controlador y su vista, y cada migración su rollback, sin versiones repetidas.');
+  p('');
+
+  const noReadme = d.migrations.filter(m => !m.inSupabaseReadme);
+  const noFnReadme = d.functions.filter(f => !f.inReadme);
+  p('## Huecos de documentación', '',
+    'Lo que existe en el código y la documentación de referencia todavía no menciona. Se cierra actualizando el documento, no el código.', '');
+  p(`- Migraciones que no figuran en la tabla de \`supabase/README.md\`: **${noReadme.length} de ${d.migrations.length}**${noReadme.length ? ': ' + noReadme.map(m => '`' + m.base + '`').join(', ') : ''}.`);
+  p(`- Edge Functions que no figuran en \`supabase/functions/README.md\`: **${noFnReadme.length} de ${d.functions.length}**${noFnReadme.length ? ': ' + noFnReadme.map(f => '`' + f.name + '`').join(', ') : ''}.`);
+  p('');
+
+  p(`## Pantallas (${d.screens.length}, \`js/routes.js\`)`, '', '| id | Ruta | Nombre | Grupo | Permiso para verla | Notas |', '|---|---|---|---|---|---|');
+  for (const s of d.screens) p(`| \`${s.id}\` | ${s.path ? '`#/' + s.path + '`' : '—'} | ${cell(s.label)} | ${typeof s.group === 'function' ? 'según permisos' : cell(s.group)} | ${perm(s)} | ${cell(flags(s))} |`);
+  p('', 'Cada pantalla es `js/modules/<id>.js` (realApi + demoApi + componente) y `views/<id>.html`. Páginas aparte: `portal.html` (`js/portal/`), `admin.html` (`js/admin/`), `privacidad.html`.', '');
+
+  p(`## Lógica pura (${d.dataFiles.length}, \`js/data/\`)`, '', '| Archivo | Qué dice su encabezado |', '|---|---|');
+  for (const f of d.dataFiles) p(`| \`${f.file}\` | ${cell(f.summary) || '—'} |`);
+  p('');
+
+  p(`## Migraciones (${d.migrations.length}, \`supabase/migrations/\`)`, '',
+    `Se aplican en orden de nombre. Última versión: \`${d.migrations.at(-1)?.version ?? '—'}\`; una migración nueva va **después** de esa.`, '',
+    '| Versión | Nombre | Rollback | En `supabase/README.md` | Qué dice su encabezado |', '|---|---|---|---|---|');
+  for (const m of d.migrations) p(`| ${m.version} | \`${m.name}\` | ${yes(m.rollback)} | ${yes(m.inSupabaseReadme)} | ${cell(m.summary) || '—'} |`);
+  p('');
+
+  p(`## Edge Functions (${d.functions.length}, \`supabase/functions/\`)`, '', '| Función | Archivos | Con el mismo nombre en `js/data/` | En su README | Qué dice su encabezado |', '|---|---|---|---|---|');
+  for (const f of d.functions) p(`| \`${f.name}\` | ${f.files.map(x => '`' + x + '`').join(', ')} | ${f.copies.length ? f.copies.map(c => c.file + (c.same ? ' (copia idéntica)' : ' (otro archivo)')).join(', ') : '—'} | ${yes(f.inReadme)} | ${cell(f.summary) || '—'} |`);
+  p('');
+
+  p('## Tests', '',
+    `- Node: **${d.tests.node.length}** archivos \`tests/*.test.mjs\`, más \`tests/smoke.mjs\` (los corre \`npm test\`).`,
+    `- Navegador: **${d.tests.browser.length}** recorridos \`tests/*-browser.js\` (${d.tests.browser.map(f => '`' + f + '`').join(', ')}).`,
+    `- SQL: **${d.tests.sql.length}** archivos \`supabase/tests/*.test.sql\` sobre Postgres embebido (\`cd supabase/tests/local && npm install && npm test\`).`,
+    `- De punta a punta con Postgres local: ${d.tests.local.map(f => '`' + f + '`').join(', ')}.`, '');
+
+  p(`## Permisos (${d.permissions.length}, \`js/rbac.js\` → \`CATALOG\`, igual a \`public.rbac_permission\`)`, '', '| Código | Qué permite |', '|---|---|');
+  for (const c of d.permissions) p(`| \`${c.code}\` | ${cell(c.label)} |`);
+  p('');
+
+  p('## Librerías externas (CDN)', '', '| Paquete | Versión | Dónde | Con SRI |', '|---|---|---|---|');
+  for (const c of d.cdn.sort((a, b) => a.pkg.localeCompare(b.pkg))) p(`| \`${c.pkg}\` | ${c.version} | ${[...c.where].sort().map(w => '`' + w + '`').join(', ')} | ${[...c.sri].sort().join(' / ')} |`);
+  p('');
+
+  p('## Documentación de referencia', '', '| Archivo | Título |', '|---|---|');
+  for (const doc of d.docs) p(`| \`${doc.file}\` | ${cell(doc.title)} |`);
+  p('');
+
+  p(`## Skills (${d.skills.length}, \`skills/\`)`, '', d.skills.map(s => '`' + s + '`').join(', ') || '—', '');
+  return L.join('\n');
+}
+
+const isMain = process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url);
+if (isMain) {
+  const data = await collect();
+  const text = render(data);
+  if (process.argv.includes('--check')) {
+    const current = exists('docs/INVENTARIO.md') ? read('docs/INVENTARIO.md') : '';
+    const issues = problems(data);
+    issues.forEach(i => console.error('✗ ' + i));
+    if (current !== text) console.error('docs/INVENTARIO.md está desactualizado. Corré: node scripts/inventario.mjs');
+    process.exit(current === text && !issues.length ? 0 : 1);
+  }
+  writeFileSync(OUT, text);
+  console.log(`docs/INVENTARIO.md listo (${data.screens.length} pantallas, ${data.migrations.length} migraciones, ${data.functions.length} funciones)`);
+}

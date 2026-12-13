@@ -1,0 +1,85 @@
+# Instrucciones para agentes
+
+Este archivo es la única fuente de instrucciones del repo para Claude Code, Codex y cualquier otro agente. `CLAUDE.md` solo lo importa. Se edita acá y en ningún otro lado.
+
+## La regla que va antes que todas: el código manda
+
+La verdad sobre Growthfy está en el código. La documentación (`README.md`, `docs/*.md`, `supabase/README.md`, `supabase/functions/README.md`) es un resumen que se escribió en un momento y puede estar atrás. Por eso:
+
+1. **Antes de afirmar algo del proyecto, se verifica en el código** y se cita `archivo:línea` o el comando que lo muestra. Lo que salió de un documento sin verificar se dice así. Ver `skills/responder-desde-el-codigo`.
+2. **Para ubicarse, `docs/INVENTARIO.md`.** Lo genera `node scripts/inventario.mjs` desde el código (pantallas, lógica pura, migraciones, Edge Functions, tests, permisos, librerías y huecos de documentación) y `npm test` falla si quedó viejo. Es un mapa: para afirmar, se abre el archivo que cita.
+3. **Los números se cuentan con un comando**, nunca a ojo.
+4. **Si un documento contradice al código, se avisa y se corrige el documento**, no el código. Ver `skills/sincronizar-docs`.
+5. **Una regla de negocio vive en varios lugares** (la base, `js/data/`, la demo). La que decide es la base, y la definición vigente de una función SQL es la de la última migración que la toca.
+
+Orden de autoridad: migraciones y código → tests → `docs/INVENTARIO.md` (generado) → documentación escrita.
+
+## Qué es Growthfy
+
+Sistema operativo para agencias de marketing: clientes, proyectos mensuales y puntuales, tareas, horas, facturación (con ARCA), gastos, rentabilidad, portal del cliente, conectores de datos y un servidor MCP para asistentes de IA. Es multi-agencia: cada agencia es un tenant aislado por RLS en Supabase.
+
+- **Navegador sin build:** HTML, Alpine y Basecoat por CDN (versiones en el inventario). `index.html` (la app), `portal.html` (portal del cliente, sin login), `admin.html` (backoffice del equipo de Growthfy), `privacidad.html`.
+- **Pantallas:** `js/routes.js` las declara; cada una es `js/modules/<id>.js` (con `realApi`, `demoApi` y el componente) y `views/<id>.html`, que se cargan al abrirla (`js/views.js`). Cómo se escribe una: `docs/MODULES.md`.
+- **Lógica pura:** `js/data/` (sin DOM ni red, probada con Node). Algunas viven copiadas, idénticas, dentro de las Edge Functions.
+- **Base:** `supabase/migrations/` (Postgres, RLS, RPC), cada una con su `supabase/rollback/*_drop.sql` y tests en `supabase/tests/`. Permisos `módulo:acción` en la base y replicados en `js/rbac.js`.
+- **Edge Functions:** `supabase/functions/` (Deno).
+- **Demo:** `?demo` corre todo en memoria (`js/demo/`), sin backend.
+- **Servidor local y build:** `server.mjs` y `build.mjs`, solo Node; cabeceras y CSP en `lib/site.mjs`.
+
+## Comandos
+
+```bash
+node server.mjs                              # http://127.0.0.1:8410 (demo: /?demo)
+npm test                                     # tests de Node + smoke del servidor (incluye inventario y skills)
+node scripts/inventario.mjs                  # regenera docs/INVENTARIO.md
+cd supabase/tests/local && npm install && npm test   # migraciones, rollbacks y tests SQL en Postgres embebido
+node tests/browser-check.mjs '#/clientes' --shot <archivo>.png   # demo en Chrome headless (WIDTH=390 para móvil)
+node build.mjs --write-vercel                # si cambió un script en línea (CSP por hash)
+```
+
+## Reglas del repo
+
+- **Idioma:** identificadores de código en inglés; comentarios, documentación, skills, textos de la interfaz y la descripción de los commits en español rioplatense con voseo. `README.md` está en inglés. Rutas, códigos de permiso, tablas, RPC y eventos de webhooks son contratos: no se renombran sin migración.
+- **Interfaz:** manda `docs/STYLE-GUIDE.md` (glosario, formatos, componentes y vara visual V1…V28, vigilada por `tests/style.test.mjs` y `tests/visual.test.mjs`). Si una skill choca con la guía, gana la guía.
+- **Base:** cada cambio es migración + rollback + test SQL + su fila en `supabase/README.md`, con la versión después de la última. Ver `skills/nueva-migracion`.
+- **Demo y base, misma interfaz:** `demoApi` devuelve y falla igual que `realApi`.
+- **Secretos:** en el navegador solo claves públicas. Ver `skills/cuidar-datos-sensibles`.
+- **Git:** rama por tarea desde `origin/main`, PR a `main` con squash, Conventional Commits con la descripción en español. No se mergea sin pedido explícito. Ver `skills/ramas-y-releases`.
+
+## Antes de dar algo por terminado
+
+1. `npm test` en verde (y los tests SQL si tocaste la base).
+2. `node scripts/inventario.mjs` si sumaste o cambiaste pantallas, migraciones, funciones, tests, permisos, librerías o skills.
+3. Documentación al día con lo que cambió (`skills/sincronizar-docs`).
+4. El reporte de entrega de `skills/cerrar-el-ciclo`, con lo que falta dicho.
+
+## Skills
+
+Viven en `skills/<nombre>/SKILL.md`, una sola copia. `.claude/skills` y `.agents/skills` son symlinks a `skills/`. Las marcadas «adaptada» o «de unllamas» vienen de [unllamas/skills](https://github.com/unllamas/skills) (MIT, `skills/LICENSE-unllamas`); las adaptadas se reescribieron para este repo.
+
+| Skill | Origen | Cuándo |
+|---|---|---|
+| `responder-desde-el-codigo` | propia | Cualquier pregunta o análisis sobre el proyecto |
+| `sincronizar-docs` | propia | La documentación quedó atrás del código |
+| `nueva-migracion` | propia | Cualquier cambio en la base |
+| `convenciones-de-codigo` | adaptada | Empieza un cambio de código |
+| `ramas-y-releases` | adaptada | Ramas, commits, PRs y merges |
+| `ui-para-gente-que-no-lee` | adaptada | Se diseña o revisa una pantalla |
+| `escribir-copy` | adaptada | Textos de la interfaz, errores, avisos |
+| `revisar-cambio-de-interfaz` | adaptada | Revisión de un diff de interfaz |
+| `mostrar-datos` | de unllamas, con ajustes | Tablas, cifras, gráficos |
+| `probar-antes-de-entregar` | de unllamas, con ajustes | Antes de entregar una pantalla |
+| `analizar-antes-de-codear` | de unllamas, con ajustes | Pedido abierto o «analicemos» |
+| `arreglar-de-raiz` | de unllamas, con ajustes | Un defecto que aparece en un lugar |
+| `cerrar-el-ciclo` | de unllamas, con ajustes | Antes de decir «listo» |
+| `cuidar-datos-sensibles` | de unllamas, con ajustes | Commits, docs y credenciales |
+| `diagnosticar-reclamos` | de unllamas, con ajustes | Llega un reclamo de una agencia |
+| `hablar-claro` | de unllamas | Cada respuesta a la persona |
+| `traspasar-a-otro-agente` | de unllamas, con ajustes | Delegar o cerrar una sesión larga |
+
+### Escribir una skill
+
+- **Una sola cosa por skill**, en español, con la carpeta en `kebab-case` igual al `name` del frontmatter.
+- **Esqueleto:** `# Título`, una línea «Esta skill hace UNA cosa: …», y después `## Postura`, `## Reglas duras` y, al final, `## Errores típicos del agente` (tabla `Lo que hace | Qué hacer`). Flujo, Formato y otras secciones van entre Reglas duras y Errores típicos.
+- **Description:** dos oraciones, 300 caracteres como máximo. La primera dice qué hace; la segunda empieza con «Usar cuando…». Sin nombres de otras skills.
+- Si se suma, renombra o borra una skill, cambia la tabla de arriba en el mismo commit. `tests/skills.test.mjs` revisa todo esto.
