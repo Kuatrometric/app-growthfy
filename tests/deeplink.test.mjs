@@ -35,7 +35,7 @@ test('cada ruta que arman los webhooks es una pantalla de la app con su método 
   const alerts = read('apps/app/js/alerts.js');
   for (const [p, method] of [['tareas', 'openTask'], ['contenidos', 'openItem'], ['facturacion', 'openInvoice']]) {
     assert.match(alerts, new RegExp(`module: '${paths.get(p)}', method: '${method}'`));
-    assert.match(read(`apps/app/js/modules/${{ tasks: 'tasks', content: 'content', invoices: 'invoices' }[paths.get(p)]}.js`), new RegExp(`async ${method}\\(`));
+    assert.match(read(`apps/app/features/${paths.get(p)}/${paths.get(p)}.js`), new RegExp(`async ${method}\\(`));
   }
 });
 
@@ -44,7 +44,7 @@ test('cada ruta que arman los webhooks es una pantalla de la app con su método 
 test('«#/estrategia/<uuid>» abre el editor de ese cliente: Estrategia tiene su método en TARGETS', () => {
   assert.deepEqual(deepLink('#/estrategia/' + ID), { path: 'estrategia', id: ID });
   assert.match(read('apps/app/js/alerts.js'), /strategy: \{ module: 'strategy', method: 'openStrategy'/);
-  const st = read('apps/app/js/modules/strategy.js');
+  const st = read('apps/app/features/strategy/strategy.js');
   assert.match(st, /async openStrategy\(/);
   assert.match(st, /history\.replaceState\(null, '', '#\/estrategia\/' \+ encodeURIComponent\(client_id\)\)/);
   assert.match(st, /addEventListener\('hashchange'/, 'con la pantalla abierta, un hash nuevo (ids de la demo) también abre el editor');

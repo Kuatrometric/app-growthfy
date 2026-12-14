@@ -1,6 +1,6 @@
 # Modelo de datos de Growthfy (Fase 1)
 
-Este documento es **el contrato** entre la base (Supabase, `apps/api/supabase/migrations/`), la demo (`packages/client/src/demo/`) y los módulos (`apps/app/js/modules/`).
+Este documento es **el contrato** entre la base (Supabase, `apps/api/supabase/migrations/`), la demo (`packages/client/src/demo/`) y las pantallas (`apps/app/features/`).
 Los nombres de tablas, columnas, valores de enums y funciones (RPC) tienen que coincidir exactamente en los tres lugares.
 Si algo cambia, se cambia primero acá.
 
@@ -429,7 +429,7 @@ El deal (si hay) pasa a `won` con `won_at` y `client_id`; la propuesta a `accept
 | published_url | text null | |
 | published_at | timestamptz null | cuándo se publicó de verdad (migración 20261208000100). Lo fija la base: al pasar a `published`, ahora; mientras siga publicada no cambia (no se edita a mano); si deja de estarlo, null. Una fila nueva ya publicada (ejemplo, importación) toma la que trae o su horario programado, nunca en el futuro |
 
-Transiciones permitidas (`TRANSITIONS` en `apps/app/js/modules/content.js`; la base valida las mismas): idea → in_progress · in_progress → idea, internal_review · internal_review → in_progress, client_review · client_review → approved, changes_requested, internal_review · changes_requested → in_progress, internal_review, client_review · approved → scheduled, published, in_progress, client_review · scheduled → published, approved · published → (final). Sin `contenidos:manage`, la persona asignada solo puede mover su pieza **a** `in_progress` o `internal_review` (desde un estado que lo permita).
+Transiciones permitidas (`TRANSITIONS` en `apps/app/features/content/content.js`; la base valida las mismas): idea → in_progress · in_progress → idea, internal_review · internal_review → in_progress, client_review · client_review → approved, changes_requested, internal_review · changes_requested → in_progress, internal_review, client_review · approved → scheduled, published, in_progress, client_review · scheduled → published, approved · published → (final). Sin `contenidos:manage`, la persona asignada solo puede mover su pieza **a** `in_progress` o `internal_review` (desde un estado que lo permita).
 Reglas: `client_review` → `approved` o `changes_requested` (desde el link del cliente o desde la app con `contenidos:manage`); editar `copy`/`asset_url` de una pieza `approved` la vuelve a `internal_review` (trigger) y borra la aprobación.
 
 ### content_comment
@@ -633,7 +633,7 @@ Nueva acción de `portal_act`: `strategy_approve { name }` (solo si `status = in
 
 Para sacar duplicados y clientes de prueba. **Archivar es la opción por defecto; borrar, solo cuando no hay historia económica.**
 
-- **Quién:** solo dueño o dirección = `clientes:manage` **y** `agencia:manage` (`CLIENT_ADMIN` en `apps/app/js/modules/clients.js`). Lo valida la base:
+- **Quién:** solo dueño o dirección = `clientes:manage` **y** `agencia:manage` (`CLIENT_ADMIN` en `apps/app/features/clients/clients.js`). Lo valida la base:
   `private.client_guard` rechaza el cambio de `archived_at` sin `agencia:manage` («Solo la dirección de la agencia puede archivar o restaurar
   clientes.», `42501`) y las dos RPC de borrado piden los dos permisos. El account manager sigue creando y editando clientes.
 - **Archivar / restaurar** (`client.archived_at`, un `UPDATE` común): no borra nada. El cliente sale de la lista de Clientes (filtro
@@ -651,7 +651,7 @@ Para sacar duplicados y clientes de prueba. **Archivar es la opción por defecto
     (con sus comentarios), tareas (con sus comentarios) y sus proyectos (con fees, entregables, planificación y tareas del proyecto).
   - **Queda, sin cliente** (`client_id = NULL`): oportunidades, propuestas y cuentas externas de Conexiones.
 - **`client_delete_preview(p_id) → jsonb`** (mismos permisos): lo que la interfaz muestra antes de confirmar, y lo que devuelve `delete_client`
-  (con `deleted: true`). La demo arma lo mismo con `deleteImpact` (`apps/app/js/modules/clients.js`):
+  (con `deleted: true`). La demo arma lo mismo con `deleteImpact` (`apps/app/features/clients/clients.js`):
   `{ client: { id, name, archived }, can_delete, blockers: { invoices, time_entries, expenses }, deletes: { projects, tasks, content_items,
   contacts, accesses, onboarding_items, activities, kpi_snapshots, share_links, strategy }, unlinks: { deals, proposals } }`.
 - **Importador:** «Deshacer» una importación sigue borrando los clientes que creó ese lote (`undo_import`, con la RLS de quien llama).
@@ -719,7 +719,7 @@ Cambiar el `status` de un proyecto (`active` ↔ `paused`, `done`, `cancelled`) 
 La base acepta `fee_cents = 0` y nombres de 1 a 160 caracteres, y el MCP (`create_project`, con `fee_cents` opcional) crea proyectos así. El panel de Proyectos
 pide fee o precio **solo al crear** (y al sacárselo a un proyecto que lo tenía): al editar un proyecto que ya estaba sin fee, o un mensual (su fee no se
 edita en Datos, va por **Ajustes de fee**, que acepta pasar de 0 a un fee), se guarda sin pedirlo (`validateProject(…, { feeOptional })` en
-`apps/app/js/modules/projects.js`). El nombre llega a 160, como en la base. Antes, esos proyectos no se podían editar: el mensual pedía «Escribí el fee mensual»
+`apps/app/features/projects/projects.js`). El nombre llega a 160, como en la base. Antes, esos proyectos no se podían editar: el mensual pedía «Escribí el fee mensual»
 con el campo bloqueado. Editar todo pide lo mismo que crear: `proyectos:manage` con `proyectos:fees` (RLS `module_update` de `project`; pruebas en
 `apps/api/supabase/tests/61_project_edit.test.sql`). El cliente y el tipo no se cambian en un proyecto que ya existe. Lo no económico también se edita con
 `proyectos:edit`: ver «Editar proyectos sin montos».
@@ -732,7 +732,7 @@ acá editar pedía `proyectos:manage`, que incluye `proyectos:fees` (ver los fee
 - **Permiso `proyectos:edit`** «Editar proyectos sin montos: nombre, responsables, fechas, estado y entregables del mes». `proyectos:manage` lo
   incluye (`IMPLIED` en `rbac.js`, `private.effective_perms`), salvo que se le niegue (con `clientes:portal`, 28 permisos en total).
 - **Qué deja hacer**: cambiar `name`, `owner_id`, `co_owner_id`, `status` (pausar, reactivar, terminar, cancelar) y `start_on` / `end_on`
-  (`EDIT_FIELDS` en `apps/app/js/modules/projects.js` = `private.project_edit_columns()`), y marcar entregables (`set_deliverable_done`: `proyectos:edit`,
+  (`EDIT_FIELDS` en `apps/app/features/projects/projects.js` = `private.project_edit_columns()`), y marcar entregables (`set_deliverable_done`: `proyectos:edit`,
   `proyectos:manage` o ser uno de los responsables). Las tareas del proyecto se gestionan con `tareas:manage` (la pestaña Tareas del panel tiene
   «Nueva tarea» y abre cada tarea).
 - **Qué no**: fee, precio, tarifa, moneda, horas incluidas, rollover, ajustes y correcciones de fee, cliente, tipo, archivar, eliminar, crear
@@ -750,7 +750,7 @@ acá editar pedía `proyectos:manage`, que incluye `proyectos:fees` (ver los fee
   `proyectos:edit` sigue sin poder. Los demás presets no cambian (Especialista, por ejemplo, marca solo si es responsable); a quien haga falta se le
   da `proyectos:edit` en Equipo. Una agencia que no lo quiera para OPS lo saca del rol.
 - **MCP**: `set_deliverable_done` dice quién puede marcar (envoltorio de `assistant.catalog_write`). No hay herramienta para editar proyectos.
-- Pruebas: `apps/api/supabase/tests/66_project_edit_no_money.test.sql`, `tests/projects.test.mjs`, `tests/rbac.test.mjs`.
+- Pruebas: `apps/api/supabase/tests/66_project_edit_no_money.test.sql`, `apps/app/features/projects/projects.test.mjs`, `tests/rbac.test.mjs`.
 
 ## Compartir el portal del cliente (migración 20261223000300)
 Pedido: que «Operaciones y contenido» le pueda mandar al cliente el link de cómo va todo (el portal). Hasta acá el link del portal (`share_link`
@@ -768,7 +768,7 @@ kind `portal`) se leía, creaba y revocaba con `clientes:manage`, y la ficha del
 - **Roles**: el preset `OPS` suma `clientes:portal`; la migración lo suma al rol `OPS` de cada agencia que ve clientes, sin tocar excepciones.
   Account manager lo tiene por `clientes:*`.
 - **Link de aprobación de Contenidos** (`share_link` kind `content`): sigue con `contenidos:manage`, que OPS ya tenía (`contenidos:*`).
-- Pruebas: `apps/api/supabase/tests/66_project_edit_no_money.test.sql` (sección portal), `tests/clients.test.mjs`, `tests/rbac.test.mjs`.
+- Pruebas: `apps/api/supabase/tests/66_project_edit_no_money.test.sql` (sección portal), `apps/app/features/clients/clients.test.mjs`, `tests/rbac.test.mjs`.
 
 ## Responsables del proyecto
 Un proyecto tiene hasta **dos** responsables (migración 20261222000100_project_owners): `owner_id` es el **principal** (el de siempre: los proyectos
@@ -787,7 +787,7 @@ se editan con el mismo UPDATE del proyecto y todo lo que leía `owner_id` sigue 
   de crear cada proyecto, en la misma tanda (todo o nada, con el error en su fila).
 - **MCP**: `create_project` acepta `co_owner` además de `owner` (quien manda uno solo no cambia nada); `create_project` y `get_client_overview`
   devuelven `owners`. No hay herramienta para editar un proyecto existente.
-- Pruebas: `apps/api/supabase/tests/63_project_owners.test.sql`, `tests/projects.test.mjs` e `tests/import.test.mjs`.
+- Pruebas: `apps/api/supabase/tests/63_project_owners.test.sql`, `apps/app/features/projects/projects.test.mjs` e `apps/app/features/import/import.test.mjs`.
 
 ## Corregir el fee
 Un **ajuste** es un aumento desde un mes (suma un tramo a `project_fee`). Una **corrección** arregla un monto que se cargó mal: `correct_project_fee`.
@@ -871,7 +871,7 @@ El logo es `tenant.logo_url` (https). **Un solo sello para todos los documentos:
 - Al pedir cambios sobre una propuesta `sent`, también se fija `viewed_at` (la abrió) y el estado pasa a `viewed`; la demo hace lo mismo.
 
 ## Versiones de propuesta
-- Columnas nuevas en `proposal`: `duplicated_from uuid null` (→ `proposal`, `ON DELETE SET NULL`; la propuesta de la que se duplicó) y `superseded_at timestamptz null` (reemplazada por una versión nueva). Las fija solo la base (RPC); el navegador no las escribe. «Versión N» y «reemplaza a #X» / «Reemplazada por #Y» se derivan de `duplicated_from` (`apps/app/js/modules/proposals.js` → `versionInfo`); no se guarda el número de versión.
+- Columnas nuevas en `proposal`: `duplicated_from uuid null` (→ `proposal`, `ON DELETE SET NULL`; la propuesta de la que se duplicó) y `superseded_at timestamptz null` (reemplazada por una versión nueva). Las fija solo la base (RPC); el navegador no las escribe. «Versión N» y «reemplaza a #X» / «Reemplazada por #Y» se derivan de `duplicated_from` (`apps/app/features/proposals/proposals.js` → `versionInfo`); no se guarda el número de versión.
 - `duplicate_proposal` guarda `duplicated_from` = la original y deja `superseded_at` y `changes_requested_at` en null.
 - `send_proposal(p_proposal_id uuid, p_supersede_original boolean default false) → share_link`: con `true`, si la propuesta tiene `duplicated_from` y esa original está `sent`/`viewed` (no aceptada ni rechazada), la original recibe `superseded_at = now()` y se revocan sus links de propuesta; su `status` no cambia. Una propuesta reemplazada no se reenvía ni se le crea un link.
 - `portal_get` (link de propuesta): `proposal.superseded` (true/false). `portal_act` sobre una propuesta reemplazada falla con «Esta propuesta fue reemplazada: pedile el link nuevo a la agencia.» (en la práctica el cliente suele ver el error genérico, porque `send_proposal` revoca los links). Abrir el link de una reemplazada no la marca como vista.
@@ -1100,7 +1100,7 @@ Claves en uso: `home.setup_hidden` (`true` = «Ocultar esta guía» de Inicio). 
 - La demo hace lo mismo en memoria (`apps/app/js/sample-data.js` + `packages/core/src/sample.js`, con las relaciones de `SAMPLE_FKS`), con los mismos mensajes.
 # Importación de datos desde planillas (migración 20261118000100)
 
-Módulo **Importar datos** (`apps/app/js/modules/import.js`, parseo puro en `packages/core/src/import.js`): clientes, proyectos, horas y facturas históricas desde un CSV
+Módulo **Importar datos** (`apps/app/features/import/import.js`, parseo puro en `packages/core/src/import.js`): clientes, proyectos, horas y facturas históricas desde un CSV
 o lo pegado de Google Sheets / Excel, con presets para los exports de Harvest y ClickUp. Pasos: archivo → columnas → revisión → importar → resumen con «Deshacer».
 
 ## Tablas
@@ -1458,7 +1458,7 @@ La señal para que el bot de Growthfy arranque una tarea: alguien con `tareas:ma
   terminada) y los limpia si vuelve a `pending`. Lo que mande el cliente en esas columnas se ignora.
 - **Aprobar pide `tareas:manage`**: la persona asignada sin ese permiso mueve su tarea entre los demás estados (y puede tomar una aprobada y pasarla a
   En curso), pero no aprobarla: «Solo quien gestiona las tareas puede aprobarlas.» (42501). La app y la demo aplican la misma regla (`approves`,
-  `approvalFor`, `canMoveTo` en `apps/app/js/modules/tasks.js`).
+  `approvalFor`, `canMoveTo` en `apps/app/features/tasks/tasks.js`).
 - **Un `task.approved` por transición**: `z_task_approved_webhook` (AFTER UPDATE OF status, `WHEN NEW.status = 'approved' AND OLD.status IS DISTINCT FROM 'approved'`).
   Volver a guardar una aprobada no avisa; sacarla y volver a aprobarla (en otra transacción) es otro evento.
 - **Creada aprobada**: `zz_task_approved_created_webhook` (constraint diferido, como `task.created`) avisa al confirmar si la fila sigue aprobada.
@@ -1532,7 +1532,7 @@ escribe directo: solo `request_task_ai`, `cancel_task_ai` y `private.task_ai_rep
 canceled_by, note_text, live, queue_seconds, work_seconds, total_seconds, to_done_seconds }` y `runs` los últimos 10 (`id, status, requested_at,
 finished_at, total_seconds`). `list_tasks` suma `ai_status` (el del último pedido, o `null`). «Último» = el activo si lo hay; si no, el más nuevo.
 
-### En la app (`apps/app/js/modules/tasks.js`, reglas en `packages/core/src/task-ai.js`)
+### En la app (`apps/app/features/tasks/tasks.js`, reglas en `packages/core/src/task-ai.js`)
 Sección **IA** en el panel de la tarea: botón «Que la haga la IA» (con un diálogo que muestra lo que va a leer la IA y qué se envía; si hay
 cambios sin guardar, los guarda antes de pedir), estado con
 reloj en vivo mientras trabaja (y mira su avance cada 15 s), «La IA tardó…» (en cola / trabajando), «De pedido a «Terminada»», la nota de la IA,
@@ -1569,7 +1569,7 @@ comentario con `from_ai`).
 
 **Alertas** (`current_alerts`, y la demo en `packages/core/src/alerts.js`): para quien pidió, el último pedido de cada tarea: `task_ai_failed` (crítica,
 14 días: «Grok de Ana no pudo terminar «…»», con la nota) y `task_ai_done` (informativa, 3 días). Además, la app muestra un **modal con la
-respuesta** apenas termina un pedido tuyo (`apps/app/js/modules/agents.js`, mira cada 30 s), con la nota, el último comentario del agente,
+respuesta** apenas termina un pedido tuyo (`apps/app/features/team/agents.js`, mira cada 30 s), con la nota, el último comentario del agente,
 «Responder a …» (pedido nuevo con tu mensaje) y «Abrir tarea».
 
 **MCP**: `request_task_ai` acepta `agent` (nombre o id) y `message`; `get_task` → `ai.last.agent`, `ai.last.message_text` y `comments[].from_ai`.
@@ -1609,7 +1609,7 @@ personas (marca «IA», «Entra por MCP · de <persona>»), sin capacidad, horas
 de quién es, activa) más **«Acceso por MCP»**: generar y revocar su token (su «contraseña», se muestra una vez), copiar las instrucciones para su
 Grok Bot y, opcional, la rutina propia a la que avisarle. Al sumarla, la app ya le crea el token y muestra las instrucciones. «Conectar con IA»
 (el token para que una IA entre como una persona) salió del menú y de ⌘K; los tokens personales que ya existen siguen andando hasta que se
-revocan o vencen. El panel «Agentes de IA» se reemplazó por esto (`apps/app/js/modules/agents.js` queda solo con los datos).
+revocan o vencen. El panel «Agentes de IA» se reemplazó por esto (`apps/app/features/team/agents.js` queda solo con los datos).
 
 ## Revisar lo que hizo la IA (migración 20261217000100)
 - **En la tarea**, cuando está «En revisión» (y podés gestionar tareas): **«Aprobar»** la pasa a Terminada; **«Pedir cambios»** la devuelve con un

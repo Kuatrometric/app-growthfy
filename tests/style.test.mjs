@@ -9,8 +9,10 @@ import { fileURLToPath } from 'node:url';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const list = (dir, ext) => readdirSync(path.join(ROOT, dir)).filter(f => f.endsWith(ext)).map(f => path.join(dir, f));
-const HTML = [...list('apps/app/views', '.html'), 'apps/portal/portal.html', 'apps/app/index.html', 'apps/admin/admin.html'];
-const JS = [...list('apps/app/js/modules', '.js'), ...list('apps/portal/js', '.js'), ...list('apps/admin/js', '.js'), ...list('packages/core/src', '.js').filter(f => !f.endsWith('rbac.js')), ...list('packages/connectors/src', '.js'), 'packages/ui/src/core.js', 'apps/app/js/shell.js', 'apps/app/js/alerts.js'];
+// Archivos de las pantallas (apps/app/features/<id>/), sin los tests.
+const features = ext => readdirSync(path.join(ROOT, 'apps/app/features')).sort().flatMap(id => list(`apps/app/features/${id}`, ext));
+const HTML = [...features('.html'), 'apps/portal/portal.html', 'apps/app/index.html', 'apps/admin/admin.html'];
+const JS = [...features('.js'), ...list('apps/portal/js', '.js'), ...list('apps/admin/js', '.js'), ...list('packages/core/src', '.js').filter(f => !f.endsWith('rbac.js')), ...list('packages/connectors/src', '.js'), 'packages/ui/src/core.js', 'apps/app/js/shell.js', 'apps/app/js/alerts.js'];
 
 // regla → patrón (texto visible)
 const RULES = [

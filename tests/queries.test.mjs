@@ -9,8 +9,8 @@ globalThis.window = { APP_CONFIG: { SUPABASE_URL: 'https://example.invalid', SUP
   supabase: { createClient: () => db }, Alpine: { store: () => app } };
 globalThis.location = { search: '', hash: '', pathname: '/' };
 const { fetchAll, usageRanges } = await import('../apps/app/js/queries.js');
-const { realApi } = await import('../apps/app/js/modules/invoices.js');
-await import('../apps/app/js/modules/tasks.js');
+const { realApi } = await import('../apps/app/features/invoices/invoices.js');
+await import('../apps/app/features/tasks/tasks.js');
 const { modules } = await import('../apps/app/js/core.js');
 
 test('el editor y la impresión respetan el orden guardado y conservan el de los documentos antiguos', () => {
@@ -93,7 +93,7 @@ test('Tareas muestra todas las horas y pregunta solo si la persona asignada no r
 });
 
 test('Clientes usa el costo diario de la RPC y conserva las horas si no puede leer la rentabilidad', async () => {
-  await import('../apps/app/js/modules/clients.js');
+  await import('../apps/app/features/clients/clients.js');
   const page = modules.find(m => m.id === 'clients').component();
   page.cid = 'cliente';
   page.projects = [{ id: 'proyecto', client_id: page.cid, kind: 'retainer' }];

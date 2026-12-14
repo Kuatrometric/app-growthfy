@@ -54,7 +54,7 @@ test('campana: el número rojo cuenta solo las críticas sin leer; lo demás es 
   assert.match(html, /class="bell-dot"/);
   assert.match(html, /\$store\.alerts\.groups/);
   assert.match(html, /markGroup\(g\)/); assert.match(html, /snoozeGroup\(g\)/); assert.match(html, /muteFromGroup\(c\.key\)/);
-  assert.match(read('apps/app/views/home.html'), /\$store\.alerts\.openGroup\(g\)/, 'Inicio muestra los mismos grupos');
+  assert.match(read('apps/app/features/home/home.html'), /\$store\.alerts\.openGroup\(g\)/, 'Inicio muestra los mismos grupos');
 });
 
 test('refresco automático: el shell avisa con gf:refresh y los page-head no tienen «Actualizar»', () => {
@@ -62,14 +62,14 @@ test('refresco automático: el shell avisa con gf:refresh y los page-head no tie
   assert.match(sh, /new CustomEvent\('gf:refresh'/);
   assert.match(sh, /visibilitychange/);
   for (const m of ['home', 'clients', 'projects', 'tasks', 'time', 'invoices', 'expenses', 'crm', 'proposals', 'content', 'capacity', 'reports', 'team', 'strategy', 'dev'])
-    assert.match(read(`apps/app/js/modules/${m}.js`), new RegExp(`'gf:refresh'.*page === '${m}'`), m);
-  for (const v of ['strategy', 'content', 'tasks', 'crm', 'dev']) assert.doesNotMatch(read(`apps/app/views/${v}.html`), /aria-label="Actualizar"/, v);
+    assert.match(read(`apps/app/features/${m}/${m}.js`), new RegExp(`'gf:refresh'.*page === '${m}'`), m);
+  for (const v of ['strategy', 'content', 'tasks', 'crm', 'dev']) assert.doesNotMatch(read(`apps/app/features/${v}/${v}.html`), /aria-label="Actualizar"/, v);
 });
 
 test('menú: Estrategia sale del menú (vive en la ficha del cliente) y «Reportar un error» va en el menú de la persona', () => {
   assert.match(read('apps/app/js/routes.js'), /menu: false, parent: 'clients'/);
   assert.match(read('apps/app/js/shell.js'), /x\.menu !== false/);
-  assert.match(read('apps/app/js/modules/clients.js'), /id: 'estrategia', label: 'Estrategia'/);
+  assert.match(read('apps/app/features/clients/clients.js'), /id: 'estrategia', label: 'Estrategia'/);
   const html = read('apps/app/index.html');
   assert.doesNotMatch(html, /report-btn/);
   assert.match(html, /role="menuitem" @click="openReport\(\)"/);
@@ -77,5 +77,5 @@ test('menú: Estrategia sale del menú (vive en la ficha del cliente) y «Report
 
 test('gráficos: hbars recorta la escala con `clip` y Margen por cliente lo usa', () => {
   assert.match(read('packages/ui/src/charts.js'), /spec\.clip/);
-  assert.match(read('apps/app/js/modules/home.js'), /clip: MARGIN_CLIP/);
+  assert.match(read('apps/app/features/home/home.js'), /clip: MARGIN_CLIP/);
 });

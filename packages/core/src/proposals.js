@@ -1,5 +1,5 @@
 // Reglas puras de propuestas y de clientes nuevos desde una oportunidad (docs/DATA-MODEL.md → Fase 2, «Cliente nuevo desde una oportunidad» y «Conversión»).
-// Las usan Propuestas (apps/app/js/modules/proposals.js), Oportunidades (apps/app/js/modules/crm.js), el portal (apps/portal/js/demo.js) y la demo (packages/client/src/demo/convert.js).
+// Las usan Propuestas (apps/app/features/proposals/proposals.js), Oportunidades (apps/app/features/crm/crm.js), el portal (apps/portal/js/demo.js) y la demo (packages/client/src/demo/convert.js).
 // La base (win_deal / accept_proposal) aplica exactamente lo mismo.
 import * as A from './agency.js';
 

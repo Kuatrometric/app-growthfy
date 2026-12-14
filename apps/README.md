@@ -4,7 +4,7 @@ Lo que se despliega: cada carpeta tiene una URL o un servicio propio.
 
 | App | Quién entra | Página |
 |---|---|---|
-| `app/` | El equipo de cada agencia (usuario y contraseña) | `/` (`index.html`) y `/privacidad.html`; pantallas en `js/modules/` + `views/` |
+| `app/` | El equipo de cada agencia (usuario y contraseña) | `/` (`index.html`) y `/privacidad.html`; pantallas en `features/<id>/` (js, vista, css y tests juntos) |
 | `portal/` | El cliente de la agencia, sin login, por link privado `#t=<token>` | `/portal.html` |
 | `admin/` | El equipo de Growthfy (solo `app_developer`) | `/admin` (`admin.html`) |
 | `api/` | Supabase: migraciones, rollbacks, tests SQL y Edge Functions | no se publica en el navegador |

@@ -6,8 +6,8 @@ manual sigue disponible como alternativa.
 
 - Código: `packages/core/src/arca.js` (puro: armado de la solicitud, SOAP, respuestas, reintento, QR; la Edge Function usa la copia generada `apps/api/supabase/functions/_shared/arca.js`),
   `apps/api/supabase/functions/arca/` (Edge Function), `apps/api/supabase/migrations/20261122000100_arca.sql` y `20261206000100_factura_e.sql` (Factura E),
-  `apps/app/js/modules/invoices.js` + `apps/app/views/invoices.html`, y la ficha del cliente (`apps/app/js/modules/clients.js`) para el domicilio y la identificación tributaria.
-- Pruebas: `tests/arca.test.mjs` y `tests/billing.test.mjs` (node), `apps/api/supabase/tests/34_arca.test.sql`, `apps/api/supabase/tests/48_factura_e.test.sql`.
+  `apps/app/features/invoices/invoices.js` + `apps/app/features/invoices/invoices.html`, y la ficha del cliente (`apps/app/features/clients/clients.js`) para el domicilio y la identificación tributaria.
+- Pruebas: `apps/app/features/invoices/arca.test.mjs` y `apps/app/features/invoices/billing.test.mjs` (node), `apps/api/supabase/tests/34_arca.test.sql`, `apps/api/supabase/tests/48_factura_e.test.sql`.
 - Despliegue y secretos: [apps/api/supabase/functions/README.md](../apps/api/supabase/functions/README.md#desplegar-arca-factura-electrónica).
 
 ## Cómo hablar con ARCA: comparación y decisión

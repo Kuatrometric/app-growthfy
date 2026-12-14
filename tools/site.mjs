@@ -11,8 +11,8 @@ export const PUBLIC_DIRS = ['apps', 'packages'];
 /** Paquetes que carga el navegador. Los de servidor (packages/mcp, que tools/sync-shared.mjs copia a las Edge Functions) nunca se publican. */
 export const BROWSER_PACKAGES = ['core', 'connectors', 'ui', 'client'];
 const pkgs = BROWSER_PACKAGES.join('|');
-/** Qué se publica dentro de esas carpetas: de cada app solo js/, ui/, views/ y assets/; de cada paquete solo src/. Nunca package.json, README ni el HTML de entrada (que sale en la raíz). */
-export const isPublicPath = rel => { const p = rel.split(path.sep).join('/'); return /^apps\/(app|portal|admin)\/(js|ui|views|assets)\//.test(p) || new RegExp(`^packages/(${pkgs})/src/`).test(p); };
+/** Qué se publica dentro de esas carpetas: de cada app solo js/, ui/ y assets/, más las pantallas de apps/app/features/ (sin sus tests); de cada paquete solo src/. Nunca package.json, README, tests ni el HTML de entrada (que sale en la raíz). */
+export const isPublicPath = rel => { const p = rel.split(path.sep).join('/'); return /^apps\/(app|portal|admin)\/(js|ui|assets)\//.test(p) || /^apps\/app\/features\/[a-z-]+\/[a-z-]+\.(js|html|css)$/.test(p) || new RegExp(`^packages/(${pkgs})/src/`).test(p); };
 /** Carpetas por las que se baja para llegar a lo público (para que el build no cree carpetas vacías de apps/api, etc.). */
 export const isPublicDir = rel => { const p = rel.split(path.sep).join('/'); return /^(apps|packages)$/.test(p) || /^apps\/(app|portal|admin)(\/|$)/.test(p) || new RegExp(`^packages/(${pkgs})(/|$)`).test(p); };
 /** Páginas HTML de entrada: URL pública → archivo del repo. apps/portal/portal.html: vista pública para clientes (link privado con token); /admin (o apps/admin/admin.html): backoffice del producto (solo cuentas de app_developer); apps/app/privacidad.html: política de privacidad pública (la piden Meta y Google). */

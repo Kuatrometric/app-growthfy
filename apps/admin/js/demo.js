@@ -67,7 +67,7 @@ const reports = () => [
 const logs = () => [
   { id: 6, created_at: ago(0, 1), level: 'warn', source: 'toast', message: 'No se pudo guardar: el cobro supera el saldo de la factura', page: 'invoices', user_name: 'Martina Cosa', tenant_name: 'Impulso Digital', auth_user_id: 'u1', detail: { url: '/#/facturacion' } },
   { id: 5, created_at: ago(0, 3), level: 'error', source: 'js', message: "TypeError: Cannot read properties of undefined (reading 'name')", page: 'proposals', user_name: 'Julián Paz', tenant_name: 'Norte Growth', auth_user_id: 'u2',
-    detail: { file: '/apps/app/js/modules/proposals.js', line: 211, col: 34, stack: "TypeError: Cannot read properties of undefined (reading 'name')\n    at proposalPage.pdfRows (proposals.js:211:34)" } },
+    detail: { file: '/apps/app/features/proposals/proposals.js', line: 211, col: 34, stack: "TypeError: Cannot read properties of undefined (reading 'name')\n    at proposalPage.pdfRows (proposals.js:211:34)" } },
   { id: 4, created_at: ago(0, 9), level: 'error', source: 'promise', message: 'Failed to fetch', page: 'time', user_name: 'Sofía Ibarra', tenant_name: 'Tándem Marketing', auth_user_id: 'u3', detail: { code: null } },
   { id: 3, created_at: ago(1, 5), level: 'warn', source: 'resource', message: 'No cargó https://example.com/logo.png', page: 'agency', user_name: 'Camila Duarte', tenant_name: 'Brújula Studio', auth_user_id: 'u4', detail: {} },
   { id: 2, created_at: ago(2), level: 'info', source: 'js', message: 'Sesión renovada', page: '', user_name: 'Tomás Rivas', tenant_name: 'Kilo Growth', auth_user_id: 'u5', detail: {} },

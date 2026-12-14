@@ -1,6 +1,6 @@
 // Cifrado de las credenciales de ARCA (certificado, clave privada y ticket de WSAA) antes de guardarlas en la base.
 // AES-256-GCM con la clave ARCA_SECRET_KEY (32 bytes en base64, secreto de la Edge Function: nunca en la base ni en el repo).
-// Formato: «v1:<iv base64>:<cifrado base64>». WebCrypto: corre igual en Deno (Edge Function) y en Node (tests/arca.test.mjs).
+// Formato: «v1:<iv base64>:<cifrado base64>». WebCrypto: corre igual en Deno (Edge Function) y en Node (apps/app/features/invoices/arca.test.mjs).
 
 const enc = new TextEncoder(), dec = new TextDecoder();
 const toB64 = bytes => { let s = ''; for (const b of new Uint8Array(bytes)) s += String.fromCharCode(b); return btoa(s); };

@@ -40,13 +40,13 @@ Lo que existe en el código y la documentación de referencia todavía no mencio
 | `notifications` | — | Notificaciones | Agencia | — | oculta en el menú |
 | `dev` | `#/dev` | Consola de desarrollo | Desarrollo | — | solo desarrollo |
 
-Cada pantalla es `apps/app/js/modules/<id>.js` (realApi + demoApi + componente) y `apps/app/views/<id>.html`. Páginas aparte: `apps/portal/portal.html` (`apps/portal/js/`), `apps/admin/admin.html` (`apps/admin/js/`), `apps/app/privacidad.html`.
+Cada pantalla es una carpeta `apps/app/features/<id>/`: `<id>.js` (realApi + demoApi + componente), `<id>.html` (la vista), y si los tiene `<id>.css` y sus tests `*.test.mjs`. Páginas aparte: `apps/portal/portal.html` (`apps/portal/js/`), `apps/admin/admin.html` (`apps/admin/js/`), `apps/app/privacidad.html`.
 
 ## Lógica pura (25, `packages/core/src/`)
 
 | Archivo | Qué dice su encabezado |
 |---|---|
-| `packages/core/src/agency.js` | Cálculos de agencia: funciones puras, sin DOM ni red. Las usan los módulos, la demo y los tests (tests/agency.test.mjs). |
+| `packages/core/src/agency.js` | Cálculos de agencia: funciones puras, sin DOM ni red. Las usan los módulos, la demo y los tests (apps/app/features/agency/agency.test.mjs). |
 | `packages/core/src/agents.js` | Agentes de IA (20261214000100_ai_agents): reglas puras que usan la app, la demo y las pruebas. Los mensajes son los mismos que la base. |
 | `packages/core/src/alert-groups.js` | Agrupación de las alertas de la campana (apps/app/js/alerts.js): por cliente, o por la entidad cuando no tiene cliente. |
 | `packages/core/src/alerts.js` | Reglas de alertas de Growthfy: funciones puras (docs/DATA-MODEL.md → «Alertas»). La demo las corre en el navegador; |
@@ -59,7 +59,7 @@ Cada pantalla es `apps/app/js/modules/<id>.js` (realApi + demoApi + componente) 
 | `packages/core/src/deeplink.js` | Links directos a una entidad: «#/<pantalla>/<uuid>» (los arman los avisos de Growthfy Watch, docs/WEBHOOKS.md). Sin DOM: probado con Node. |
 | `packages/core/src/delete.js` | Eliminar para siempre: conteos de la confirmación y reglas, con la misma forma que las vistas previas de la base |
 | `packages/core/src/errors.js` | Errores de la base: funciones puras que comparten la app (core.js) y las páginas que no la cargan. |
-| `packages/core/src/import.js` | Importador de planillas (módulo Importar datos): funciones puras, sin DOM ni red (tests/import.test.mjs). |
+| `packages/core/src/import.js` | Importador de planillas (módulo Importar datos): funciones puras, sin DOM ni red (apps/app/features/import/import.test.mjs). |
 | `packages/core/src/notify.js` | Notificaciones fuera de la app (email y WhatsApp): catálogo y reglas puras que usan la pantalla y la demo. |
 | `packages/core/src/onboarding.js` | Alta según el tipo de agencia: perfil (servicios y tamaño del equipo) → módulos activos y recomendados. |
 | `packages/core/src/proposals.js` | Reglas puras de propuestas y de clientes nuevos desde una oportunidad (docs/DATA-MODEL.md → Fase 2, «Cliente nuevo desde una oportunidad»… |
@@ -198,7 +198,7 @@ Se aplican en orden de nombre. Última versión: `20261224001400`; una migració
 
 ## Tests
 
-- Node: **61** archivos `tests/*.test.mjs`, más `tests/smoke.mjs` (los corre `npm test`).
+- Node: **38** archivos transversales `tests/*.test.mjs` y **23** junto a su pantalla `apps/app/features/<id>/*.test.mjs`, más `tests/smoke.mjs` (los corre `npm test`).
 - Navegador: **6** recorridos `tests/*-browser.js` (`invoice-browser.js`, `login-browser.js`, `meta-publish-browser.js`, `profitability-browser.js`, `routes-browser.js`, `views-browser.js`).
 - SQL: **73** archivos `apps/api/supabase/tests/*.test.sql` sobre Postgres embebido (`cd apps/api/supabase/tests/local && npm install && npm test`).
 - De punta a punta con Postgres local: `creative-image-e2e.mjs`, `mcp-e2e.mjs`, `meta-publish-e2e.mjs`, `run.mjs`, `webhook-e2e.mjs`.
@@ -243,7 +243,6 @@ Se aplican en orden de nombre. Última versión: `20261224001400`; una migració
 | `@supabase/supabase-js` | 2.118.0 | `apps/admin/admin.html`, `apps/app/index.html`, `apps/portal/js/main.js` | no / sí |
 | `alpinejs` | 3.17.5 | `packages/ui/src/alpine.js` | no |
 | `basecoat-css` | 1.1.0 | `apps/admin/admin.html`, `apps/app/index.html`, `apps/app/privacidad.html`, `apps/portal/portal.html` | sí |
-| `qrcode-generator` | 1.4.4 | `apps/app/js/modules/invoices.js` | no |
 
 ## Documentación de referencia
 

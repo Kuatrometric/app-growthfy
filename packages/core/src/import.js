@@ -1,4 +1,4 @@
-// Importador de planillas (módulo Importar datos): funciones puras, sin DOM ni red (tests/import.test.mjs).
+// Importador de planillas (módulo Importar datos): funciones puras, sin DOM ni red (apps/app/features/import/import.test.mjs).
 // Lee CSV o lo pegado desde Google Sheets / Excel, adivina el separador y la codificación, mapea columnas por sinónimos,
 // entiende fechas, números, duraciones, monedas y personas como las escriben las agencias de LatAm, y arma las filas que se importan.
 // Docs: docs/DATA-MODEL.md → «Importación de datos».

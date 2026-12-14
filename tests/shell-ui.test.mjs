@@ -25,7 +25,7 @@ test('menú: los inventarios no llevan número y cada número dice qué cuenta',
   assert.match(read('apps/app/index.html'), /:title="m\.countTitle"/);
 });
 test('pestañas de pantalla: un solo componente (.cl-tabs) en Bots, Equipo, Configuración y Consola', () => {
-  for (const f of ['apps/app/views/bots.html', 'apps/app/views/team.html', 'apps/app/views/agency.html', 'apps/app/views/dev.html']) {
+  for (const f of ['apps/app/features/bots/bots.html', 'apps/app/features/team/team.html', 'apps/app/features/agency/agency.html', 'apps/app/features/dev/dev.html']) {
     const html = read(f);
     assert.match(html, /class="cl-tabs page-tabs" role="tablist"/, f);
     assert.doesNotMatch(html, /class="tabbar"/, f);

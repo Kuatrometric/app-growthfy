@@ -1,5 +1,5 @@
 // Conexiones de la agencia con servicios externos (docs/CONNECTORS.md, docs/DATA-MODEL.md → «Conexiones»): funciones puras, sin DOM ni red.
-// Las usan el módulo Conexiones, la demo, los tests (tests/connections.test.mjs) y la Edge Function `connections`
+// Las usan el módulo Conexiones, la demo, los tests (apps/app/features/connections/connections.test.mjs) y la Edge Function `connections`
 // (copia generada en apps/api/supabase/functions/_shared/connections.js: `node tools/sync-shared.mjs`).
 //
 // Una conexión es de la agencia (no de una persona). Su credencial nunca vuelve al navegador: la cifra y la guarda la Edge Function.

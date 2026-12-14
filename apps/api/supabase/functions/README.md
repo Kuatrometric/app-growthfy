@@ -232,7 +232,7 @@ supabase functions deploy arca --project-ref <ref> --use-api                    
   `wsfe`) y dar de alta en ARCA otro punto de venta, del tipo «Comprobantes de Exportación - Web Services», que se carga en Growthfy como «Punto de
   venta de exportación» (Facturación → Entidades → ARCA). Con ese dato cargado, «Probar conexión» prueba también WSFEX. Cada servicio tiene su
   ticket de WSAA. Nada de WSFEX se probó todavía con un certificado real (docs/ARCA.md → «Pendiente para producción»).
-- Pruebas: `node --test tests/arca.test.mjs tests/billing.test.mjs` (armado de la solicitud, XML, respuestas, reintento, QR, cifrado y la demo
+- Pruebas: `node --test apps/app/features/invoices/arca.test.mjs apps/app/features/invoices/billing.test.mjs` (armado de la solicitud, XML, respuestas, reintento, QR, cifrado y la demo
   emitiendo), `apps/api/supabase/tests/34_arca.test.sql` y `apps/api/supabase/tests/48_factura_e.test.sql`.
 
 ## Desplegar `connections` (conexiones con servicios externos)
@@ -248,7 +248,7 @@ supabase functions deploy connections --project-ref <ref> --use-api             
 - `POST { action, connection_id, … }` con el JWT de la persona (`agencia:manage`): `set_secret { token }` y `test`. Quién llama sale de `current_context`; después todo pasa por `connection_service` con la clave de servicio, que valida de nuevo la agencia.
 - La prueba solo sale a servidores públicos por https: se rechazan nombres locales e IPs privadas (también si el nombre resuelve a una), no se siguen redirecciones y hay tope de 12 s y 1 MB.
 - El token no se escribe en los logs ni vuelve en ninguna respuesta.
-- Pruebas: `node --test tests/connections.test.mjs` y `apps/api/supabase/tests/39_connections.test.sql`.
+- Pruebas: `node --test apps/app/features/connections/connections.test.mjs` y `apps/api/supabase/tests/39_connections.test.sql`.
 
 ## `mcp` con herramientas externas (el asistente como cliente MCP)
 

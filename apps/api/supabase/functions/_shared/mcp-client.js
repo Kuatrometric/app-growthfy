@@ -1,6 +1,6 @@
 // Generado por tools/sync-shared.mjs desde packages/connectors/src/mcp-client.js. No editar acá: se edita el original y se corre `node tools/sync-shared.mjs`.
 // Cliente MCP mínimo (Streamable HTTP, sin estado propio) para hablar con los servidores de las conexiones de una agencia.
-// Sin imports de Deno ni npm: la red entra inyectada, así se prueba con Node (tests/connections.test.mjs).
+// Sin imports de Deno ni npm: la red entra inyectada, así se prueba con Node (apps/app/features/connections/connections.test.mjs).
 // Las Edge Functions `connections` y `mcp` usan la copia generada en apps/api/supabase/functions/_shared/ (`node tools/sync-shared.mjs`), junto a connections.js.
 //   createMcpClient({ fetch, resolveDns, timeoutMs, maxBody })
 //     .check(url, token)             → { tools, message }        initialize + tools/list

@@ -79,12 +79,11 @@ apps/admin/admin.html            product backoffice, at /admin (apps/admin/js/, 
 packages/ui/src/core.js            config, Supabase client, formatting helpers (cents, hours), LABELS (shared by app, portal and backoffice)
 apps/app/js/core.js            re-exports the above and holds the module registry (modules, register)
 packages/ui/src/               shared CSS (tokens, base, components, shell, patterns, states, responsive, motion), icons.svg, Alpine, motion, charts, theme, assets/ (logos)
-apps/app/ui/                  legal.css and modules/*.css (one sheet per module)
+apps/app/ui/                  legal.css
 apps/app/js/shell.js           session, current_context, create_agency, navigation, theme, command palette
 apps/app/js/alerts.js          bell store (rules in packages/core/src/alerts.js)
 packages/client/src/demo/              in-memory demo database (seed.js: "Impulso Digital" agency)
-apps/app/js/modules/*.js       one file per module (realApi + demoApi + component)
-apps/app/views/*.html          view for each module
+apps/app/features/<id>/        one folder per screen: <id>.js (realApi + demoApi + component), <id>.html (view), <id>.css and its *.test.mjs
 tools/                local server, build, inventory and smoke scripts; tools/site.mjs holds the public config and CSP
 packages/core/src/    pure business rules, no DOM or network (agency.js: consumption, rollover, margin, MRR, invoices, CUIT) and rbac.js (module:action permissions, matching the database)
 packages/connectors/src/  GA4, Google Ads, Meta Ads, Search Console, MCP client and connection rules
