@@ -1,0 +1,10 @@
+{
+  "name": "@growthfy/mcp",
+  "version": "0.2.0",
+  "private": true,
+  "description": "Lógica del servidor MCP de Growthfy (protocolo, herramientas y validaciones), sin I/O propio. La Edge Function mcp usa la copia generada en apps/api/supabase/functions/_shared/; no se publica en el navegador.",
+  "type": "module",
+  "exports": {
+    "./*.js": "./src/*.js"
+  }
+}

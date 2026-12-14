@@ -2,8 +2,8 @@
 
 Deja que una IA (Grok por la API de xAI, Claude, ChatGPT, Cursor) consulte Growthfy con **herramientas de lectura** (resumen de la agencia, retainers en riesgo, facturas vencidas, horas, pipeline, contenidos, alertas, «mi día», clientes, tareas con su detalle completo: `get_task`) y, si el token lo permite, de **escritura** (crear y editar clientes, proyectos, horas, tareas, oportunidades y borradores de factura; pedirle a la IA que trabaje una tarea, informar su avance y comentarla; **borrar tareas**: `delete_task` y `delete_tasks`). Contrato completo: `docs/DATA-MODEL.md` (última sección); diseño: `docs/ASSISTANT.md`.
 
-- `handler.js`: el protocolo (JSON-RPC 2.0, Streamable HTTP sin estado). Módulo puro, probado con `node --test tests/mcp.test.mjs`.
-- `index.ts`: la entrada de Deno (`Deno.serve`) y la llamada a la base por `fetch`.
+- `packages/mcp/src/handler.js`: el protocolo (JSON-RPC 2.0, Streamable HTTP sin estado), las herramientas y las validaciones. Módulo puro, probado con `node --test tests/mcp.test.mjs`. La función lo usa por la copia generada `../_shared/handler.js` (`node tools/sync-shared.mjs`; no se edita ahí).
+- `index.ts`: capa fina con la entrada de Deno (`Deno.serve`): arma las dependencias (la llamada a la base por `fetch`, el cliente MCP de `packages/connectors` por `../_shared/mcp-client.js`, el descifrado de `crypto.js`) y llama al handler.
 
 ## Modelo de seguridad
 1. La credencial es un **token propio** (`gf_pat_…` personal o `gf_ses_…` de un bot), no un JWT de Supabase; por eso se despliega con `--no-verify-jwt`.

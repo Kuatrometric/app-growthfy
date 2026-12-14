@@ -1,5 +1,6 @@
 // Edge Function mcp: servidor MCP de Growthfy (Streamable HTTP sin estado).
-// La lógica del protocolo vive en handler.js (módulo puro, probado con Node). Aquí solo hay I/O de Deno.
+// La lógica del protocolo vive en packages/mcp/src/handler.js (módulo puro, probado con Node; llega por la copia generada ../_shared/handler.js).
+// Aquí solo hay I/O de Deno: armar las dependencias (base, red, cifrado) y llamar al handler.
 // La credencial es el token propio de Growthfy (gf_pat_… / gf_ses_…), NO un JWT de Supabase:
 //   supabase functions deploy mcp --no-verify-jwt        (o config.toml: [functions.mcp] verify_jwt = false)
 // A la base se llega con la clave anónima (apikey + Authorization); el token de la persona viaja como argumento `p_token`.
@@ -8,7 +9,7 @@
 // la clave de servicio (assistant_external_begin / _end, que validan el token de la persona y auditan) y CONNECTIONS_SECRET_KEY (la misma de
 // la función `connections`, para descifrar el token de la conexión). Sin esos dos secretos el servidor ofrece solo las herramientas propias.
 // @ts-ignore: módulo JS sin tipos
-import { callExternal, handleMcp } from './handler.js';
+import { callExternal, handleMcp } from '../_shared/handler.js';
 // @ts-ignore: módulo JS sin tipos
 import { createMcpClient } from '../_shared/mcp-client.js';
 // @ts-ignore: módulo JS sin tipos

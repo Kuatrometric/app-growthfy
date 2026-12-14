@@ -83,7 +83,13 @@ Cada pantalla es `js/modules/<id>.js` (realApi + demoApi + componente) y `views/
 | `packages/connectors/src/meta-ads.js` | Conector de Meta Ads (docs/DATA-MODEL.md → «Meta Ads»): reglas puras y cliente de la Graph API / Marketing API de Meta con la red inyectada. |
 | `packages/connectors/src/search-console.js` | Conector de Google Search Console (docs/CONNECTORS.md, docs/DATA-MODEL.md → «Search Console»): reglas puras y un cliente de las APIs de |
 
-Las Edge Functions no importan de `packages/`: usan la copia generada en `apps/api/supabase/functions/_shared/` (7 archivos, `node tools/sync-shared.mjs`; `npm test` falla si quedó vieja).
+## Servidor MCP (1, `packages/mcp/src/`)
+
+| Archivo | Qué dice su encabezado |
+|---|---|
+| `packages/mcp/src/handler.js` | Servidor MCP de Growthfy: lógica del protocolo (Streamable HTTP, sin estado, solo POST con JSON-RPC 2.0). |
+
+Las Edge Functions no importan de `packages/`: usan la copia generada en `apps/api/supabase/functions/_shared/` (8 archivos, `node tools/sync-shared.mjs`; `npm test` falla si quedó vieja).
 
 ## Migraciones (82, `apps/api/supabase/migrations/`)
 
@@ -185,7 +191,7 @@ Se aplican en orden de nombre. Última versión: `20261224001400`; una migració
 | `creative-studio` | `index.ts` | — | — | — | Edge Function creative-studio: motor de IA del Estudio Creativo (Fase 1). |
 | `fx-sync` | `index.ts` | — | — | ✓ | Edge Function fx-sync: baja las cotizaciones del día de una API pública (dolarapi.com) y las guarda en cada agencia que tenga activados |
 | `invite-member` | `index.ts` | `search-console.js` | — | ✓ | Edge Function invite-member: alta de una persona del equipo por invitación de email. |
-| `mcp` | `README.md`, `crypto.js`, `handler.js`, `index.ts` | `mcp-client.js` | — | ✓ | Edge Function mcp: servidor MCP de Growthfy (Streamable HTTP sin estado). |
+| `mcp` | `README.md`, `crypto.js`, `index.ts` | `handler.js`, `mcp-client.js` | — | ✓ | Edge Function mcp: servidor MCP de Growthfy (Streamable HTTP sin estado). |
 | `meta-publish` | `dispatch.js`, `index.ts` | `connections.js`, `meta-ads.js` | — | ✓ | Edge Function meta-publish: publicación directa en Instagram / Facebook y creación de campañas en Meta Ads (Fase 4). |
 | `notify` | `index.ts`, `notify.js` | — | notify.js (otro archivo) | ✓ | Edge Function notify: manda los avisos de Growthfy por email (Resend) y WhatsApp (Cloud API de Meta, con plantillas aprobadas). |
 | `webhook-dispatch` | `crypto.js`, `index.ts`, `webhook.js` | `connections.js` | — | ✓ | Edge Function webhook-dispatch: manda los eventos de Growthfy a «Growthfy Watch» (un solo receptor para todas las agencias). |
