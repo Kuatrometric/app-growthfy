@@ -18,3 +18,6 @@ export async function functionError(error, name) {
   if (status === 404) return { message: `Falta desplegar la función ${name} en Supabase (ver apps/api/supabase/functions/README.md).`, status };
   return { message: null, status };
 }
+
+/** Error de permisos de la base (RLS o 42501). */
+export const isDenied = e => e?.code === '42501' || /row-level security|permission denied/i.test(e?.message || '');

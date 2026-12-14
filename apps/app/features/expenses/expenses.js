@@ -4,32 +4,14 @@
 import { app, emitChange, cfg, helpers, register, instanceOf, LABELS, CURRENCIES, guardDialog, closeGuarded, focusFirstError, shortcutBlocked, isDenied } from '../../js/core.js';
 import * as A from '../../../../packages/core/src/agency.js';
 import { api } from '../../../../packages/client/src/expenses/index.js';
-import { LOCKED, MANAGE, NO_PERM, VIEW, expenseFieldErrors } from '../../../../packages/client/src/expenses/model.js';
+import { LOCKED, MANAGE, NO_PERM, VIEW, PASS, PASS_HELP, expenseFieldErrors, expenseTotals, filterExpenses, monthName, monthOptions, shiftMonth, newExpenseDraft, expenseDraft,
+  proposedFx, expenseRow, draftConverted, invoiceText, lockText, lockButton } from '../../../../packages/client/src/expenses/model.js';
 
 const base = () => cfg.CURRENCY || 'ARS';
 
-/**
- * Totales de una lista de gastos: por moneda (sin mezclar) y convertidos a `to` con las cotizaciones del día de cada gasto.
- * Devuelve { byCurrency: [{ currency, cents }], converted, agency, passThrough, missing: [monedas sin cotización] }.
- */
-export function expenseTotals(list, to, { rates = [], base = 'ARS' } = {}) {
-  const m = new Map(); let converted = 0, agency = 0, passThrough = 0; const missing = new Set();
-  for (const x of list) {
-    const c = Number(x.amount_cents) || 0;
-    m.set(x.currency, (m.get(x.currency) || 0) + c);
-    const v = A.convert(c, x.currency, to, { rates, date: x.date, base });
-    if (v == null) { missing.add(x.currency); continue; }
-    converted += v; if (x.pass_through) passThrough += v; else agency += v;
-  }
-  const byCurrency = [...m].map(([currency, cents]) => ({ currency, cents })).sort((a, b) => b.cents - a.cents);
-  return { byCurrency, converted, agency, passThrough, missing: [...missing] };
-}
+export { expenseTotals };   // vive en packages/client/src/expenses/model.js (la comparte apps/web)
 
 // ---------------------------------------------------------------- componente
-const PASS = [{ key: '', label: 'Todos' }, { key: 'agency', label: 'De la agencia' }, { key: 'pass', label: 'Por cuenta del cliente' }];
-/** Un único texto para la marca «pagado por cuenta del cliente» (checkbox, ayuda y página). */
-const PASS_HELP = 'Lo pagó la agencia por cuenta del cliente: no cuenta como costo ni ingreso. Marcá «Se le re-factura» si se lo vas a cobrar.';
-const fxText = r => (r == null ? '' : String(r).replace('.', ','));
 
 function expensesPage() {
   return {
@@ -77,34 +59,16 @@ function expensesPage() {
     project(id) { return this.projects.find(p => p.id === id); },
     invoice(id) { return this.invoices.find(i => i.id === id); },
     whereText(x) { return [this.client(x.client_id)?.name, this.project(x.project_id)?.name].filter(Boolean).join(' · '); },
-    invoiceText(x) {
-      const inv = this.invoice(x.invoice_id);
-      if (!inv) return 'Re-facturado';
-      return inv.number != null ? 'Re-facturado #' + String(inv.number).padStart(4, '0') : 'En un borrador';
-    },
+    invoiceText(x) { return invoiceText(this.invoice(x.invoice_id)); },
     get clientOptions() { return this.clients.filter(c => !c.archived_at); },
     get filterProjects() { return this.projects.filter(p => !this.fClient || p.client_id === this.fClient); },
-    get monthLabel() { if (!this.month) return 'Todos los meses'; const s = new Intl.DateTimeFormat('es-AR', { month: 'long', year: 'numeric', timeZone: 'UTC' }).format(A.dayNum(this.month + '-01') * 864e5).replace(' de ', ' '); return s[0].toUpperCase() + s.slice(1); },
-    get monthOptions() {
-      const cur = app().today.slice(0, 7), set = new Set(this.expenses.map(x => String(x.date).slice(0, 7)));
-      for (let i = 0; i < 12; i++) set.add(A.addMonths(cur + '-01', -i).slice(0, 7));
-      if (this.month) set.add(this.month);
-      const fmt = new Intl.DateTimeFormat('es-AR', { month: 'long', year: 'numeric', timeZone: 'UTC' });
-      return [...set].sort().reverse().map(m => { const t = fmt.format(A.dayNum(m + '-01') * 864e5).replace(' de ', ' '); return { key: m, label: t[0].toUpperCase() + t.slice(1) }; });
-    },
-    get prevMonthCount() { if (!this.month) return 0; const p = A.addMonths(this.month + '-01', -1).slice(0, 7); return this.expenses.filter(x => String(x.date).slice(0, 7) === p).length; },
-    shiftMonth(n) { this.month = A.addMonths((this.month || app().today.slice(0, 7)) + '-01', n).slice(0, 7); },
-    get inMonth() { return this.expenses.filter(x => !this.month || String(x.date).slice(0, 7) === this.month); },
+    get monthLabel() { return this.month ? monthName(this.month) : 'Todos los meses'; },
+    get monthOptions() { return monthOptions(this.expenses, app().today, this.month); },
+    get prevMonthCount() { if (!this.month) return 0; const p = shiftMonth(this.month, -1); return this.expenses.filter(x => String(x.date).slice(0, 7) === p).length; },
+    shiftMonth(n) { this.month = shiftMonth(this.month || app().today.slice(0, 7), n); },
     get shown() {
-      const q = this.q.trim().toLowerCase();
-      return this.inMonth.filter(x => {
-        if (this.fKind && x.kind !== this.fKind) return false;
-        if (this.fClient && x.client_id !== this.fClient) return false;
-        if (this.fProject && x.project_id !== this.fProject) return false;
-        if (this.fPass === 'pass' && !x.pass_through) return false;
-        if (this.fPass === 'agency' && x.pass_through) return false;
-        return !q || [x.description, x.supplier, this.whereText(x), this.lbl('expenseKind', x.kind)].join(' ').toLowerCase().includes(q);
-      }).sort((a, b) => b.date.localeCompare(a.date) || String(b.created_at).localeCompare(String(a.created_at)));
+      return filterExpenses(this.expenses, { month: this.month, q: this.q, kind: this.fKind, client: this.fClient, project: this.fProject, pass: this.fPass },
+        x => [this.whereText(x), this.lbl('expenseKind', x.kind)].join(' '));
     },
     get totals() { return expenseTotals(this.shown, this.reportCur, { rates: this.rates, base: base() }); },
     /** KPI «Por moneda»: la moneda de reporte primero; las demás van debajo, un escalón más chicas (.money-pair). */
@@ -122,13 +86,8 @@ function expensesPage() {
     get dirty() { return !!this.draft && JSON.stringify(this.draft) !== this.snap; },
     get lockInvoice() { return this.invoice(this.draft?.invoice_id); },
     /** Texto del aviso de un gasto que ya está en una factura (borrador o emitida). */
-    get lockText() {
-      const inv = this.lockInvoice, who = this.client(this.draft?.client_id)?.name;
-      if (!inv) return 'Este gasto ya está en una factura: no se puede editar ni eliminar.';
-      if (inv.number == null) return `Este gasto está en el borrador de factura${who ? ' de ' + who : ''}: para editarlo, sacalo de ese borrador.`;
-      return `Ya se re-facturó en la #${String(inv.number).padStart(4, '0')}: no se puede editar ni eliminar. Si hay que corregirlo, anulá esa factura primero.`;
-    },
-    get lockButton() { const inv = this.lockInvoice; return !inv ? 'Ver la factura' : inv.number == null ? 'Ver el borrador' : 'Ver factura #' + String(inv.number).padStart(4, '0'); },
+    get lockText() { return lockText(this.lockInvoice, this.client(this.draft?.client_id)?.name); },
+    get lockButton() { return lockButton(this.lockInvoice); },
     /** Errores por campo (se recalculan mientras se escribe, una vez que se intentó guardar). */
     get errs() { return this.tried && this.draft && this.editable ? expenseFieldErrors(this.toRow(), { projects: this.projects, baseCurrency: base() }) : {}; },
     get errCount() { return Object.keys(this.errs).length; },
@@ -139,26 +98,18 @@ function expensesPage() {
     get editable() { return this.canManage && !this.locked; },
     get draftProjects() { return this.projects.filter(p => p.client_id === this.draft?.client_id && (!p.archived_at || p.id === this.draft?.project_id)); },
     get draftIsFx() { return !!this.draft && this.draft.currency !== base(); },
-    get draftConverted() {
-      if (!this.draftIsFx) return null;
-      const c = A.toCents(this.draft.amount), r = Number(String(this.draft.fx).replace(',', '.'));
-      return c != null && r > 0 ? Math.round(c * r) : null;
-    },
+    get draftConverted() { return draftConverted(this.draft, base()); },
     async openCreate({ client_id = '', project_id = '' } = {}) {
       await this.ready();
       if (!this.canManage) { app().toast('error', NO_PERM, 'Pedile a quien administra la agencia el permiso de gastos.'); return; }
       const p = project_id ? this.project(project_id) : null;
       const date = app().today;
-      this.draft = { id: null, kind: 'freelancer', description: '', supplier: '', date, amount: '', currency: base(), fx: '1', fxTouched: false,
-        client_id: client_id || p?.client_id || '', project_id: p?.id || '', pass_through: false, rebillable: false, invoice_id: null, kindTouched: false };
+      this.draft = newExpenseDraft({ date, currency: base(), client_id: client_id || p?.client_id || '', project_id: p?.id || '' });
       this.openDrawer();
       this.$nextTick(() => document.getElementById('exp-desc')?.focus());
     },
     openExpense(x) {
-      this.draft = { id: x.id, kind: x.kind, description: x.description, supplier: x.supplier || '', date: x.date,
-        amount: ((Number(x.amount_cents) || 0) / 100).toLocaleString('es-AR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }), currency: x.currency,
-        fx: fxText(x.fx_rate), fxTouched: true, client_id: x.client_id || '', project_id: x.project_id || '', pass_through: !!x.pass_through, rebillable: !!x.rebillable,
-        invoice_id: x.invoice_id || null, kindTouched: true };
+      this.draft = expenseDraft(x);
       this.openDrawer();
     },
     setKind(k) {
@@ -168,15 +119,10 @@ function expensesPage() {
     },
     refreshFx() {
       const d = this.draft; if (d.fxTouched) return;
-      d.fx = d.currency === base() ? '1' : fxText(A.rateOn(this.rates, d.currency, d.date, base()));
+      d.fx = proposedFx(d, this.rates, base());
     },
     onClient(id) { const d = this.draft; d.client_id = id; if (d.project_id && this.project(d.project_id)?.client_id !== id) d.project_id = ''; if (!id) { d.pass_through = false; d.rebillable = false; } },
-    toRow() {
-      const d = this.draft;
-      return { id: d.id, kind: d.kind, description: d.description.trim(), supplier: d.supplier.trim() || null, date: d.date, amount_cents: A.toCents(d.amount), currency: d.currency,
-        fx_rate: d.currency === base() ? 1 : Number(String(d.fx).replace(',', '.')), client_id: d.client_id || null, project_id: d.project_id || null,
-        pass_through: d.pass_through, rebillable: d.rebillable };
-    },
+    toRow() { return expenseRow(this.draft, base()); },
     explain(e) {
       if (isDenied(e)) return NO_PERM;
       if (e?.code === 'PGRST116' && this.draft?.id) return LOCKED;

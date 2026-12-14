@@ -10,7 +10,7 @@ export interface NavItem { id: string; label: string; icon: string; to: string; 
 export interface NavGroup { label: string; items: NavItem[] }
 
 /** Pantallas ya hechas en React: id de la pantalla → ruta de apps/web (la misma que en Alpine, sin el #). */
-export const MIGRATED: Readonly<Record<string, string>> = {};
+export const MIGRATED: Readonly<Record<string, string>> = { expenses: '/gastos' };
 
 /** Pantallas propias de apps/web que no existen en Alpine, al final de su grupo. */
 const WEB_ONLY: Readonly<Record<string, NavItem[]>> = {

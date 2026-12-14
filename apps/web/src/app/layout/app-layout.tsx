@@ -2,7 +2,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Outlet, useRouterState } from '@tanstack/react-router';
 import { Icon } from '../../components/icon.tsx';
-import { useSession } from '../../features/session/index.ts';
+import { useCurrentSession } from '../../lib/session-context.ts';
 import { Sidebar } from './sidebar.tsx';
 import { Tabbar } from './tabbar.tsx';
 import { pageLabel, webNav } from './nav.ts';
@@ -11,7 +11,7 @@ const BREAKPOINT = 1024;   // el mismo data-breakpoint que el menú de la app de
 const isMobile = () => window.innerWidth < BREAKPOINT;
 
 export function AppLayout() {
-  const session = useSession().data!;   // SessionGate no pinta el router sin sesión
+  const session = useCurrentSession();
   const pathname = useRouterState({ select: s => s.location.pathname });
   const groups = useMemo(() => webNav(session), [session]);
   const [open, setOpen] = useState(() => !isMobile());
@@ -38,7 +38,7 @@ export function AppLayout() {
             {label && <><span className="sep hide-sm">/</span><strong className="crumb-current">{label}</strong></>}
           </nav>
         </header>
-        <div className="page"><Outlet /></div>
+        <Outlet />
       </main>
       <Tabbar groups={groups} pathname={pathname} open={open} onMore={() => setOpen(o => !o)} />
     </>

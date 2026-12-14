@@ -103,6 +103,52 @@ node tools/build.mjs --demo     # el sitio completo: arma apps/web en dist/web/
 
 `tools/server.mjs` no sirve `/web/`: en desarrollo se usa Vite. En producción, Vercel, Cloudflare Pages o Netlify sirven `dist/web/` con la misma CSP que el resto, y como Vite no deja scripts en línea no hace falta tocarla.
 
+## Estado de la migración (épica #38, pausada el 14/12/2026)
+
+Cada fase es un PR apilado sobre el anterior: #37 → #39 → #40 → #41 → fase 5.
+
+| Fase | PR | Estado |
+|---|---|---|
+| 0 y 1. Base de React y TanStack, TypeScript | #37 | Hecha |
+| 2. `packages/client` sin Alpine (`configureClient`) | #39 | Hecha |
+| 3. Sesión, login y `?demo` en `apps/web` | #40 | Hecha |
+| 4. Shell (menú, barra superior, barra del teléfono) con el catálogo `packages/core/src/screens.js` | #41 | Hecha |
+| 5. Piloto: Gastos en React | rama `t3/web-gastos`, PR en borrador | A medias |
+| 6. Migrar el resto de las pantallas, de a una | | Sin empezar |
+| 7. Portal y backoffice | | Sin empezar |
+| 8. Cierre: borrar Alpine y sacar `unsafe-eval` de la CSP | | Sin empezar |
+
+**Lo que tiene la fase 5:**
+
+- Formateadores en `packages/core/src/format.js` (`createFormat`), que usan los helpers de Alpine y `lib/format.ts`.
+- La lógica de Gastos en `packages/client/src/expenses/model.js` (totales, filtros, meses, borrador, bloqueo por factura), usada por las dos pantallas.
+- `billing.css` pasó a `packages/ui`.
+- `isDenied` y `CURRENCIES` están en `packages/core`.
+- La sesión llega a las features con `lib/session-context.ts`.
+- Componentes `Dialog`, `ConfirmDialog` y `Money`.
+- `features/expenses`: lista por mes, totales, búsqueda y filtros, y panel para cargar, editar y eliminar, con validación y la confirmación antes de descartar cambios.
+- La ruta `/gastos` está en `MIGRATED`.
+- `npm test` está en verde.
+
+**Lo que le falta para cerrar la fase 5:**
+
+1. En el teléfono la página queda sin margen lateral. Hay que revisar `.page` dentro de `.app-main` en apps/web, contra la vista de Alpine a 390 px.
+2. Probar a mano el panel en la demo: cargar, editar, eliminar, un gasto bloqueado por factura, una persona sin `gastos:manage` y otra moneda con su tipo de cambio.
+3. Vitest y Testing Library, con tests de componentes del panel (validación, descartar cambios) y de la lista (filtros, mes vacío). Todavía no se instalaron.
+4. Avisos (toasts): hoy el resultado se muestra como un `alert` arriba de la lista. Y los atajos de teclado (`/`, `c`, `[`, `]`, Ctrl+Enter).
+5. Documentar en este archivo los componentes compartidos (`Dialog`, `ConfirmDialog`, `Money`) y el patrón de una pantalla migrada.
+
+**Cómo seguir:**
+
+1. Mergear en orden #37, #39, #40 y #41. Antes de cada uno, cambiarle la base a la rama de destino.
+2. Desde `t3/web-gastos`, cerrar los puntos de arriba, pasar el PR de borrador a listo y mergearlo.
+3. Para cada pantalla de la fase 6, seguir el mismo camino:
+   - Llevar la lógica que comparte con Alpine a `packages/client/src/<id>/model.js` o a `packages/core`, y hacer que Alpine la use.
+   - Armar `features/<id>/` (api, components, index).
+   - Sumar la ruta en `app/routes/`.
+   - Anotar el id en `MIGRATED`.
+   - Comparar las dos versiones en el navegador a 1280 y 390 px.
+
 ## Lo que falta (a propósito)
 
 - **Lo que el login de Alpine tiene y este no:** crear una agencia, recuperar la contraseña, aceptar una invitación y elegir persona en la demo. Mientras tanto se hacen en la app principal (`/`).

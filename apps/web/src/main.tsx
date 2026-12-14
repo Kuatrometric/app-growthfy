@@ -9,6 +9,7 @@ import '../../../packages/ui/src/shell.css';
 import '../../../packages/ui/src/patterns.css';
 import '../../../packages/ui/src/states.css';
 import '../../../packages/ui/src/responsive.css';
+import '../../../packages/ui/src/billing.css';
 import './app/app.css';
 import { App } from './app/index.tsx';
 
