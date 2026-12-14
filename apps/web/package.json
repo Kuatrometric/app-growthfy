@@ -1,0 +1,24 @@
+{
+  "name": "@growthfy/web",
+  "version": "0.2.0",
+  "private": true,
+  "description": "App de React y TanStack (Query y Router), con build de Vite. Se publica en /web/. Estructura: docs/REACT.md.",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview"
+  },
+  "dependencies": {
+    "@growthfy/core": "0.2.0",
+    "@growthfy/react": "0.2.0",
+    "@tanstack/react-query": "5.108.4",
+    "@tanstack/react-router": "1.170.46",
+    "react": "19.3.1",
+    "react-dom": "19.3.1"
+  },
+  "devDependencies": {
+    "@vitejs/plugin-react": "6.3.0",
+    "vite": "8.4.0"
+  }
+}

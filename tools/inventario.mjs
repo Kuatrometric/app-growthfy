@@ -65,7 +65,14 @@ export async function collect() {
   });
 
   const pkgFiles = pkg => list(`packages/${pkg}/src`, f => f.endsWith('.js')).map(f => ({ file: `packages/${pkg}/src/${f}`, summary: summary(`packages/${pkg}/src/${f}`, '//') }));
-  const dataFiles = pkgFiles('core'), connectorFiles = pkgFiles('connectors'), mcpFiles = pkgFiles('mcp');
+  const dataFiles = pkgFiles('core'), connectorFiles = pkgFiles('connectors'), mcpFiles = pkgFiles('mcp'), reactFiles = pkgFiles('react');
+  // apps/web (React y TanStack, con build de Vite): sus features y las librerías de npm que carga el navegador (docs/REACT.md).
+  const webPkg = exists('apps/web/package.json') ? JSON.parse(read('apps/web/package.json')) : { dependencies: {}, devDependencies: {} };
+  const web = {
+    features: list('apps/web/src/features', f => isDir(`apps/web/src/features/${f}`)),
+    npm: [...Object.entries(webPkg.dependencies || {}).map(([pkg, version]) => ({ pkg, version, dev: false })),
+      ...Object.entries(webPkg.devDependencies || {}).map(([pkg, version]) => ({ pkg, version, dev: true }))].filter(x => !x.pkg.startsWith('@growthfy/')),
+  };
   const sharedFiles = list('apps/api/supabase/functions/_shared', f => f.endsWith('.js'));
 
   const tests = {
@@ -98,7 +105,7 @@ export async function collect() {
   const docs = DOCS.filter(exists).map(rel => ({ file: rel, title: (read(rel).match(/^#\s+(.+)$/m) || [])[1] || '' }));
   const skills = list('skills', f => exists(`skills/${f}/SKILL.md`));
 
-  return { screens, migrations, orphanRollbacks, functions, dataFiles, connectorFiles, mcpFiles, sharedFiles, tests, cdn: [...cdn.values()], permissions: CATALOG, docs, skills };
+  return { screens, migrations, orphanRollbacks, functions, dataFiles, connectorFiles, mcpFiles, reactFiles, web, sharedFiles, tests, cdn: [...cdn.values()], permissions: CATALOG, docs, skills };
 }
 
 /** Problemas de consistencia que hacen fallar `--check` (y npm test). Lo que solo falta documentar no es un problema: va como hueco. */
@@ -156,6 +163,14 @@ export function render(d) {
   p(`## Servidor MCP (${d.mcpFiles.length}, \`packages/mcp/src/\`)`, '', '| Archivo | Qué dice su encabezado |', '|---|---|');
   for (const f of d.mcpFiles) p(`| \`${f.file}\` | ${cell(f.summary) || '—'} |`);
   p('', `Las Edge Functions no importan de \`packages/\`: usan la copia generada en \`apps/api/supabase/functions/_shared/\` (${d.sharedFiles.length} archivos, \`node tools/sync-shared.mjs\`; \`npm test\` falla si quedó vieja).`, '');
+
+  p(`## React y TanStack (\`apps/web/\` y \`packages/react/\`)`, '',
+    `\`apps/web\` se arma con Vite y se publica en \`/web/\`. Features (${d.web.features.length}, \`apps/web/src/features/\`): ${d.web.features.map(f => '`' + f + '`').join(', ') || '—'}. Cómo se suma una: \`docs/REACT.md\`.`, '',
+    '| Archivo de `packages/react/src/` (agnóstico del proyecto) | Qué dice su encabezado |', '|---|---|');
+  for (const f of d.reactFiles) p(`| \`${f.file}\` | ${cell(f.summary) || '—'} |`);
+  p('', '| Librería de npm (`apps/web/package.json`) | Versión | Uso |', '|---|---|---|');
+  for (const x of d.web.npm) p(`| \`${x.pkg}\` | ${x.version} | ${x.dev ? 'build' : 'navegador'} |`);
+  p('');
 
   p(`## Migraciones (${d.migrations.length}, \`apps/api/supabase/migrations/\`)`, '',
     `Se aplican en orden de nombre. Última versión: \`${d.migrations.at(-1)?.version ?? '—'}\`; una migración nueva va **después** de esa.`, '',

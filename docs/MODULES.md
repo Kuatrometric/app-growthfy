@@ -195,7 +195,7 @@ Inicio muestra los mismos grupos (`$store.alerts.groups`) y al tocar uno de vari
 
 ## Reglas
 
-- Sin dependencias nuevas, sin build, sin frameworks.
+- Sin dependencias nuevas, sin build, sin frameworks. Esto vale para las pantallas de Alpine; lo nuevo en React va en `apps/web` y sigue `docs/REACT.md`.
 - Nada de secretos en el repo. El registro de accesos (`client_access`) guarda referencias de cuentas, **nunca contraseñas**.
 
 
