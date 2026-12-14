@@ -42,7 +42,7 @@ Tomada de [bulletproof-react](https://github.com/alan2207/bulletproof-react) (MI
 ```
 apps/web/
   index.html            página de entrada (Vite la reescribe en el build)
-  vite.config.js        base /web/
+  vite.config.ts        base /web/, chunks (vendor, supabase, demo) y /config.js en desarrollo
   src/
     main.tsx            estilos de packages/ui, tema y montaje
     app/                composición: proveedores (index.tsx), árbol de rutas y tipos del router (router.ts), routes/ y app.css
@@ -51,7 +51,7 @@ apps/web/
       components/       los componentes de la feature
       index.ts          lo único que se importa desde afuera
     components/         piezas de interfaz que usan varias features
-    lib/                instancias compartidas (query-client.ts)
+    lib/                instancias compartidas: query-client.ts, env.ts (config y ?demo), supabase.ts y client.ts (conecta packages/client)
 ```
 
 Las dependencias van en una sola dirección, `lib/` y `components/` → `features/` → `app/`, y `.dependency-cruiser.cjs` lo hace cumplir:
@@ -61,6 +61,14 @@ Las dependencias van en una sola dirección, `lib/` y `components/` → `feature
 - `web-features-por-index`: desde afuera, una feature se usa por su `index.ts`.
 - `web-sin-alpine`: `apps/web` no importa el núcleo de `packages/ui` (`core.js`, `alpine.js`, etc.), porque depende de `window.Alpine`. `packages/client`, los CSS y `theme.js` sí se pueden usar.
 - `client-sin-ui`: `packages/client` no importa `packages/ui` ni lee `window`, `location` o `Alpine`. Lo que necesita del entorno (cliente de Supabase, `demo`, config, sesión, aviso de cambios) se lo inyecta cada app con `configureClient` de `packages/client/src/runtime.js`: las de Alpine desde `packages/ui/src/core.js`, `apps/web` desde su arranque.
+
+## Sesión, demo y datos de Growthfy
+
+- **Configuración:** la misma `/config.js` que las apps de Alpine (`configJs` en `tools/site.mjs`), cargada antes del bundle. Un build sirve para cualquier backend. En desarrollo la sirve un plugin de `vite.config.ts` con las variables de entorno o el `.env` de la raíz.
+- **Demo:** `/web/?demo` corre todo en la base en memoria de `packages/client/src/demo/`, como `/?demo`. Sin backend configurado y sin `?demo`, la pantalla de entrada ofrece la demo.
+- **`lib/client.ts`** llama a `configureClient` (base, `demo`, config, sesión y aviso de cambios). Se importa en `app/index.tsx` antes que nada. Después de una escritura (`emitChange`) se invalida toda la caché de TanStack Query.
+- **`features/session`**: la consulta `['session']` lee la sesión guardada de Supabase y `current_context` (o la persona de la demo) con `packages/client/src/session`, y arma con `sessionView` (`session/model.js`) lo mismo que leen los dominios con `app()`: `me`, `tenant`, `settings`, `has`, `hasAny`, `memberTable`, `today` y `hoursOn`. `SessionGate` muestra el login hasta que hay sesión y pasa `has` a `<Can>` y `usePermission`. `UserMenu` muestra quién está adentro y permite salir.
+- Para usar un dominio: `import { api } from '@growthfy/client/<id>/index.js'` dentro de `features/<id>/api/`. La función de la consulta llama a `api().<método>(tid())`.
 
 ## Sumar una feature
 
@@ -87,7 +95,6 @@ node tools/build.mjs --demo     # el sitio completo: arma apps/web en dist/web/
 
 ## Lo que falta (a propósito)
 
-- **Datos de Growthfy en `apps/web`.** `packages/client` ya no depende de Alpine (se configura con `configureClient`), pero `apps/web` todavía no lo configura: falta la sesión. Hasta entonces la única feature (`permissions`) lee el catálogo de `@growthfy/core`.
-- **Sesión y permisos reales.** `apps/web/src/app/index.tsx` pasa `has = () => false` hasta que haya login.
+- **Lo que el login de Alpine tiene y este no:** crear una agencia, recuperar la contraseña, aceptar una invitación y elegir persona en la demo. Mientras tanto se hacen en la app principal (`/`).
 - **Menú y shell compartidos** con la app de Alpine, y **migrar pantallas**: de a una, cuando haga falta.
 - **Tests de componentes** con DOM (Vitest y Testing Library): por ahora se prueba la lógica pura y se revisa en el navegador.

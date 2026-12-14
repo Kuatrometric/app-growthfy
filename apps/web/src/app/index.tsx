@@ -1,15 +1,17 @@
-// La app: proveedores y router. Los permisos se inyectan acá; cuando haya sesión, `has` sale de ella.
+// La app: proveedores, sesión y router. lib/client.ts conecta packages/client antes de que se pida nada.
 import { RouterProvider } from '@tanstack/react-router';
-import { AppProvider, type Has } from '@growthfy/react';
+import { AppProvider } from '@growthfy/react';
+import '../lib/client.ts';
 import { queryClient } from '../lib/query-client.ts';
+import { SessionGate } from '../features/session/index.ts';
 import { router } from './router.ts';
-
-const has: Has = () => false;   // sin sesión todavía: ninguna acción protegida se muestra
 
 export function App() {
   return (
-    <AppProvider queryClient={queryClient} has={has}>
-      <RouterProvider router={router} />
+    <AppProvider queryClient={queryClient}>
+      <SessionGate>
+        <RouterProvider router={router} />
+      </SessionGate>
     </AppProvider>
   );
 }

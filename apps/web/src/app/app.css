@@ -1,2 +1,3 @@
 /* Marco de apps/web. Los tokens y componentes vienen de packages/ui (docs/STYLE-GUIDE.md). */
 .web-shell { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-16); max-width: 72rem; margin-inline: auto; padding: var(--space-16); }
+.web-top { justify-content: space-between; }
