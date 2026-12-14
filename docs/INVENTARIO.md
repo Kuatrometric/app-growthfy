@@ -95,14 +95,14 @@ Las Edge Functions no importan de `packages/`: usan la copia generada en `apps/a
 
 `apps/web` se arma con Vite y se publica en `/web/`. Features (1, `apps/web/src/features/`): `permissions`. Cómo se suma una: `docs/REACT.md`.
 
-| Archivo de `packages/react/src/` (agnóstico del proyecto) | Qué dice su encabezado |
+| Archivo de `packages/react/src/` (TypeScript, agnóstico del proyecto) | Qué dice su encabezado |
 |---|---|
-| `packages/react/src/app-provider.js` | Todo lo que una app necesita alrededor de sus pantallas, en un solo componente: caché de datos, permisos y corte de errores. |
-| `packages/react/src/error-boundary.js` | Corta un error de render en una parte de la pantalla y ofrece reintentar. Con TanStack Query, el reintento también |
-| `packages/react/src/index.js` | Base de React y TanStack, agnóstica del proyecto. Qué es cada cosa y cómo se usa: docs/REACT.md. |
-| `packages/react/src/permissions.js` | Permisos en la interfaz: solo muestran u ocultan. El que decide es el backend. |
-| `packages/react/src/query.js` | Cliente de TanStack Query con valores por defecto para apps de gestión, y la fábrica de claves de caché de cada dominio. |
-| `packages/react/src/router.js` | Router de TanStack con el historial elegido por el proyecto y el QueryClient en el contexto de las rutas, |
+| `packages/react/src/app-provider.ts` | Todo lo que una app necesita alrededor de sus pantallas, en un solo componente: caché de datos, permisos y corte de errores. |
+| `packages/react/src/error-boundary.ts` | Corta un error de render en una parte de la pantalla y ofrece reintentar. Con TanStack Query, el reintento también |
+| `packages/react/src/index.ts` | Base de React y TanStack, agnóstica del proyecto. Qué es cada cosa y cómo se usa: docs/REACT.md. |
+| `packages/react/src/permissions.ts` | Permisos en la interfaz: solo muestran u ocultan. El que decide es el backend. |
+| `packages/react/src/query.ts` | Cliente de TanStack Query con valores por defecto para apps de gestión, y la fábrica de claves de caché de cada dominio. |
+| `packages/react/src/router.ts` | Router de TanStack con el historial elegido por el proyecto y el QueryClient en el contexto de las rutas, |
 
 | Librería de npm (`apps/web/package.json`) | Versión | Uso |
 |---|---|---|
@@ -220,7 +220,7 @@ Se aplican en orden de nombre. Última versión: `20261224001400`; una migració
 
 ## Tests
 
-- Node: **41** archivos transversales `tests/*.test.mjs` y **23** junto a su pantalla `apps/app/features/<id>/*.test.mjs`, más `tests/smoke.mjs` (los corre `npm test`).
+- Node: **41** archivos transversales `tests/*.test.{mjs,ts}` y **23** junto a su pantalla `apps/app/features/<id>/*.test.mjs`, más `tests/smoke.mjs` (los corre `npm test`).
 - Navegador: **6** recorridos `tests/*-browser.js` (`invoice-browser.js`, `login-browser.js`, `meta-publish-browser.js`, `profitability-browser.js`, `routes-browser.js`, `views-browser.js`).
 - SQL: **73** archivos `apps/api/supabase/tests/*.test.sql` sobre Postgres embebido (`cd apps/api/supabase/tests/local && npm install && npm test`).
 - De punta a punta con Postgres local: `creative-image-e2e.mjs`, `mcp-e2e.mjs`, `meta-publish-e2e.mjs`, `run.mjs`, `webhook-e2e.mjs`.

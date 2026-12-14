@@ -1,4 +1,4 @@
-// node --test tests/  — packages/react, la base de React y TanStack (docs/REACT.md). Corre en Node sin DOM: el paquete no usa JSX.
+// node --test tests/  — packages/react, la base de React y TanStack (docs/REACT.md). Corre en Node sin DOM ni compilar: el paquete no usa JSX y Node borra los tipos (type stripping).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createElement as h } from 'react';
@@ -6,8 +6,8 @@ import { renderToString } from 'react-dom/server';
 import { createRootRouteWithContext, createRoute } from '@tanstack/react-router';
 import {
   createQueryClient, createQueryKeys, isPermanentError, retryTransient, QUERY_DEFAULTS,
-  createAppRouter, resolveHistory, HISTORIES, allows, AppProvider, Can,
-} from '../packages/react/src/index.js';
+  createAppRouter, resolveHistory, HISTORIES, allows, AppProvider, Can, type AppRouterContext,
+} from '../packages/react/src/index.ts';
 
 test('createQueryKeys arma claves jerárquicas para invalidar de lo general a lo particular', () => {
   const k = createQueryKeys('clients');
@@ -22,10 +22,10 @@ test('createQueryKeys arma claves jerárquicas para invalidar de lo general a lo
 test('createQueryClient usa los valores por defecto y deja pisar campo por campo', () => {
   const qc = createQueryClient({ defaultOptions: { queries: { staleTime: 0 } } });
   const d = qc.getDefaultOptions();
-  assert.equal(d.queries.staleTime, 0);
-  assert.equal(d.queries.gcTime, QUERY_DEFAULTS.queries.gcTime);
-  assert.equal(d.queries.refetchOnWindowFocus, false);
-  assert.equal(d.mutations.retry, false);
+  assert.equal(d.queries?.staleTime, 0);
+  assert.equal(d.queries?.gcTime, QUERY_DEFAULTS.queries.gcTime);
+  assert.equal(d.queries?.refetchOnWindowFocus, false);
+  assert.equal(d.mutations?.retry, false);
 });
 
 test('solo se reintentan los errores que pueden ser pasajeros, y hasta dos veces', () => {
@@ -43,12 +43,12 @@ test('el historial se elige por nombre o se pasa armado', () => {
   assert.equal(resolveHistory('memory').location.pathname, '/');
   const custom = resolveHistory('memory');
   assert.equal(resolveHistory(custom), custom);
-  assert.throws(() => resolveHistory('pushstate'), /hash, browser o memory/);
+  assert.throws(() => resolveHistory('pushstate' as never), /hash, browser o memory/);
 });
 
 test('createAppRouter pone el QueryClient en el contexto y los loaders precargan con él', async () => {
   const queryClient = createQueryClient();
-  const root = createRootRouteWithContext()({});
+  const root = createRootRouteWithContext<AppRouterContext>()({});
   const items = createRoute({
     getParentRoute: () => root, path: '/items',
     loader: ({ context }) => context.queryClient.ensureQueryData({ queryKey: ['items'], queryFn: async () => ['a', 'b'] }),
@@ -59,11 +59,11 @@ test('createAppRouter pone el QueryClient en el contexto y los loaders precargan
   assert.equal(router.options.context.queryClient, queryClient);
   assert.deepEqual(queryClient.getQueryData(['items']), ['a', 'b']);
   queryClient.clear();   // si no, el timer de limpieza de la caché (gcTime) deja vivo el proceso de Node
-  assert.throws(() => createAppRouter({ queryClient }), /routeTree/);
+  assert.throws(() => createAppRouter({ queryClient } as never), /routeTree/);
 });
 
 test('allows: null siempre, un código o una lista donde alcanza con uno', () => {
-  const has = code => code === 'clientes:view';
+  const has = (code: string) => code === 'clientes:view';
   assert.equal(allows(has, null), true);
   assert.equal(allows(has, []), true);
   assert.equal(allows(has, 'clientes:view'), true);
@@ -79,5 +79,5 @@ test('AppProvider inyecta los permisos: Can muestra o pone el reemplazo', () => 
   assert.match(html, /visible/);
   assert.match(html, /sin permiso/);
   assert.doesNotMatch(html, /Editar/);
-  assert.throws(() => renderToString(h(AppProvider, {}, null)), /queryClient/);
+  assert.throws(() => renderToString(h(AppProvider, {} as never, null)), /queryClient/);
 });

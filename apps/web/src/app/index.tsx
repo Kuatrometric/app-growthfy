@@ -1,10 +1,10 @@
 // La app: proveedores y router. Los permisos se inyectan acá; cuando haya sesión, `has` sale de ella.
 import { RouterProvider } from '@tanstack/react-router';
-import { AppProvider } from '@growthfy/react';
-import { queryClient } from '../lib/query-client.js';
-import { router } from './router.js';
+import { AppProvider, type Has } from '@growthfy/react';
+import { queryClient } from '../lib/query-client.ts';
+import { router } from './router.ts';
 
-const has = () => false;   // sin sesión todavía: ninguna acción protegida se muestra
+const has: Has = () => false;   // sin sesión todavía: ninguna acción protegida se muestra
 
 export function App() {
   return (

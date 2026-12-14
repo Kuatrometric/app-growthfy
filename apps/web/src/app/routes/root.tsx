@@ -1,6 +1,7 @@
 // Marco de todas las rutas: navegación y el lugar donde se pinta cada pantalla.
 import { createRootRouteWithContext, Link, Outlet } from '@tanstack/react-router';
-import { NotFound } from '../../components/not-found.jsx';
+import type { AppRouterContext } from '@growthfy/react';
+import { NotFound } from '../../components/not-found.tsx';
 
 function Layout() {
   return (
@@ -14,4 +15,4 @@ function Layout() {
   );
 }
 
-export const rootRoute = createRootRouteWithContext()({ component: Layout, notFoundComponent: NotFound });
+export const rootRoute = createRootRouteWithContext<AppRouterContext>()({ component: Layout, notFoundComponent: NotFound });

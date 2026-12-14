@@ -19,7 +19,7 @@ Orden de autoridad: migraciones y código → tests → `docs/INVENTARIO.md` (ge
 Sistema operativo para agencias de marketing: clientes, proyectos mensuales y puntuales, tareas, horas, facturación (con ARCA), gastos, rentabilidad, portal del cliente, conectores de datos y un servidor MCP para asistentes de IA. Es multi-agencia: cada agencia es un tenant aislado por RLS en Supabase.
 
 - **Navegador sin build:** HTML, Alpine y Basecoat por CDN (versiones en el inventario). `apps/app/index.html` (la app), `apps/portal/portal.html` (portal del cliente, sin login), `apps/admin/admin.html` (backoffice del equipo de Growthfy), `apps/app/privacidad.html`. El navegador pide cada archivo con su ruta del repo (`/apps/app/js/main.js`, `/packages/ui/src/tokens.css`); solo las páginas salen en la raíz (`/`, `/portal.html`, `/admin`, `/privacidad.html`; `ENTRY_PAGES` en `tools/site.mjs`).
-- **React y TanStack:** `apps/web/` (Vite, se publica en `/web/`) es donde se construye lo nuevo en React, con TanStack Query y Router; `packages/react/` es su base agnóstica, que no sabe de Growthfy y se puede llevar a otro proyecto. Estructura, reglas y lo que falta: `docs/REACT.md`.
+- **React y TanStack:** `apps/web/` (TypeScript y Vite, se publica en `/web/`) es donde se construye lo nuevo en React, con TanStack Query y Router; `packages/react/` es su base agnóstica, que no sabe de Growthfy y se puede llevar a otro proyecto. Estructura, reglas y lo que falta: `docs/REACT.md`.
 - **Pantallas:** `apps/app/js/routes.js` las declara; cada una es una carpeta `apps/app/features/<id>/` con `<id>.js` (el componente), `<id>.html` (la vista), su `<id>.css` si tiene y sus tests `*.test.mjs`; el js y la vista se cargan al abrirla (`apps/app/js/views.js`). Cómo se escribe una: `docs/MODULES.md`.
 - **API:** `packages/client/src/<id>/` tiene, por pantalla, `real.js` (Supabase), `demo.js` (base en memoria), `model.js` (lo que comparten pantalla y demo) e `index.js` (`api()`).
 - **Lógica pura:** `packages/core/` (reglas de negocio y permisos, sin DOM ni red, probada con Node) y `packages/connectors/` (GA4, Google Ads, Meta Ads, Search Console, cliente MCP); `packages/mcp/` tiene la lógica del servidor MCP (el navegador no la usa). La app importa `core` y `connectors` por ruta relativa; las Edge Functions usan la copia **generada** `apps/api/supabase/functions/_shared/` (`node tools/sync-shared.mjs`; `npm test` falla si quedó vieja, y no se edita a mano).
@@ -33,6 +33,7 @@ Sistema operativo para agencias de marketing: clientes, proyectos mensuales y pu
 ```bash
 node tools/server.mjs                              # http://127.0.0.1:8410 (demo: /?demo)
 npm run dev:web                              # apps/web (React) con Vite: http://127.0.0.1:5173/web/
+npm run typecheck                            # TypeScript de apps/web y packages/react (npm test lo corre primero)
 npm install                                  # una vez: dependency-cruiser (solo desarrollo)
 npm test                                     # tests de Node + smoke del servidor (incluye inventario, skills y arquitectura)
 npm run lint:arch                            # solo las reglas de arquitectura (.dependency-cruiser.cjs)
@@ -44,7 +45,7 @@ node tools/build.mjs --write-vercel                # si cambió un script en lí
 
 ## Reglas del repo
 
-- **Idioma:** identificadores de código en inglés; comentarios, documentación, skills, textos de la interfaz y la descripción de los commits en español rioplatense con voseo. `README.md` está en inglés. Rutas, códigos de permiso, tablas, RPC y eventos de webhooks son contratos: no se renombran sin migración.
+- **Idioma:** identificadores de código en inglés; comentarios, documentación, skills, textos de la interfaz y la descripción de los commits en español rioplatense con voseo. `README.md` está en inglés. JavaScript en todo el repo salvo `apps/web` y `packages/react`, que son TypeScript estricto (`docs/REACT.md`). Rutas, códigos de permiso, tablas, RPC y eventos de webhooks son contratos: no se renombran sin migración.
 - **Interfaz:** manda `docs/STYLE-GUIDE.md` (glosario, formatos, componentes y vara visual V1…V28, vigilada por `tests/style.test.mjs` y `tests/visual.test.mjs`). Si una skill choca con la guía, gana la guía.
 - **Base:** cada cambio es migración + rollback + test SQL + su fila en `apps/api/supabase/README.md`, con la versión después de la última. Ver `skills/nueva-migracion`.
 - **Demo y base, misma interfaz:** `demoApi` devuelve y falla igual que `realApi`.

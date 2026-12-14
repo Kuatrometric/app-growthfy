@@ -7,7 +7,7 @@ Lo que se despliega: cada carpeta tiene una URL o un servicio propio.
 | `app/` | El equipo de cada agencia (usuario y contraseña) | `/` (`index.html`) y `/privacidad.html`; pantallas en `features/<id>/` (js, vista, css y tests juntos) |
 | `portal/` | El cliente de la agencia, sin login, por link privado `#t=<token>` | `/portal.html` |
 | `admin/` | El equipo de Growthfy (solo `app_developer`) | `/admin` (`admin.html`) |
-| `web/` | Lo nuevo en React con TanStack Query y Router (con build de Vite; `docs/REACT.md`) | `/web/` |
+| `web/` | Lo nuevo en React con TanStack Query y Router, en TypeScript (con build de Vite; `docs/REACT.md`) | `/web/` |
 | `api/` | Supabase: migraciones, rollbacks, tests SQL y Edge Functions | no se publica en el navegador |
 
 `web/` es la única con build: Vite la arma en `dist/web/` y su código vive en `web/src/` (`app/`, `features/`, `components/`, `lib/`). Las demás no tienen build.

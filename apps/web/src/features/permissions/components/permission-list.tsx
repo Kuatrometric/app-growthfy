@@ -1,4 +1,4 @@
-import { usePermissions } from '../api/get-permissions.js';
+import { usePermissions } from '../api/get-permissions.ts';
 
 export function PermissionList() {
   const { data: groups } = usePermissions();

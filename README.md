@@ -87,8 +87,8 @@ apps/app/features/<id>/        one folder per screen: <id>.js (component), <id>.
 packages/client/src/<id>/      API per screen: real.js (Supabase), demo.js (in-memory), model.js (shared rules) and index.js (api())
 tools/                local server, build, inventory and smoke scripts; tools/site.mjs holds the public config and CSP
 packages/core/src/    pure business rules, no DOM or network (agency.js: consumption, rollover, margin, MRR, invoices, CUIT) and rbac.js (module:action permissions, matching the database)
-apps/web/                 React + TanStack Query/Router app, bundled by Vite and served at /web/ (docs/REACT.md)
-packages/react/src/       project-agnostic React + TanStack base: query client, cache keys, router, permissions, error boundary
+apps/web/                 React + TanStack Query/Router app in strict TypeScript, bundled by Vite and served at /web/ (docs/REACT.md)
+packages/react/src/       project-agnostic React + TanStack base in TypeScript: query client, cache keys, router, permissions, error boundary
 packages/connectors/src/  GA4, Google Ads, Meta Ads, Search Console, MCP client and connection rules
 packages/mcp/src/         MCP server logic (protocol, tools, validation); the mcp Edge Function is a thin layer over it
 apps/                 deployed: app, portal, admin and api (apps/api/supabase). packages/ = imported: core, client, connectors, mcp, ui. The browser URLs mirror the repo paths (/apps/app/js/…, /packages/ui/src/…); the pages are served at /, /portal.html, /admin and /privacidad.html

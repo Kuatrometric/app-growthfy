@@ -5,7 +5,7 @@
   "description": "Growthfy: sistema operativo para agencias (clientes, retainers, horas, facturación y rentabilidad). Basecoat + Alpine sin build, Supabase; apps/web con React y TanStack (Vite).",
   "type": "module",
   "engines": {
-    "node": ">=20"
+    "node": ">=22.18"
   },
   "workspaces": [
     "apps/*",
@@ -14,7 +14,8 @@
   "scripts": {
     "dev": "node tools/server.mjs",
     "dev:web": "npm run dev -w @growthfy/web",
-    "test": "node --test 'tests/*.test.mjs' 'apps/*/features/**/*.test.mjs' && node tests/smoke.mjs",
+    "test": "tsc -p tsconfig.json && node --test 'tests/*.test.mjs' 'tests/*.test.ts' 'apps/*/features/**/*.test.mjs' && node tests/smoke.mjs",
+    "typecheck": "tsc -p tsconfig.json",
     "build": "node tools/build.mjs",
     "build:demo": "node tools/build.mjs --demo",
     "build:web": "npm run build -w @growthfy/web",
@@ -23,6 +24,10 @@
     "lint:arch": "depcruise apps packages --config .dependency-cruiser.cjs"
   },
   "devDependencies": {
-    "dependency-cruiser": "18.9.1"
+    "@types/node": "22.20.7",
+    "@types/react": "19.3.2",
+    "@types/react-dom": "19.3.0",
+    "dependency-cruiser": "18.9.1",
+    "typescript": "6.0.3"
   }
 }

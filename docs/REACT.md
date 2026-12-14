@@ -16,11 +16,13 @@ Para empezar otro proyecto se copia `packages/react/` tal cual y se arma una app
 
 ## Librerías
 
-Versiones exactas en `apps/web/package.json` (y en `docs/INVENTARIO.md`): React 19, TanStack Query 5, TanStack Router 1 y Vite 8. No se usan rangos `^`: una versión nueva entra con un PR.
+Versiones exactas en `apps/web/package.json` y el `package.json` de la raíz (y en `docs/INVENTARIO.md`): React 19, TanStack Query 5, TanStack Router 1, Vite 8 y TypeScript 6. No se usan rangos `^`: una versión nueva entra con un PR.
 
 - **TanStack Query** guarda en caché lo que viene del backend. Se encarga de cargar, reintentar, invalidar y de que dos pantallas pidan lo mismo una sola vez.
 - **TanStack Router** maneja las rutas. Usa historial por hash (`#/permisos`), igual que la app de Alpine, así anda en cualquier hosting estático sin reescrituras. Cada ruta puede precargar sus datos con `loader` antes de pintarse.
-- **JavaScript, no TypeScript**, como el resto del repo. `packages/react` no usa JSX (`createElement`), así que corre en Node y se prueba con `node --test` sin compilar. `apps/web` sí usa `.jsx`.
+- **TypeScript estricto** en `apps/web` (`.ts` y `.tsx`) y `packages/react` (`.ts`). El resto del repo sigue en JS. Hay un solo `tsconfig.json` en la raíz y `npm test` empieza por `tsc` (`npm run typecheck` lo corre solo). TypeScript 6 y no 7, porque el 7 no trae la API de JavaScript que usa dependency-cruiser para leer `.ts`.
+- **Sin compilar para probar:** Node 22.18 o más nuevo borra los tipos al importar un `.ts` (type stripping), así que los tests `tests/*.test.ts` corren con `node --test`. Por eso el `tsconfig` exige `erasableSyntaxOnly` (nada de `enum`, `namespace` ni propiedades en el constructor) y los imports llevan la extensión (`./query.ts`). `packages/react` no usa JSX (`createElement`): un `.tsx` no corre en Node sin compilar.
+- **Lo de `packages/core` (JS) se importa tal cual.** TypeScript infiere sus tipos (`allowJs`) y no lo chequea (`checkJs: false`).
 
 ## `packages/react`: qué ofrece
 
@@ -42,12 +44,12 @@ apps/web/
   index.html            página de entrada (Vite la reescribe en el build)
   vite.config.js        base /web/
   src/
-    main.jsx            estilos de packages/ui, tema y montaje
-    app/                composición: proveedores (index.jsx), árbol de rutas (router.js), routes/ y app.css
+    main.tsx            estilos de packages/ui, tema y montaje
+    app/                composición: proveedores (index.tsx), árbol de rutas y tipos del router (router.ts), routes/ y app.css
     features/<id>/      una carpeta por dominio
       api/              una llamada por archivo: clave, función y queryOptions
       components/       los componentes de la feature
-      index.js          lo único que se importa desde afuera
+      index.ts          lo único que se importa desde afuera
     components/         piezas de interfaz que usan varias features
     lib/                instancias compartidas (query-client.js)
 ```
@@ -56,18 +58,18 @@ Las dependencias van en una sola dirección, `lib/` y `components/` → `feature
 
 - `web-capas`: `features/`, `components/` y `lib/` nunca importan de `app/`.
 - `web-features-separadas`: una feature no importa de otra. Lo compartido va a `components/`, `lib/` o un paquete.
-- `web-features-por-index`: desde afuera, una feature se usa por su `index.js`.
+- `web-features-por-index`: desde afuera, una feature se usa por su `index.ts`.
 - `web-sin-alpine`: `apps/web` no importa `packages/client` ni el núcleo de `packages/ui` (`core.js`, `alpine.js`, etc.), porque dependen de `window.Alpine` y `window.supabase`. Los CSS y `theme.js` sí se pueden usar.
 
 ## Sumar una feature
 
-1. `src/features/<id>/api/get-<algo>.js`: las claves con `createQueryKeys('<id>')`, la función que trae los datos, su `queryOptions()` y el hook (`useSuspenseQuery`). Ejemplo: `features/permissions/api/get-permissions.js`.
-2. Las escrituras van en un archivo por acción (`api/update-<algo>.js`) con `useMutation`, y al terminar invalidan su clave (`queryClient.invalidateQueries({ queryKey: keys.lists() })`).
+1. `src/features/<id>/api/get-<algo>.ts`: el tipo de lo que devuelve, las claves con `createQueryKeys('<id>')`, la función que trae los datos, su `queryOptions()` y el hook (`useSuspenseQuery`). Ejemplo: `features/permissions/api/get-permissions.ts`.
+2. Las escrituras van en un archivo por acción (`api/update-<algo>.ts`) con `useMutation`, y al terminar invalidan su clave (`queryClient.invalidateQueries({ queryKey: keys.lists() })`).
 3. `src/features/<id>/components/`: los componentes leen los datos con el hook, no con `fetch`.
-4. `src/features/<id>/index.js`: lo que se ofrece al resto de la app.
-5. `src/app/routes/<id>.jsx`: la ruta con `loader: ({ context }) => context.queryClient.ensureQueryData(...)`, sumada al árbol de `src/app/router.js` y, si va en el menú, al `nav` de `routes/root.jsx`.
+4. `src/features/<id>/index.ts`: lo que se ofrece al resto de la app.
+5. `src/app/routes/<id>.tsx`: la ruta con `loader: ({ context }) => context.queryClient.ensureQueryData(...)`, sumada al árbol de `src/app/router.ts` y, si va en el menú, al `nav` de `routes/root.tsx`. Como el router está registrado (`Register` en `router.ts`), un `<Link to>` a una ruta que no existe no compila.
 6. Lo que se calcula va en una función pura, en `packages/core/` si es regla de negocio, y se prueba con `node --test`.
-7. `npm run lint:arch`, `npm test` y `node tools/inventario.mjs`.
+7. `npm run typecheck`, `npm run lint:arch`, `npm test` y `node tools/inventario.mjs`.
 
 Textos y aspecto siguen `docs/STYLE-GUIDE.md`: se usan las clases de `packages/ui` (`page-head`, `card`, `btn`, `empty-state`, `stack-*`, `row`).
 
@@ -76,6 +78,7 @@ Textos y aspecto siguen `docs/STYLE-GUIDE.md`: se usan las clases de `packages/u
 ```bash
 npm run dev:web                 # Vite en http://127.0.0.1:5173/web/ con recarga en caliente
 npm run build:web               # solo apps/web, en apps/web/dist/
+npm run typecheck               # tsc sobre apps/web, packages/react y tests/*.test.ts
 node tools/build.mjs --demo     # el sitio completo: arma apps/web en dist/web/
 ```
 
@@ -84,6 +87,6 @@ node tools/build.mjs --demo     # el sitio completo: arma apps/web en dist/web/
 ## Lo que falta (a propósito)
 
 - **Datos de Growthfy.** `packages/client` todavía lee la sesión del store de Alpine (`app()` en `packages/ui/src/core.js`) y el cliente de Supabase de `window.supabase`. Para que `apps/web` use la misma API real y demo, esa dependencia tiene que pasar a inyectarse. Hasta entonces la única feature (`permissions`) lee el catálogo de `@growthfy/core`.
-- **Sesión y permisos reales.** `apps/web/src/app/index.jsx` pasa `has = () => false` hasta que haya login.
+- **Sesión y permisos reales.** `apps/web/src/app/index.tsx` pasa `has = () => false` hasta que haya login.
 - **Menú y shell compartidos** con la app de Alpine, y **migrar pantallas**: de a una, cuando haga falta.
 - **Tests de componentes** con DOM (Vitest y Testing Library): por ahora se prueba la lógica pura y se revisa en el navegador.

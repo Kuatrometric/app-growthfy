@@ -71,10 +71,10 @@ module.exports = {
     },
     {
       name: 'web-features-por-index',
-      comment: 'Desde afuera, una feature de apps/web se usa por su index.js, nunca por sus carpetas internas.',
+      comment: 'Desde afuera, una feature de apps/web se usa por su index.ts, nunca por sus carpetas internas.',
       severity: 'error',
       from: { path: '^apps/web/src/', pathNot: '^apps/web/src/features/' },
-      to: { path: '^apps/web/src/features/[^/]+/.+', pathNot: '^apps/web/src/features/[^/]+/index\\.js$' },
+      to: { path: '^apps/web/src/features/[^/]+/.+', pathNot: '^apps/web/src/features/[^/]+/index\\.(js|ts)$' },
     },
     {
       name: 'sin-ciclos-en-paquetes',

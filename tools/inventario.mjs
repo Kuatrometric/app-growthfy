@@ -64,8 +64,8 @@ export async function collect() {
     return { name, files, shared, copies, inReadme: fnReadme.includes('`' + name + '`') || fnReadme.includes(name + '/'), summary: summary(`apps/api/supabase/functions/${name}/index.ts`, '//') };
   });
 
-  const pkgFiles = pkg => list(`packages/${pkg}/src`, f => f.endsWith('.js')).map(f => ({ file: `packages/${pkg}/src/${f}`, summary: summary(`packages/${pkg}/src/${f}`, '//') }));
-  const dataFiles = pkgFiles('core'), connectorFiles = pkgFiles('connectors'), mcpFiles = pkgFiles('mcp'), reactFiles = pkgFiles('react');
+  const pkgFiles = (pkg, ext = '.js') => list(`packages/${pkg}/src`, f => f.endsWith(ext)).map(f => ({ file: `packages/${pkg}/src/${f}`, summary: summary(`packages/${pkg}/src/${f}`, '//') }));
+  const dataFiles = pkgFiles('core'), connectorFiles = pkgFiles('connectors'), mcpFiles = pkgFiles('mcp'), reactFiles = pkgFiles('react', '.ts');
   // apps/web (React y TanStack, con build de Vite): sus features y las librerías de npm que carga el navegador (docs/REACT.md).
   const webPkg = exists('apps/web/package.json') ? JSON.parse(read('apps/web/package.json')) : { dependencies: {}, devDependencies: {} };
   const web = {
@@ -76,7 +76,7 @@ export async function collect() {
   const sharedFiles = list('apps/api/supabase/functions/_shared', f => f.endsWith('.js'));
 
   const tests = {
-    node: list('tests', f => f.endsWith('.test.mjs')),
+    node: list('tests', f => /\.test\.(mjs|ts)$/.test(f)),
     features: list('apps/app/features', f => statSync(path.join(ROOT, 'apps/app/features', f)).isDirectory()).flatMap(id => list(`apps/app/features/${id}`, f => f.endsWith('.test.mjs')).map(f => `${id}/${f}`)),
     browser: list('tests', f => f.endsWith('-browser.js')),
     sql: list('apps/api/supabase/tests', f => f.endsWith('.test.sql')),
@@ -166,7 +166,7 @@ export function render(d) {
 
   p(`## React y TanStack (\`apps/web/\` y \`packages/react/\`)`, '',
     `\`apps/web\` se arma con Vite y se publica en \`/web/\`. Features (${d.web.features.length}, \`apps/web/src/features/\`): ${d.web.features.map(f => '`' + f + '`').join(', ') || '—'}. Cómo se suma una: \`docs/REACT.md\`.`, '',
-    '| Archivo de `packages/react/src/` (agnóstico del proyecto) | Qué dice su encabezado |', '|---|---|');
+    '| Archivo de `packages/react/src/` (TypeScript, agnóstico del proyecto) | Qué dice su encabezado |', '|---|---|');
   for (const f of d.reactFiles) p(`| \`${f.file}\` | ${cell(f.summary) || '—'} |`);
   p('', '| Librería de npm (`apps/web/package.json`) | Versión | Uso |', '|---|---|---|');
   for (const x of d.web.npm) p(`| \`${x.pkg}\` | ${x.version} | ${x.dev ? 'build' : 'navegador'} |`);
@@ -183,7 +183,7 @@ export function render(d) {
   p('');
 
   p('## Tests', '',
-    `- Node: **${d.tests.node.length}** archivos transversales \`tests/*.test.mjs\` y **${d.tests.features.length}** junto a su pantalla \`apps/app/features/<id>/*.test.mjs\`, más \`tests/smoke.mjs\` (los corre \`npm test\`).`,
+    `- Node: **${d.tests.node.length}** archivos transversales \`tests/*.test.{mjs,ts}\` y **${d.tests.features.length}** junto a su pantalla \`apps/app/features/<id>/*.test.mjs\`, más \`tests/smoke.mjs\` (los corre \`npm test\`).`,
     `- Navegador: **${d.tests.browser.length}** recorridos \`tests/*-browser.js\` (${d.tests.browser.map(f => '`' + f + '`').join(', ')}).`,
     `- SQL: **${d.tests.sql.length}** archivos \`apps/api/supabase/tests/*.test.sql\` sobre Postgres embebido (\`cd apps/api/supabase/tests/local && npm install && npm test\`).`,
     `- De punta a punta con Postgres local: ${d.tests.local.map(f => '`' + f + '`').join(', ')}.`, '');

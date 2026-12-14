@@ -10,6 +10,6 @@ import '../../../packages/ui/src/patterns.css';
 import '../../../packages/ui/src/states.css';
 import '../../../packages/ui/src/responsive.css';
 import './app/app.css';
-import { App } from './app/index.jsx';
+import { App } from './app/index.tsx';
 
-createRoot(document.getElementById('root')).render(<StrictMode><App /></StrictMode>);
+createRoot(document.getElementById('root')!).render(<StrictMode><App /></StrictMode>);
