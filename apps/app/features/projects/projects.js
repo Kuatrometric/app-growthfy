@@ -14,7 +14,7 @@
 import { app, emitChange, cfg, demo, db, check, helpers, register, instanceOf, LABELS, CURRENCIES, guardDialog, closeGuarded, focusFirstError, PACE_TEXT, tid, shortcutBlocked, tabFromKey } from '../../js/core.js';
 import { table, requirePerm, delay, clone, fail, deny, demoHas, demoMeId, demoToday, demoSettings } from '../../../../packages/client/src/demo/db.js';
 import * as A from '../../../../packages/core/src/agency.js';
-import { agencyProfitability, fetchAll, usage } from '../../js/queries.js';
+import { agencyProfitability, fetchAll, usage } from '../../../../packages/client/src/queries.js';
 import { adjustApplied } from '../../../../packages/core/src/alerts.js';
 
 export { adjustApplied };

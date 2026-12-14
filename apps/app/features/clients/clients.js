@@ -5,7 +5,7 @@
 import { app, emitChange, cfg, demo, db, check, helpers, register, instanceOf, LABELS, CURRENCIES, guardDialog, closeGuarded, focusFirstError, PACE_TEXT, shortcutBlocked, tabFromKey } from '../../js/core.js';
 import { table, requirePerm, demoHas, demoSettings, delay, fail, demoMeId, nowIso, ONBOARDING_TEMPLATE, vfail } from '../../../../packages/client/src/demo/db.js';
 import * as A from '../../../../packages/core/src/agency.js';
-import { agencyProfitability, projectUsage, usageRanges } from '../../js/queries.js';
+import { agencyProfitability, projectUsage, usageRanges } from '../../../../packages/client/src/queries.js';
 import { waLink, telHref, textOrNull } from '../../../../packages/core/src/text.js';
 import { shareUrl, newToken } from '../../../../packages/core/src/share.js';
 import { saveDemoLinks, mergeDemoLinks } from '../../../portal/js/demo-links.js';

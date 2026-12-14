@@ -4,40 +4,15 @@
 //  * Retainers del mes (proyectos:view), Mi día (todos) y Cobranzas (facturacion:view).
 //
 // Las funciones puras de arriba no tocan window ni Alpine: apps/app/features/home/home.test.mjs las importa en Node.
-import { app, cfg, demo, db, check, helpers, register, instanceOf, modules, store, tid } from '../../js/core.js';
-import { demoDb, table, delay, clone, requirePerm, demoMeId, demoToday, fail } from '../../../../packages/client/src/demo/db.js';
+import { app, cfg, helpers, register, instanceOf, modules, store } from '../../js/core.js';
 import * as A from '../../../../packages/core/src/agency.js';
-import { usage } from '../../js/queries.js';
 import * as viz from '../../../../packages/ui/src/charts.js';
 import { sampleInfo, loadSampleData, removeSampleData } from '../../js/sample-data.js';
 import { esc } from '../../../../packages/core/src/text.js';
-
-// ================================================================ cálculos puros (sin DOM)
-/** Porcentaje con un decimal; null si no hay base (∞, NaN o null). */
-const r1 = v => (v == null || !Number.isFinite(v) ? null : Math.round(v * 10) / 10);
-const RISK = { over: 2, warn: 1, ok: 0 };
-/** Más riesgosos primero: ritmo (over > warn > ok) y, dentro del mismo ritmo, cuánto se adelanta el consumo al mes transcurrido. */
-export const byRisk = (a, b) => (RISK[b.pace] ?? 0) - (RISK[a.pace] ?? 0)
-  || ((b.burn_pct ?? 999) - (b.elapsed_pct ?? 0)) - ((a.burn_pct ?? 999) - (a.elapsed_pct ?? 0));
-
-/**
- * Retainers activos en `month` (sin clientes internos), con su consumo, más riesgosos primero.
- * data: { clients, projects, project_fee, time_entry } (los nombres de packages/client/src/demo/seed.js).
- */
-export function buildRetainers(data, month, { today, config = {} } = {}) {
-  const clients = new Map((data.clients || []).map(c => [c.id, c]));
-  const entries = data.time_entry || [], fees = data.project_fee || [];
-  const warnPct = config.burn_warn_pct ?? 80, critPct = config.burn_crit_pct ?? 100;
-  return (data.projects || [])
-    .filter(p => p.kind === 'retainer' && p.status === 'active' && !p.archived_at && !clients.get(p.client_id)?.is_internal && !clients.get(p.client_id)?.archived_at && A.retainerRunsIn(p, month))
-    .map(p => {
-      const r = A.retainerPeriod(p, month, entries, { today, fees, warnPct, critPct });
-      return { project_id: p.id, client_id: p.client_id, name: p.name, client_name: clients.get(p.client_id)?.name || '', owner_id: p.owner_id ?? null, co_owner_id: p.co_owner_id ?? null,
-        period: month, fee_cents: r.fee_cents, currency: p.currency, included: r.included, rollover_in: r.rollover_in, available: r.available, used: r.used,
-        burn_pct: r1(r.burn_pct), elapsed_pct: r1(r.elapsed_pct), pace: r.pace };
-    })
-    .sort(byRisk);
-}
+import { api } from '../../../../packages/client/src/home/index.js';
+import { alertConfig, r1, weekOf } from '../../../../packages/client/src/home/model.js';
+export { buildRetainers, byRisk, weekOf } from '../../../../packages/client/src/home/model.js';
+export { asOfFor, buildAgencyMetrics, invoiceBalancesAsOf, utilizationWindow } from '../../../../packages/client/src/home/demo.js';
 
 /** Ritmo de los entregables (A.deliverableProgress.pace) → texto de la fila. Sin entregables: «Sin entregables definidos». */
 export const DELIVERY_TEXT = { done: 'Completo', ok: 'Al día', behind: 'Atrasado' };
@@ -61,111 +36,6 @@ export function withDeliveries(rows, month, deliverables = [], logs = [], { toda
   }).sort(byDelivery);
 }
 
-/** Ventana de la utilización: el mes completo si `month` ya pasó; si no, los últimos 30 días hasta hoy. */
-export function utilizationWindow(month, today) {
-  return month < A.periodOf(today) ? { from: month, to: A.periodEnd(month) } : { from: A.addDays(today, -29), to: today };
-}
-
-/** Fecha de corte de las cuentas por cobrar de un mes: hoy si es el actual (o futuro); el último día del mes si ya pasó. */
-export function asOfFor(month, today) { return A.periodOf(month) < A.periodOf(today) ? A.periodEnd(month) : today; }
-
-/**
- * Saldos de las facturas a una fecha (`asOf`): facturas no anuladas ni borrador emitidas hasta `asOf`, con su total menos los cobros fechados hasta `asOf`.
- * `overdue` = vencía antes de `asOf` y seguía con saldo. Si `asOf` es hoy o después, se usa el saldo actual de la factura (`paid_cents`).
- * Devuelve [{ invoice, balance, overdue }] solo con las que tienen saldo.
- */
-export function invoiceBalancesAsOf(invoices, payments, asOf, today) {
-  const paid = new Map();
-  for (const p of payments || []) if (p.date <= asOf) paid.set(p.invoice_id, (paid.get(p.invoice_id) || 0) + (Number(p.amount_cents) || 0));
-  const out = [];
-  for (const inv of invoices || []) {
-    if (!['issued', 'paid', 'partial'].includes(inv.status) || !inv.issue_date || inv.issue_date > asOf) continue;
-    const balance = asOf >= today ? A.balanceOf(inv) : Math.max(0, (Number(inv.total_cents) || 0) - (paid.get(inv.id) || 0));
-    if (balance > 0) out.push({ invoice: inv, balance, overdue: !!inv.due_date && inv.due_date < asOf });
-  }
-  return out;
-}
-
-/**
- * La misma forma que agency_metrics(p_month) (docs/DATA-MODEL.md → «Forma de agency_metrics»), a partir de una base como la de la demo.
- * Montos en centavos de `currency` (moneda de reporte), minutos enteros, porcentajes 0–100 con un decimal (null si no hay base).
- * Los clientes internos (y sus proyectos) quedan fuera de ingresos, margen, MRR y churn; sus horas sí cuentan para la utilización.
- */
-export function buildAgencyMetrics(data, month, { today, base = 'ARS', currency = 'USD', config = {} } = {}) {
-  month = A.periodOf(month);
-  const rates = data.fx_rate || [], fees = data.project_fee || [], entries = data.time_entry || [], expenses = data.expense || [];
-  const allClients = data.clients || [];
-  const internal = new Set(allClients.filter(c => c.is_internal).map(c => c.id));
-  const clients = allClients.filter(c => !internal.has(c.id));
-  const projects = (data.projects || []).filter(p => !internal.has(p.client_id));
-  const ctx = { rates, base, fees, entries, expenses, today };
-  let missing_fx = false;
-  const conv = (cents, from, date) => { const v = A.convert(cents, from, currency, { rates, date, base }); if (v == null) { missing_fx = true; return 0; } return v; };
-
-  // MRR del mes, del anterior y de los 12 meses que terminan en `month`
-  const mrrOf = period => { const m = A.mrr(projects, period, currency, { rates, base, fees, today }); if (m.missing_fx) missing_fx = true; return m; };
-  const now = mrrOf(month), prev = mrrOf(A.addMonths(month, -1));
-  const mrr_series = [];
-  for (let i = 11; i >= 0; i--) { const period = A.addMonths(month, -i); mrr_series.push({ period, mrr_cents: i === 0 ? now.mrr : mrrOf(period).mrr }); }
-  const countedRetainers = projects.filter(p => p.kind === 'retainer' && p.status === 'active' && A.retainerRunsIn(p, month));
-
-  // rentabilidad del mes: total y por cliente
-  const total = A.profitabilityToDate(projects, month, currency, ctx);
-  if (total.missing_fx) missing_fx = true;
-  const byClient = [];
-  for (const c of clients) {
-    const mine = projects.filter(p => p.client_id === c.id);
-    if (!mine.length) continue;
-    const pr = A.profitabilityToDate(mine, month, currency, ctx);
-    if (!pr.revenue && !pr.cost && !pr.minutes) continue;
-    byClient.push({ client_id: c.id, name: c.name, revenue_cents: pr.revenue, cost_cents: pr.cost, margin_cents: pr.margin, margin_pct: r1(pr.margin_pct), minutes: pr.minutes,
-      revenue_to_date_cents: pr.revenue_to_date, margin_to_date_cents: pr.margin_to_date, margin_to_date_pct: r1(pr.margin_to_date_pct) });
-  }
-  byClient.sort((a, b) => b.revenue_cents - a.revenue_cents || a.name.localeCompare(b.name));
-
-  // cobranzas: saldo a la fecha de corte `as_of` (hoy en el mes actual; fin de mes en un mes pasado); cobros con fecha en el mes
-  const as_of = asOfFor(month, today);
-  let receivable = 0, overdue = 0, collected = 0;
-  for (const b of invoiceBalancesAsOf((data.invoice || []).filter(i => !internal.has(i.client_id)), data.payment, as_of, today)) {
-    const v = conv(b.balance, b.invoice.currency, as_of);
-    receivable += v;
-    if (b.overdue) overdue += v;
-  }
-  const end = A.periodEnd(month);
-  const invoiceById = new Map((data.invoice || []).map(i => [i.id, i]));
-  for (const p of data.payment || []) {
-    if (p.date < month || p.date > end || internal.has(invoiceById.get(p.invoice_id)?.client_id)) continue;
-    collected += conv(Number(p.amount_cents) || 0, p.currency, p.date);
-  }
-
-  // equipo (incluye las horas internas)
-  const win = utilizationWindow(month, today);
-  const members = data.members || [];
-  const u = A.utilization(members, entries, win.from, win.to);
-  const nameOf = new Map(members.map(m => [m.id, m.name]));
-  const team = u.rows.filter(r => r.capacity || r.logged).map(r => ({ member_id: r.member_id, name: nameOf.get(r.member_id) || '', capacity: r.capacity, logged: r.logged,
-    billable: r.billable, utilization_pct: r1(r.utilization_pct), billable_pct: r1(r.billable_pct) }))
-    .sort((a, b) => (b.utilization_pct ?? 0) - (a.utilization_pct ?? 0) || a.name.localeCompare(b.name));
-
-  const ch = A.churn(clients, month);
-  return {
-    month, currency, missing_fx, missing_rates: total.missing_rates, as_of,
-    mrr_cents: now.mrr, mrr_prev_cents: prev.mrr, active_retainers: now.count, active_clients: clients.filter(c => c.status === 'active').length,   // como agency_metrics: clientes con estado «activo»
-    revenue_cents: total.revenue, cost_cents: total.cost, margin_cents: total.margin, margin_pct: r1(total.margin_pct),
-    in_progress: total.in_progress, elapsed_pct: r1(total.elapsed_pct), revenue_to_date_cents: total.revenue_to_date, margin_to_date_cents: total.margin_to_date,
-    margin_to_date_pct: r1(total.margin_to_date_pct),
-    receivable_cents: receivable, overdue_cents: overdue, collected_cents: collected,
-    utilization_pct: u.total.capacity ? r1(u.total.utilization_pct) : null, billable_pct: u.total.capacity ? r1(u.total.billable_pct) : null,
-    churn_pct: ch.at_start ? r1(ch.churn_pct) : null,
-    mrr_series, clients: byClient, retainers: buildRetainers({ ...data, projects }, month, { today, config }), team,
-  };
-}
-
-/** Lunes y domingo de la semana de `today`. */
-export function weekOf(today) {
-  const dow = new Date(A.dayNum(today) * 864e5).getUTCDay(), from = A.addDays(today, -((dow + 6) % 7));
-  return { from, to: A.addDays(from, 6) };
-}
 /** Mis tareas abiertas: vencidas, para hoy y para el resto de la semana (las sin fecha o de más adelante no entran). */
 export function groupMyTasks(tasks, today) {
   const { to } = weekOf(today), out = { overdue: [], today: [], week: [] };
@@ -215,124 +85,6 @@ export function setupSteps(counts = {}, can = () => true, opts = {}) {
   return { steps, done, total: all.length, pct: all.length ? Math.round(done / all.length * 100) : 0, complete: all.length > 0 && done === all.length,
     next: all.find(x => !x.done)?.key || '' };
 }
-
-// ================================================================ datos
-const alertConfig = () => ({ ...(app().settings?.alert_config || {}) });
-
-const realApi = {
-  async metrics(month) { return check(await db.rpc('agency_metrics', { p_month: month })); },
-  /**
-   * Sin finanzas:view no hay agency_metrics: los retainers se arman con project_usage (horas agregadas de todo el equipo, paginadas)
-   * desde el mes anterior (para el rollover) + A.usageToEntries + la misma buildRetainers que usa la demo.
-   */
-  async retainers(month, { meId, all }) {
-    let q = db.from('project').select('id, name, kind, status, client_id, owner_id, co_owner_id, currency, hours_budget_minutes, rollover, rollover_cap_minutes, start_on, end_on, archived_at, client:client_id(name, is_internal, archived_at)')
-      .eq('tenant_id', tid()).eq('kind', 'retainer').eq('status', 'active').is('archived_at', null);
-    if (!all) q = q.or(`owner_id.eq.${meId},co_owner_id.eq.${meId}`);   // responsable principal o segundo
-    const projects = (check(await q) || []).filter(p => !p.client?.is_internal && !p.client?.archived_at && A.retainerRunsIn(p, month));
-    if (!projects.length) return [];
-    const ids = projects.map(p => p.id);
-    const [entries, fees] = await Promise.all([
-      usage(A.addMonths(month, -1), A.periodEnd(month), ids),
-      // el fee no se muestra acá (sin finanzas:view) y sin proyectos:fees ni se puede leer: project.fee_cents no se pide (20261218000100_no_money)
-      app().has('proyectos:fees') ? db.from('project_fee').select('project_id, effective_on, fee_cents').eq('tenant_id', tid()).in('project_id', ids) : { data: [], error: null },
-    ]);
-    const clients = projects.map(p => ({ id: p.client_id, name: p.client?.name || '', is_internal: false }));
-    return buildRetainers({ projects, clients, project_fee: check(fees) || [], time_entry: entries }, month, { today: app().today, config: alertConfig() });
-  },
-  async myDay(meId, today) {
-    const { from, to } = weekOf(today);
-    const [tasks, entries, mem] = await Promise.all([
-      db.from('task').select('id, title, status, priority, end_date, project_id, client_id, project:project_id(name), client:client_id(name)')
-        .eq('tenant_id', tid()).eq('assigned_to', meId).neq('status', 'done').lte('end_date', to).order('end_date').limit(60),
-      db.from('time_entry').select('minutes, billable, date').eq('tenant_id', tid()).eq('member_id', meId).gte('date', from).lte('date', to),
-      db.from('member_public').select('weekly_capacity_minutes').eq('id', meId).maybeSingle(),
-    ]);
-    return { tasks: (check(tasks) || []).map(t => ({ ...t, project_name: t.project?.name || '', client_name: t.client?.name || '' })),
-      entries: check(entries) || [], capacity: Number(check(mem)?.weekly_capacity_minutes) || 0 };
-  },
-  /** Cuántas cosas hay cargadas, solo conteos (sin traer filas). Lo que la persona no puede ver no se cuenta: setupSteps no le muestra ese paso. */
-  async setupCounts(meId, sample) {
-    const n = async (q) => { const { count, error } = await q; if (error) throw error; return count || 0; };
-    const t = tid(), head = { count: 'exact', head: true };
-    // los datos de ejemplo no cuentan como hechos (si no, cargarlos completaría la guía)
-    const real = (q, table) => { const ids = sample?.ids(table) || []; return ids.length ? q.not('id', 'in', '(' + ids.join(',') + ')') : q; };
-    const [clients, projects, members, entries, invoices] = await Promise.all([
-      n(real(db.from('client').select('id', head).eq('tenant_id', t).eq('is_internal', false), 'client')),
-      n(real(db.from('project').select('id, client!inner(is_internal)', head).eq('tenant_id', t).eq('client.is_internal', false), 'project')),
-      n(db.from('member_public').select('id', head).eq('tenant_id', t).eq('active', true).eq('kind', 'human')),
-      n(real(db.from('time_entry').select('id', head).eq('tenant_id', t).eq('member_id', meId), 'time_entry')),
-      n(real(db.from('invoice').select('id', head).eq('tenant_id', t), 'invoice')),
-    ]);
-    return { clients, projects, members, entries, invoices };
-  },
-  /** Entregables pactados y lo entregado (sin Horas, la medida de los proyectos). Si la migración no está o no hay permiso, listas vacías. */
-  async deliverables(month) {
-    try {
-      const [deliverables, logs] = await Promise.all([
-        db.from('project_deliverable').select('id, project_id, name, quantity, position').eq('tenant_id', tid()),
-        db.from('deliverable_log').select('id, deliverable_id, period, done').eq('tenant_id', tid()).eq('period', month),
-      ]);
-      return { deliverables: check(deliverables) || [], logs: check(logs) || [] };
-    } catch (_) { return { deliverables: [], logs: [] }; }
-  },
-  /** Preferencias de interfaz de la persona (member_ui_pref, solo la propia fila). */
-  async prefs(meId) { return check(await db.from('member_ui_pref').select('prefs').eq('member_id', meId).maybeSingle())?.prefs || {}; },
-  async setPref(key, value) { return check(await db.rpc('set_ui_pref', { p_key: key, p_value: value })); },
-  async overdueInvoices(today) {
-    const list = check(await db.from('invoice').select('id, number, client_id, status, due_date, issue_date, currency, total_cents, paid_cents, client:client_id(name)')
-      .eq('tenant_id', tid()).eq('status', 'issued').lt('due_date', today).order('due_date').limit(50)) || [];
-    return list.map(i => ({ ...i, client_name: i.client?.name || '' }));
-  },
-};
-
-const demoApi = {
-  async metrics(month) {
-    await delay(); requirePerm('finanzas:view', 'No tenés permiso para ver las métricas de la agencia.');
-    const s = demoDb.settings;
-    return clone(buildAgencyMetrics(demoDb, month, { today: demoToday(), base: s.currency, currency: cfg.REPORT_CURRENCY || s.report_currency, config: s.alert_config }));
-  },
-  async retainers(month, { meId, all }) {
-    await delay(); requirePerm('proyectos:view', 'No tenés permiso para ver los proyectos.');
-    return clone(buildRetainers(demoDb, month, { today: demoToday(), config: demoDb.settings.alert_config }).filter(r => all || A.isProjectOwner(r, meId)));
-  },
-  async myDay(meId, today) {
-    await delay(160);
-    const { from, to } = weekOf(today);
-    const projects = new Map(demoDb.projects.map(p => [p.id, p])), clients = new Map(demoDb.clients.map(c => [c.id, c]));
-    const tasks = demoDb.task.filter(t => t.assigned_to === meId && t.status !== 'done' && t.end_date && t.end_date <= to)
-      .map(t => ({ ...t, project_name: projects.get(t.project_id)?.name || '', client_name: clients.get(t.client_id ?? projects.get(t.project_id)?.client_id)?.name || '' }));
-    const entries = demoDb.time_entry.filter(e => e.member_id === meId && e.date >= from && e.date <= to);
-    return clone({ tasks, entries, capacity: Number(demoDb.members.find(m => m.id === meId)?.weekly_capacity_minutes) || 0 });
-  },
-  async setupCounts(meId, sample) {
-    await delay(60);
-    const internal = new Set(demoDb.clients.filter(c => c.is_internal).map(c => c.id)), real = t => x => !sample?.has(t, x.id);
-    return { clients: demoDb.clients.filter(c => !c.is_internal).filter(real('client')).length, projects: demoDb.projects.filter(p => !internal.has(p.client_id)).filter(real('project')).length,
-      members: demoDb.members.filter(m => m.active !== false && m.kind !== 'ai').length, entries: demoDb.time_entry.filter(e => e.member_id === meId).filter(real('time_entry')).length,
-      invoices: demoDb.invoice.filter(real('invoice')).length };
-  },
-  async deliverables(month) {
-    await delay(60);
-    try { return clone({ deliverables: table('project_deliverable').list(), logs: table('deliverable_log').list(l => l.period === month) }); }
-    catch (_) { return { deliverables: [], logs: [] }; }
-  },
-  async prefs(meId) { await delay(40); return clone((demoDb.member_ui_pref ||= {})[meId] || {}); },
-  async setPref(key, value) {
-    await delay(60);
-    if (!/^[a-z][a-z0-9_.-]{0,63}$/.test(key)) fail('La preferencia no es válida.', '22023');
-    const all = (demoDb.member_ui_pref ||= {}), mine = (all[demoMeId()] ||= {});
-    if (value == null) delete mine[key]; else mine[key] = clone(value);
-    return clone(mine);
-  },
-  async overdueInvoices(today) {
-    await delay(); requirePerm('facturacion:view', 'No tenés permiso para ver las facturas.');
-    const clients = new Map(demoDb.clients.map(c => [c.id, c]));
-    return clone(demoDb.invoice.filter(i => i.status === 'issued' && i.due_date && i.due_date < today)
-      .sort((a, b) => a.due_date.localeCompare(b.due_date)).map(i => ({ ...i, client_name: clients.get(i.client_id)?.name || '' })));
-  },
-};
-const api = () => (demo ? demoApi : realApi);
 
 // ================================================================ vista
 const GUIDE_PREF = 'home.setup_hidden';

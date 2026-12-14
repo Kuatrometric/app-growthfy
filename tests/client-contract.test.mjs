@@ -1,0 +1,60 @@
+// Contrato de packages/client: cada dominio (packages/client/src/<dominio>/) tiene real.js (Supabase) y demo.js (base en memoria)
+// detrás de la misma interfaz. AGENTS.md: «demoApi devuelve y falla igual que realApi». Acá se vigila lo que se puede sin una base:
+//  * las dos implementaciones exportan las mismas funciones;
+//  * la demo solo falla con códigos de error que la base también usa (los de las migraciones), así la pantalla los maneja igual.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { readdirSync, readFileSync, existsSync } from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+
+globalThis.window ??= { APP_CONFIG: {} };
+globalThis.location ??= { search: '?demo', hash: '', pathname: '/' };
+
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const CLIENT = path.join(ROOT, 'packages/client/src');
+const MIGRATIONS = path.join(ROOT, 'apps/api/supabase/migrations');
+/** Dominios que solo existen en la demo (la pantalla tiene demoOnly en apps/app/js/routes.js). */
+const DEMO_ONLY = new Set(['bots']);
+
+const domains = readdirSync(CLIENT, { withFileTypes: true }).filter(d => d.isDirectory() && d.name !== 'demo').map(d => d.name).sort();
+const read = f => readFileSync(f, 'utf8');
+const sqlCodes = new Set(readdirSync(MIGRATIONS).filter(f => f.endsWith('.sql')).flatMap(f => [...read(path.join(MIGRATIONS, f)).matchAll(/errcode\s*=\s*'([0-9A-Z]{5})'/gi)].map(m => m[1])));
+// fail() sin código usa 23514 y deny() usa 42501 (packages/client/src/demo/db.js); la RLS y las restricciones de la base los dan sin errcode explícito.
+const IMPLICIT = new Set(['23514', '42501', '23505', '23503']);
+
+test('hay dominios en packages/client y cada uno tiene index.js con api()', async () => {
+  assert.ok(domains.length > 0);
+  for (const d of domains) {
+    assert.ok(existsSync(path.join(CLIENT, d, 'index.js')), `${d}/index.js`);
+    const mod = await import(pathToFileURL(path.join(CLIENT, d, 'index.js')).href);
+    assert.equal(typeof mod.api, 'function', `${d}: api()`);
+    assert.equal(typeof mod.api(), 'object', `${d}: api() devuelve la implementación`);
+  }
+});
+
+for (const d of domains) {
+  test(`${d}: real y demo exportan las mismas funciones`, async () => {
+    const { realApi, demoApi } = await import(pathToFileURL(path.join(CLIENT, d, 'index.js')).href);
+    assert.ok(demoApi, `${d}: falta demoApi`);
+    if (DEMO_ONLY.has(d)) { assert.equal(realApi, undefined, `${d} es solo de la demo`); return; }
+    assert.ok(realApi, `${d}: falta realApi`);
+    const keys = o => Object.keys(o).filter(k => typeof o[k] === 'function').sort();
+    assert.deepEqual(keys(demoApi), keys(realApi), `${d}: las funciones de demo.js tienen que ser las de real.js`);
+  });
+
+  test(`${d}: la demo solo usa códigos de error que la base también usa`, () => {
+    const src = ['demo.js', 'model.js'].map(f => path.join(CLIENT, d, f)).filter(existsSync).map(read).join('\n');
+    const used = [...src.matchAll(/(?:fail\([^;]*?,\s*|code\s*[:=]\s*)'([0-9A-Z]{5})'/g)].map(m => m[1]);
+    const unknown = [...new Set(used)].filter(c => !sqlCodes.has(c) && !IMPLICIT.has(c));
+    assert.deepEqual(unknown, [], `${d}: códigos que la base nunca devuelve`);
+  });
+}
+
+test('ninguna pantalla migrada llama a la base directo', () => {
+  for (const d of domains) {
+    const f = path.join(ROOT, 'apps/app/features', d, d + '.js');
+    if (!existsSync(f)) continue;
+    assert.doesNotMatch(read(f), /\bdb\.(rpc|from)\(/, `${d}: las llamadas a la base van en packages/client/src/${d}/real.js`);
+  }
+});

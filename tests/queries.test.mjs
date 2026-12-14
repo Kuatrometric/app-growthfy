@@ -8,7 +8,7 @@ const app = { tenant: { id: 'A' }, me: { id: 'ana' }, today: '2026-12-11', hours
 globalThis.window = { APP_CONFIG: { SUPABASE_URL: 'https://example.invalid', SUPABASE_ANON_KEY: 'test' },
   supabase: { createClient: () => db }, Alpine: { store: () => app } };
 globalThis.location = { search: '', hash: '', pathname: '/' };
-const { fetchAll, usageRanges } = await import('../apps/app/js/queries.js');
+const { fetchAll, usageRanges } = await import('../packages/client/src/queries.js');
 const { realApi } = await import('../apps/app/features/invoices/invoices.js');
 await import('../apps/app/features/tasks/tasks.js');
 const { modules } = await import('../apps/app/js/core.js');

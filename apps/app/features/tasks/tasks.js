@@ -16,7 +16,7 @@
 import { app, emitChange, cfg, demo, db, check, store, dayNum, dayIn, addDays, helpers, register, instanceOf, LABELS, guardDialog, closeGuarded, focusFirstError, pick, shortcutBlocked } from '../../js/core.js';
 import { table, requirePerm, delay, fail, deny, demoMeId, demoHas, demoToday, nowIso, demoDb } from '../../../../packages/client/src/demo/db.js';
 import * as A from '../../../../packages/core/src/agency.js';
-import { usage } from '../../js/queries.js';
+import { usage } from '../../../../packages/client/src/queries.js';
 import { dragCard, trackPointer } from '../../js/drag.js';
 import { mentionQuery, mentionMatches, insertMention, mentionsIn, splitMentions } from '../../../../packages/core/src/timesheets.js';
 import { cap } from '../../../../packages/core/src/text.js';
