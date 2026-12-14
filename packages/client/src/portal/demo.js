@@ -1,10 +1,10 @@
 // Portal en la demo (?demo): portal_get y portal_act sobre la base en memoria (packages/client/src/demo/db.js), con las mismas reglas,
 // validaciones y mensajes que las funciones de la base (docs/DATA-MODEL.md → «Seguridad del portal»). Se reinicia al recargar.
-import { demoDb, delay, clone, fail, uid, nowIso, demoToday, TENANT_ID } from '../../../packages/client/src/demo/db.js';
-import * as A from '../../../packages/core/src/agency.js';
-import { buildConversion, buildRejection } from '../../../packages/core/src/proposals.js';
-import { applyConversion } from '../../../packages/client/src/demo/convert.js';
-import { mergeDemoLinks } from '../../../packages/client/src/demo/links.js';
+import { demoDb, delay, clone, fail, uid, nowIso, demoToday, TENANT_ID } from '../demo/db.js';
+import * as A from '../../../core/src/agency.js';
+import { buildConversion, buildRejection } from '../../../core/src/proposals.js';
+import { applyConversion } from '../demo/convert.js';
+import { mergeDemoLinks } from '../demo/links.js';
 import { GENERIC_ERROR, linkUsable, buildPortal, validateAction, proposalActionError, contentActionError, rateLimited, visibleContent, strategyActionError, strategyCommentText } from './model.js';
 
 const wait = ms => (globalThis.document ? delay(ms) : Promise.resolve());   // en Node (tests) sin demora
@@ -108,3 +108,6 @@ export async function demoPortalAct(token, action, payload) {
 
 /** Solo para tests: olvida el contador de acciones. */
 export const _resetRate = () => actionsByLink.clear();
+
+/** Misma interfaz que realApi (./real.js). */
+export const demoApi = { get: demoPortalGet, act: demoPortalAct };

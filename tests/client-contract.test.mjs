@@ -29,13 +29,15 @@ test('hay dominios en packages/client y cada uno tiene index.js con api()', asyn
     assert.ok(existsSync(path.join(CLIENT, d, 'index.js')), `${d}/index.js`);
     const mod = await import(pathToFileURL(path.join(CLIENT, d, 'index.js')).href);
     assert.equal(typeof mod.api, 'function', `${d}: api()`);
-    assert.equal(typeof mod.api(), 'object', `${d}: api() devuelve la implementación`);
+    // El portal la resuelve async: importa la demo solo en ?demo.
+    assert.equal(typeof await mod.api(), 'object', `${d}: api() devuelve la implementación`);
   }
 });
 
 for (const d of domains) {
   test(`${d}: real y demo exportan las mismas funciones`, async () => {
-    const { realApi, demoApi } = await import(pathToFileURL(path.join(CLIENT, d, 'index.js')).href);
+    const load = async f => (existsSync(path.join(CLIENT, d, f)) ? import(pathToFileURL(path.join(CLIENT, d, f)).href) : {});
+    const { realApi } = await load('real.js'), { demoApi } = await load('demo.js');
     assert.ok(demoApi, `${d}: falta demoApi`);
     if (DEMO_ONLY.has(d)) { assert.equal(realApi, undefined, `${d} es solo de la demo`); return; }
     assert.ok(realApi, `${d}: falta realApi`);

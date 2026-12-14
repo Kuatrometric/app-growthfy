@@ -9,8 +9,8 @@ globalThis.location ??= { search: '?demo', hash: '', pathname: '/' };
 const S = await import('../../../../apps/app/features/strategy/strategy.js');
 const D = await import('../../../../packages/core/src/strategy.js');
 const { demoDb, setDemoPersona, table } = await import('../../../../packages/client/src/demo/db.js');
-const { demoPortalGet, demoPortalAct, _resetRate } = await import('../../../../apps/portal/js/demo.js');
-const { validateAction, portalStrategy } = await import('../../../../apps/portal/js/model.js');
+const { demoPortalGet, demoPortalAct, _resetRate } = await import('../../../../packages/client/src/portal/demo.js');
+const { validateAction, portalStrategy } = await import('../../../../packages/client/src/portal/model.js');
 
 const rejects = async (p, msg, code) => assert.rejects(p, e => { assert.equal(e.message, msg); if (code) assert.equal(e.code, code); return true; });
 

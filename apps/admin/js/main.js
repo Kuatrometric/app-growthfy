@@ -1,9 +1,9 @@
 // Backoffice del producto (apps/admin/admin.html): métricas de todo Growthfy, agencias, usuarios y correos, visitas, reportes de error y logs.
 // Solo para las cuentas de app_developer: la base lo valida en cada función bo_* (migración 20261113000100_backoffice.sql) y en la RLS de
 // bug_report / app_log. Real: RPC con la sesión de Supabase (la misma del producto: si ya estás adentro, entrás directo).
-// Demo (?demo): apps/admin/js/demo.js, sin base de datos.
+// Demo (?demo): packages/client/src/admin/demo.js, sin base de datos.
 import { cfg, demo, db, configured, check, store, helpers, downloadFile } from '../../../packages/ui/src/core.js';
-import { demoApi } from './demo.js';
+import { api as adminApi } from '../../../packages/client/src/admin/index.js';
 import { AGENCY_STATUS, agencyStatus, statusLabel, statusTone, pctDelta, filterAgencies, filterUsers, sortRows, chartSvg, total, toCsv, attentionItems, ratio, daysSince } from './model.js';
 import { startMotion } from '../../../packages/ui/src/motion.js';
 import { prettyJson, reportText } from '../../../packages/core/src/text.js';
@@ -12,7 +12,6 @@ import { loadAlpine } from '../../../packages/ui/src/alpine.js';
 const Alpine = await loadAlpine();
 
 const MIGRATION = '20261113000100_backoffice.sql';
-const LIMIT = 300;
 const STATUSES = [['new', 'Nuevo'], ['in_progress', 'En curso'], ['resolved', 'Resuelto'], ['discarded', 'Descartado']];
 const LEVELS = { error: 'Error', warn: 'Aviso', info: 'Info' };
 const SECTIONS = [
@@ -27,23 +26,7 @@ const SECTIONS = [
 const DEVICES = { desktop: 'Computadora', mobile: 'Celular', tablet: 'Tablet', desconocido: 'Sin datos' };
 const SORTS = { agencies: ['created_at', 'desc'], users: ['created_at', 'desc'] };
 
-const rpc = async (fn, args) => check(await db.rpc(fn, args));
-const realApi = {
-  overview: days => rpc('bo_overview', { p_days: days }),
-  agencies: () => rpc('bo_agencies'),
-  agency: id => rpc('bo_agency', { p_id: id }),
-  setNote: (id, note) => rpc('bo_set_note', { p_tenant: id, p_note: note }),
-  users: () => rpc('bo_users'),
-  traffic: days => rpc('bo_traffic', { p_days: days }),
-  admins: () => rpc('bo_admins'),
-  addAdmin: email => rpc('bo_add_admin', { p_email: email }),
-  removeAdmin: email => rpc('bo_remove_admin', { p_email: email }),
-  async reports() { return check(await db.from('bug_report').select('*').order('created_at', { ascending: false }).limit(LIMIT)); },
-  async logs() { return check(await db.from('app_log').select('*').order('created_at', { ascending: false }).limit(LIMIT)); },
-  updateReport: (id, status, note) => rpc('dev_update_bug_report', { p_id: id, p_status: status, p_note: note || null }),
-  clearLogs: before => rpc('dev_clear_logs', { p_before: before }),
-};
-const api = demo ? demoApi : realApi;
+const api = adminApi();
 
 const sectionFromHash = () => { const s = (location.hash.replace(/^#\/?/, '').split(/[/?]/)[0]) || 'overview'; return SECTIONS.some(x => x.id === s) ? s : 'overview'; };
 const stamp = () => new Date().toISOString().slice(0, 10);
@@ -82,7 +65,7 @@ Alpine.data('admin', () => ({
   },
   async enter(user) {
     try {
-      const ok = !!check(await db.rpc('is_app_developer'));
+      const ok = await api.isDeveloper();
       this.me = user.email || '';
       this.view = ok ? 'app' : 'denied';
       if (ok) await this.ensure();
