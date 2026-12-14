@@ -26,7 +26,7 @@ En Growthfy la base decide: permisos, RLS, cálculos y validaciones viven en Pos
 7. **El rollback deja la base como estaba** y se puede correr dos veces (`IF EXISTS`). Si borra datos, la fila del README lo dice en negrita.
 8. **El test prueba el aislamiento y los permisos**, no solo el caso feliz: otra agencia no ve ni toca (`t.as_m('b1')`), una persona sin permiso recibe el error, y los mensajes de error son los que muestra la app. Helpers en `supabase/tests/_setup.sql` (`t.as_m`, `t.eq`, `t.fails`, `t.id`).
 9. **Las copias del navegador y de la demo cambian en el mismo commit.** Si la regla tiene su par en `js/data/`, `js/rbac.js` o `js/demo/`, se actualiza y se prueba con `tests/*.test.mjs`. Si la pantalla llama a una RPC nueva, maneja «falta la migración» con `isMissing` (`js/data/errors.js`).
-10. **Se corre todo antes de entregar:** `cd supabase/tests/local && npm install && npm test` (aplica, revierte y vuelve a aplicar todas las migraciones y corre los tests SQL), `npm test`, y `node scripts/inventario.mjs`.
+10. **Se corre todo antes de entregar:** `cd supabase/tests/local && npm install && npm test` (aplica, revierte y vuelve a aplicar todas las migraciones y corre los tests SQL), `npm test`, y `node tools/inventario.mjs`.
 11. **Aplicar en producción no es parte de la tarea**, salvo pedido explícito. La entrega dice qué migración falta aplicar y si hay que desplegar alguna Edge Function.
 
 ## Errores típicos del agente

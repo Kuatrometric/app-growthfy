@@ -1,10 +1,10 @@
 // Webhooks salientes hacia «Growthfy Watch»: armado del POST, firma opcional, tabla de reintentos, lote sin cortarse y sin filtrar la key
-// (supabase/functions/webhook-dispatch/webhook.js) y el receptor local de prueba (scripts/webhook-receiver.mjs).
+// (supabase/functions/webhook-dispatch/webhook.js) y el receptor local de prueba (tools/webhook-receiver.mjs).
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import * as W from '../supabase/functions/webhook-dispatch/webhook.js';
-import { startReceiver, verifySignature, safeEqual, parseArgs } from '../scripts/webhook-receiver.mjs';
+import { startReceiver, verifySignature, safeEqual, parseArgs } from '../tools/webhook-receiver.mjs';
 
 const MIGRATION = readFileSync(new URL('../supabase/migrations/20261207000100_webhooks.sql', import.meta.url), 'utf8');
 const DOC = readFileSync(new URL('../docs/WEBHOOKS.md', import.meta.url), 'utf8');

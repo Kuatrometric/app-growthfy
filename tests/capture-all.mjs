@@ -32,7 +32,7 @@ const cleanup = () => { for (const p of procs) try { p.kill('SIGKILL'); } catch 
 process.on('exit', cleanup);
 
 const appPort = await freePort(), cdpPort = await freePort();
-procs.push(spawn(process.execPath, [path.join(ROOT, 'server.mjs')], { env: { ...process.env, PORT: String(appPort), QUIET: '1', SUPABASE_URL: '', SUPABASE_ANON_KEY: '' }, stdio: 'ignore' }));
+procs.push(spawn(process.execPath, [path.join(ROOT, 'tools', 'server.mjs')], { env: { ...process.env, PORT: String(appPort), QUIET: '1', SUPABASE_URL: '', SUPABASE_ANON_KEY: '' }, stdio: 'ignore' }));
 for (let i = 0; i < 50; i++) { try { if ((await fetch(`http://127.0.0.1:${appPort}/healthz`)).ok) break; } catch {} await sleep(100); }
 procs.push(spawn(CHROME, ['--headless=new', `--remote-debugging-port=${cdpPort}`, `--user-data-dir=${profile}`, '--no-first-run', '--no-default-browser-check',
   '--disable-gpu', '--disable-extensions', '--window-size=1280,1400', 'about:blank'], { stdio: 'ignore' }));

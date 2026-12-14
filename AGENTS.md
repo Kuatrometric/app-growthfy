@@ -7,7 +7,7 @@ Este archivo es la única fuente de instrucciones del repo para Claude Code, Cod
 La verdad sobre Growthfy está en el código. La documentación (`README.md`, `docs/*.md`, `supabase/README.md`, `supabase/functions/README.md`) es un resumen que se escribió en un momento y puede estar atrás. Por eso:
 
 1. **Antes de afirmar algo del proyecto, se verifica en el código** y se cita `archivo:línea` o el comando que lo muestra. Lo que salió de un documento sin verificar se dice así. Ver `skills/responder-desde-el-codigo`.
-2. **Para ubicarse, `docs/INVENTARIO.md`.** Lo genera `node scripts/inventario.mjs` desde el código (pantallas, lógica pura, migraciones, Edge Functions, tests, permisos, librerías y huecos de documentación) y `npm test` falla si quedó viejo. Es un mapa: para afirmar, se abre el archivo que cita.
+2. **Para ubicarse, `docs/INVENTARIO.md`.** Lo genera `node tools/inventario.mjs` desde el código (pantallas, lógica pura, migraciones, Edge Functions, tests, permisos, librerías y huecos de documentación) y `npm test` falla si quedó viejo. Es un mapa: para afirmar, se abre el archivo que cita.
 3. **Los números se cuentan con un comando**, nunca a ojo.
 4. **Si un documento contradice al código, se avisa y se corrige el documento**, no el código. Ver `skills/sincronizar-docs`.
 5. **Una regla de negocio vive en varios lugares** (la base, `js/data/`, la demo). La que decide es la base, y la definición vigente de una función SQL es la de la última migración que la toca.
@@ -24,17 +24,17 @@ Sistema operativo para agencias de marketing: clientes, proyectos mensuales y pu
 - **Base:** `supabase/migrations/` (Postgres, RLS, RPC), cada una con su `supabase/rollback/*_drop.sql` y tests en `supabase/tests/`. Permisos `módulo:acción` en la base y replicados en `js/rbac.js`.
 - **Edge Functions:** `supabase/functions/` (Deno).
 - **Demo:** `?demo` corre todo en memoria (`js/demo/`), sin backend.
-- **Servidor local y build:** `server.mjs` y `build.mjs`, solo Node; cabeceras y CSP en `lib/site.mjs`.
+- **Servidor local y build:** `tools/server.mjs` y `tools/build.mjs`, solo Node; cabeceras y CSP en `tools/site.mjs`.
 
 ## Comandos
 
 ```bash
-node server.mjs                              # http://127.0.0.1:8410 (demo: /?demo)
+node tools/server.mjs                              # http://127.0.0.1:8410 (demo: /?demo)
 npm test                                     # tests de Node + smoke del servidor (incluye inventario y skills)
-node scripts/inventario.mjs                  # regenera docs/INVENTARIO.md
+node tools/inventario.mjs                  # regenera docs/INVENTARIO.md
 cd supabase/tests/local && npm install && npm test   # migraciones, rollbacks y tests SQL en Postgres embebido
 node tests/browser-check.mjs '#/clientes' --shot <archivo>.png   # demo en Chrome headless (WIDTH=390 para móvil)
-node build.mjs --write-vercel                # si cambió un script en línea (CSP por hash)
+node tools/build.mjs --write-vercel                # si cambió un script en línea (CSP por hash)
 ```
 
 ## Reglas del repo
@@ -49,7 +49,7 @@ node build.mjs --write-vercel                # si cambió un script en línea (C
 ## Antes de dar algo por terminado
 
 1. `npm test` en verde (y los tests SQL si tocaste la base).
-2. `node scripts/inventario.mjs` si sumaste o cambiaste pantallas, migraciones, funciones, tests, permisos, librerías o skills.
+2. `node tools/inventario.mjs` si sumaste o cambiaste pantallas, migraciones, funciones, tests, permisos, librerías o skills.
 3. Documentación al día con lo que cambió (`skills/sincronizar-docs`).
 4. El reporte de entrega de `skills/cerrar-el-ciclo`, con lo que falta dicho.
 

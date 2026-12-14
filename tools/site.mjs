@@ -1,4 +1,4 @@
-// Configuración pública y cabeceras de seguridad de Growthfy. Las usan server.mjs (desarrollo / VPS) y build.mjs (sitio estático
+// Configuración pública y cabeceras de seguridad de Growthfy. Las usan tools/server.mjs (desarrollo / VPS) y tools/build.mjs (sitio estático
 // para Vercel); la CSP es la misma en los dos. Sin dependencias.
 import { readFileSync, existsSync } from 'node:fs';
 import { createHash } from 'node:crypto';
@@ -6,7 +6,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 export const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-/** Carpetas y archivos que se publican. Todo lo demás (lib/, supabase/, tests/, docs/, .env…) nunca se sirve. */
+/** Carpetas y archivos que se publican. Todo lo demás (tools/, apps/, packages/, supabase/, tests/, docs/, .env…) nunca se sirve. */
 export const PUBLIC_DIRS = ['ui', 'assets', 'js', 'views'];
 export const PUBLIC_FILES = ['index.html', 'portal.html', 'admin.html', 'privacidad.html'];   // portal.html: vista pública para clientes (link privado con token); admin.html: backoffice del producto (solo cuentas de app_developer; se abre en /admin); privacidad.html: política de privacidad pública (la piden Meta y Google)
 

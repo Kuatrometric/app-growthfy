@@ -1,13 +1,13 @@
 // Arma el sitio estático de Growthfy en dist/ para publicarlo en Vercel, Cloudflare Pages, Netlify o cualquier hosting de archivos.
 //
-//   SUPABASE_URL=… SUPABASE_ANON_KEY=… node build.mjs     → dist/ (con config.js y _headers para Cloudflare Pages / Netlify)
-//   node build.mjs --demo                                   → dist/ sin Supabase (solo la demo: /?demo)
-//   node build.mjs --write-vercel                           → regenera vercel.json con las cabeceras (hay que commitearlo)
+//   SUPABASE_URL=… SUPABASE_ANON_KEY=… node tools/build.mjs     → dist/ (con config.js y _headers para Cloudflare Pages / Netlify)
+//   node tools/build.mjs --demo                                   → dist/ sin Supabase (solo la demo: /?demo)
+//   node tools/build.mjs --write-vercel                           → regenera vercel.json con las cabeceras (hay que commitearlo)
 //
 // Solo claves públicas: la service_role nunca va acá.
 import { cpSync, rmSync, mkdirSync, writeFileSync, copyFileSync, readdirSync, statSync } from 'node:fs';
 import path from 'node:path';
-import { ROOT, PUBLIC_DIRS, PUBLIC_FILES, loadEnvFile, configJs, securityHeaders, looksSecret } from './lib/site.mjs';
+import { ROOT, PUBLIC_DIRS, PUBLIC_FILES, loadEnvFile, configJs, securityHeaders, looksSecret } from './site.mjs';
 
 const DIST = path.join(ROOT, 'dist');
 const args = new Set(process.argv.slice(2));
@@ -17,8 +17,8 @@ function vercelConfig() {
   const revalidate = [{ key: 'Cache-Control', value: 'public, max-age=0, must-revalidate' }];
   return {
     $schema: 'https://openapi.vercel.sh/vercel.json',
-    framework: null,   // sin framework: si no, Vercel toma server.mjs como servidor y no publica dist/
-    buildCommand: 'node build.mjs',
+    framework: null,   // sin framework: si no, Vercel toma tools/server.mjs como servidor y no publica dist/
+    buildCommand: 'node tools/build.mjs',
     outputDirectory: 'dist',
     cleanUrls: false,
     // las ramas pr-assets/* solo guardan capturas de las PR: Vercel no las despliega (el resto sigue igual)
@@ -41,7 +41,7 @@ if (args.has('--write-vercel')) {
 loadEnvFile();
 const demoOnly = args.has('--demo');
 if (!demoOnly && (!process.env.SUPABASE_URL || !process.env.SUPABASE_ANON_KEY)) {
-  console.error('Faltan SUPABASE_URL y SUPABASE_ANON_KEY (variables de entorno del hosting). Para publicar solo la demo: node build.mjs --demo');
+  console.error('Faltan SUPABASE_URL y SUPABASE_ANON_KEY (variables de entorno del hosting). Para publicar solo la demo: node tools/build.mjs --demo');
   process.exit(1);
 }
 if (looksSecret(process.env.SUPABASE_ANON_KEY)) {

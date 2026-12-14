@@ -1,6 +1,6 @@
 // Webhooks de punta a punta SIN Docker: Postgres embebido (puerto libre, carpeta temporal) + migraciones reales + la lógica real de la Edge
 // Function (supabase/functions/webhook-dispatch/webhook.js) con un adaptador que llama las RPC como service_role (igual que PostgREST con la
-// service key) + el receptor local (scripts/webhook-receiver.mjs) por HTTP en 127.0.0.1. Cada escritura se CONFIRMA de verdad: así corre el
+// service key) + el receptor local (tools/webhook-receiver.mjs) por HTTP en 127.0.0.1. Cada escritura se CONFIRMA de verdad: así corre el
 // disparador diferido de task.created al hacer COMMIT. Nunca toca un Supabase remoto ni receptores públicos.
 //   node supabase/tests/local/webhook-e2e.mjs        (requiere `npm install` en supabase/tests/local)
 import fs from 'node:fs';
@@ -12,7 +12,7 @@ import { fileURLToPath } from 'node:url';
 import EmbeddedPostgres from 'embedded-postgres';
 import pg from 'pg';
 import { processBatch, configured } from '../../functions/webhook-dispatch/webhook.js';
-import { startReceiver } from '../../../scripts/webhook-receiver.mjs';
+import { startReceiver } from '../../../tools/webhook-receiver.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const SUPA = path.resolve(HERE, '../..');

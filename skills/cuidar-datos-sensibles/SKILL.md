@@ -20,7 +20,7 @@ El chat no es documentación. Que la persona te haya contado algo para darte con
 1. **Nunca en el repo.** Ni en `.env` commiteados, ni en ejemplos, ni en tests, ni en logs pegados en un PR. Usá el gestor de secretos del proyecto o variables de entorno locales ignoradas por git.
 2. **Revisá el diff antes del commit.** Buscá tokens, keys, URLs con credenciales y mails. `git diff --cached` antes de cada commit con datos o configuración.
 3. **Los secretos los carga una persona.** Si un secreto tiene que llegar a un servicio, preferí que lo cargue la persona o que vaya directo del gestor al servicio, sin pasar por archivos del repo ni por el chat.
-4. **En Growthfy, solo claves públicas en el navegador.** `config.js` lleva `SUPABASE_URL` y la clave anon/publishable; la `service_role` y los secretos de las Edge Functions van en los secretos de Supabase (`supabase/functions/README.md`), nunca en `.env` commiteado ni en `vercel.json`. `build.mjs` corta si la anon parece secreta (`looksSecret`).
+4. **En Growthfy, solo claves públicas en el navegador.** `config.js` lleva `SUPABASE_URL` y la clave anon/publishable; la `service_role` y los secretos de las Edge Functions van en los secretos de Supabase (`supabase/functions/README.md`), nunca en `.env` commiteado ni en `vercel.json`. `tools/build.mjs` corta si la anon parece secreta (`looksSecret`).
 5. **Reutilizá credenciales existentes.** No pidas una key nueva si ya hay una configurada que sirve. Cada credencial nueva es superficie nueva.
 
 ### Datos personales

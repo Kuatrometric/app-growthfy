@@ -1,6 +1,6 @@
 # Inventario de Growthfy (generado desde el código)
 
-> **No se edita a mano.** Lo genera `node scripts/inventario.mjs` leyendo el código, y `npm test` falla si quedó viejo.
+> **No se edita a mano.** Lo genera `node tools/inventario.mjs` leyendo el código, y `npm test` falla si quedó viejo.
 > Es un mapa para ubicarse: la verdad está en los archivos que cita. Las reglas para usarlo están en [AGENTS.md](../AGENTS.md).
 
 ## Consistencia

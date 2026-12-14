@@ -9,7 +9,7 @@ Esta skill hace UNA cosa: que cada cambio entre a `main` por la puerta correcta.
 
 ## Postura
 
-`main` es la rama que se publica (Vercel arma `dist/` con `node build.mjs`). Lo que entra ahí es lo que ve la gente, y un cambio de base que entra sin su migración aplicada rompe la app con sesión. Para el agente, el punto crítico es el merge: puede equivocarse de alcance y no sabe qué espera cada persona. **El merge lo decide una persona.**
+`main` es la rama que se publica (Vercel arma `dist/` con `node tools/build.mjs`). Lo que entra ahí es lo que ve la gente, y un cambio de base que entra sin su migración aplicada rompe la app con sesión. Para el agente, el punto crítico es el merge: puede equivocarse de alcance y no sabe qué espera cada persona. **El merge lo decide una persona.**
 
 ## Reglas duras
 

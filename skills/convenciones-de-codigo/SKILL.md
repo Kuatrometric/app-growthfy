@@ -23,9 +23,9 @@ Growthfy no tiene build ni dependencias en el navegador: HTML, Alpine y Basecoat
 5. **La demo tiene la misma interfaz que la base.** `demoApi` devuelve lo mismo y falla con los mismos códigos y textos que `realApi` (`fail`, `deny` de `js/demo/db.js`).
 6. **Dinero en centavos y horas en minutos**, enteros, hasta el momento de mostrarlos.
 7. **Ninguna regla se silencia sin motivo.** Las excepciones de `tests/style.test.mjs` y `tests/visual.test.mjs` llevan su motivo escrito; no se agregan para que pase un cambio.
-8. **Si cambia un script en línea de una página** (el del tema en `index.html`), se regenera `vercel.json` con `node build.mjs --write-vercel`; si no, la CSP lo bloquea.
+8. **Si cambia un script en línea de una página** (el del tema en `index.html`), se regenera `vercel.json` con `node tools/build.mjs --write-vercel`; si no, la CSP lo bloquea.
 9. **Antes de proponer un servicio, una Edge Function, un cron o una CI, decí cuánto cuesta** y de qué cupo (invocaciones, minutos, almacenamiento, llamadas a la IA).
-10. **En el commit, solo los archivos de la tarea** (`git add <rutas>`, nunca `git add -A`). Si cambia un proceso, su documento y su skill van en el mismo commit. Antes de dar algo por terminado: `npm test` y `node scripts/inventario.mjs`, más los tests SQL si tocaste la base.
+10. **En el commit, solo los archivos de la tarea** (`git add <rutas>`, nunca `git add -A`). Si cambia un proceso, su documento y su skill van en el mismo commit. Antes de dar algo por terminado: `npm test` y `node tools/inventario.mjs`, más los tests SQL si tocaste la base.
 
 ## Errores típicos del agente
 
