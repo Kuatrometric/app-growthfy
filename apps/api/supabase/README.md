@@ -120,7 +120,7 @@ INSERT INTO public.app_developer (email) VALUES ('tu-email@ejemplo.com');
   `search_path = ''`; el link se busca por token exacto; desconocido, malformado, revocado, vencido o de un cliente archivado → siempre el mismo
   error («Este link no existe o ya no está disponible.», `P0002`). `portal_get` suma `view_count`/`last_viewed_at` y pasa una propuesta `sent` a
   `viewed` (o a `expired` si pasó `valid_until`). `portal_act` limita a 30 acciones por hora por link (`private.portal_action`, fila del link
-  bloqueada), valida el payload con los textos de `js/portal/model.js` (nombre ≤ 120, comentario/motivo ≤ 2000, email para aceptar) y solo toca la
+  bloqueada), valida el payload con los textos de `packages/client/src/portal/model.js` (nombre ≤ 120, comentario/motivo ≤ 2000, email para aceptar) y solo toca la
   propuesta del link o piezas **visibles** del cliente del link. Cada campo de la respuesta está elegido: sin costos, tarifas, márgenes, horas
   por persona, notas ni datos de otros clientes (lo verifica `13_portal` recorriendo todas las claves).
 - `growthfy.rpc` y `growthfy.today` son ajustes de sesión que solo se fijan desde SQL (PostgREST no los expone): el primero lo usan las RPC para
@@ -185,9 +185,9 @@ mueve **a** `in_progress` o `internal_review` con `set_content_status`. Los toke
 | `accept_proposal(p_proposal_id, p_name, p_email) → { client_id, project_ids }` | `crm:manage` | DEFINER. Conversión (`private.convert_proposal`, la misma del portal): cliente nuevo si hace falta, un proyecto por ítem (retainer desde el día 1 de este mes si es antes del 10, si no del siguiente; `end_on` por permanencia; capped → tope = horas; ajuste sin frecuencia → 3 meses), deal ganado, actividades al cliente. Mismos textos que `packages/core/src/proposals.js` |
 | `reject_proposal(p_proposal_id, p_reason, p_reason_code = null, p_deal_action = 'negotiation')` | `crm:manage` | DEFINER. Código de motivo (+ detalle si es `otro`) o detalle ≥ 3 caracteres; guarda `reject_reason_code`; la oportunidad abierta, sin otra propuesta vigente, pasa a `negotiation` o `lost` |
 | `duplicate_proposal(p_proposal_id) → uuid` | `crm:manage` | borrador nuevo con número siguiente y los mismos ítems |
-| `set_content_status(p_item_id, p_status, p_comment = null) → content_item` | `contenidos:manage` o la persona asignada (solo a `in_progress`/`internal_review`) | transiciones de `TRANSITIONS` (`js/modules/content.js`); `client_review` fija `sent_to_client_at`; `approved` fija `approved_at`/`approved_by_name`; el comentario queda en `content_comment` (obligatorio para `changes_requested`) |
+| `set_content_status(p_item_id, p_status, p_comment = null) → content_item` | `contenidos:manage` o la persona asignada (solo a `in_progress`/`internal_review`) | transiciones de `TRANSITIONS` (`packages/client/src/content/model.js`); `client_review` fija `sent_to_client_at`; `approved` fija `approved_at`/`approved_by_name`; el comentario queda en `content_comment` (obligatorio para `changes_requested`) |
 | `create_share_link(p_kind, p_client_id, p_proposal_id, p_label, p_expires_at) → share_link` / `revoke_share_link(p_id)` | según tipo | token de 32 bytes en base64url generado por la base; no se borran ni se des-revocan |
-| `agency_reports(p_from, p_to) → jsonb` | `finanzas:view` | DEFINER. Forma de DATA-MODEL «Reportes»; meses completos, hasta 36; mismos números que `buildAgencyReports` (`js/modules/reports.js`) |
+| `agency_reports(p_from, p_to) → jsonb` | `finanzas:view` | DEFINER. Forma de DATA-MODEL «Reportes»; meses completos, hasta 36; mismos números que `buildAgencyReports` (`packages/client/src/reports/demo.js`) |
 | `save_strategy(p_client_id, p_fields, p_note = null) → client_strategy` / `set_strategy_status(p_client_id, p_status)` / `restore_strategy(p_client_id, p_version)` | `clientes:manage` o `contenidos:manage` | upsert validado; cambio de contenido = versión nueva (+ la anterior al historial) y una aprobada vuelve a borrador; aprobar fija `approved_by_name`; restaurar crea una versión nueva |
 | `set_ui_pref(p_key, p_value) → jsonb` | autenticado | DEFINER. Upsert de una preferencia de interfaz de quien llama en `member_ui_pref` (null borra la clave) |
 | `load_sample_data() → jsonb` / `remove_sample_data(p_keep_used = false) → jsonb` | `agencia:manage` | DEFINER. Datos de ejemplo registrados en `sample_record`; el borrado falla con `HINT 'keep_used'` si hay datos reales colgando o una factura de ejemplo emitida (ver DATA-MODEL «Datos de ejemplo») |
@@ -211,7 +211,7 @@ Edge Function `functions/invite-member` (ver `functions/README.md`): crea la cue
 cuenta), verificando con `current_context` de quien invita que tenga `equipo:manage`.
 
 Errores: mensajes en español para mostrar tal cual. Códigos: `42501` sin permiso, `23514` regla de negocio, `23505` duplicado, `22023` dato inválido,
-`P0002` no existe (los mismos que usa `fail()` en `js/demo/db.js`).
+`P0002` no existe (los mismos que usa `fail()` en `packages/client/src/demo/db.js`).
 
 ## Pruebas
 

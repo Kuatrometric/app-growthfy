@@ -15,8 +15,6 @@ import { EXPORT_COUNTRIES } from '../../../../packages/core/src/arca.js';
 import { confirmsName } from '../../../../packages/core/src/delete.js';
 import { api } from '../../../../packages/client/src/clients/index.js';
 import { ACCESS_STATUS, CLIENT_ADMIN, FEES, HEALTH, KINDS, MANAGE, PLATFORMS, PORTAL, STATUSES, TAX, clientErrors, deleteImpactText, safeHttps, validateAccess, validateActivity, validateContact, validateItemTitle } from '../../../../packages/client/src/clients/model.js';
-export { deleteBlockedText, deleteImpact, demoApi, profitRows, validateClient } from '../../../../packages/client/src/clients/demo.js';
-export { CLIENT_ADMIN, clientErrors, deleteImpactText, safeHttps, validateAccess, validateActivity, validateContact, validateItemTitle } from '../../../../packages/client/src/clients/model.js';
 
 export const isClientAdmin = has => CLIENT_ADMIN.every(p => has(p));
 export const COUNTRIES = { AR: 'Argentina', UY: 'Uruguay', CL: 'Chile', PY: 'Paraguay', BO: 'Bolivia', BR: 'Brasil', PE: 'Perú', CO: 'Colombia',

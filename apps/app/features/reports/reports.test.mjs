@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 
 globalThis.window ??= globalThis;
 globalThis.location ??= { search: '?demo', hash: '' };
-const R = await import('../../../../apps/app/features/reports/reports.js');
+const R = { ...(await import('./reports.js')), ...(await import('../../../../packages/client/src/reports/demo.js')), ...(await import('../../../../packages/client/src/reports/model.js')), ...(await import('../../../../packages/client/src/reports/real.js')) };
 const X = await import('../../../../packages/core/src/text.js');
 const { demoDb, demoToday } = await import('../../../../packages/client/src/demo/db.js');
 const A = await import('../../../../packages/core/src/agency.js');

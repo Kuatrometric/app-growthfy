@@ -12,8 +12,6 @@ import { app, emitChange, helpers, register, instanceOf, guardDialog, closeGuard
 import * as C from '../../../../packages/connectors/src/connections.js';
 import { api } from '../../../../packages/client/src/connections/index.js';
 import { DUP_ACCOUNT, DUP_NAME, MANAGE, MAX_CONN, NO_PERM, assistantPatch, brandOf, isOauth, noAccount, norm, providerText } from '../../../../packages/client/src/connections/model.js';
-export { DEMO_ADS, DEMO_GA4, DEMO_GOOGLE, DEMO_META, demoAdsTotals, demoApi, demoGa4Totals, demoMetaTotals, demoTotals, freeSlug, nameTaken } from '../../../../packages/client/src/connections/demo.js';
-export { assistantPatch, brandOf, isOauth, providerText } from '../../../../packages/client/src/connections/model.js';
 
 const MIGRATION = '20261127000100_connections.sql';
 const ASSISTANT_MIGRATION = '20261128000100_assistant_external.sql';

@@ -121,7 +121,7 @@ SELECT t.as_m('a3');
 SELECT t.eq('persona desactivada no ve nada', t.cnt('SELECT 1 FROM public.client'), 0);
 SELECT t.fails('SELECT public.current_context()', 'desactivado', 'current_context avisa que está desactivada');
 
--- reglas del equipo (mismos mensajes que js/modules/team.js)
+-- reglas del equipo (mismos mensajes que packages/client/src/team/model.js)
 SELECT t.as_m('a1');
 SELECT t.fails($$UPDATE public.member SET active = false WHERE id = '$$ || t.id('a1') || $$'$$, 'No se puede desactivar a quien creó la agencia', 'no se desactiva a la dueña');
 SELECT t.fails($$UPDATE public.member SET role_id = '$$ || t.id('role_ACCOUNT') || $$' WHERE id = '$$ || t.id('a1') || $$'$$, 'conservar un rol con todos los permisos', 'la dueña conserva «*»');

@@ -11,9 +11,6 @@ import * as ARCA from '../../../../packages/core/src/arca.js';
 import { textOrNull } from '../../../../packages/core/src/text.js';
 import { api } from '../../../../packages/client/src/invoices/index.js';
 import { MANAGE, NO_PERM, VIEW, arcaConfigErrors, arcaPosFor, arcaState, base, defaultFiscal, draftFieldErrors, duplicatedPeriod, entityErrors, feeDescription, isMissingColumn, isPeriodBilled, needsCreditNote, paymentFieldErrors, periodLabel } from '../../../../packages/client/src/invoices/model.js';
-export { realApi } from '../../../../packages/client/src/invoices/real.js';
-export { demoApi, draftError, paymentError } from '../../../../packages/client/src/invoices/demo.js';
-export { arcaConfigErrors, arcaPosFor, arcaState, defaultFiscal, draftFieldErrors, duplicatedPeriod, entityErrors, feeDescription, isMissingColumn, isPeriodBilled, needsCreditNote, paymentFieldErrors, periodLabel } from '../../../../packages/client/src/invoices/model.js';
 
 /** Alícuota que corresponde al cambiar el tipo de comprobante (null = dejar la que está). */
 export const taxForType = (type, current) => (type === 'E' || type === 'C') ? 0 : (type === 'A' || type === 'B') ? (Number(current) ? Number(current) : 21) : null;

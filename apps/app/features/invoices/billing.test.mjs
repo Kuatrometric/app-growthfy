@@ -5,8 +5,8 @@ import assert from 'node:assert/strict';
 
 globalThis.window ??= { APP_CONFIG: {} };
 globalThis.location ??= { search: '?demo', hash: '', pathname: '/' };
-const I = await import('../../../../apps/app/features/invoices/invoices.js');
-const X = await import('../../../../apps/app/features/expenses/expenses.js');
+const I = { ...(await import('./invoices.js')), ...(await import('../../../../packages/client/src/invoices/model.js')), ...(await import('../../../../packages/client/src/invoices/demo.js')) };
+const X = { ...(await import('../expenses/expenses.js')), ...(await import('../../../../packages/client/src/expenses/demo.js')), ...(await import('../../../../packages/client/src/expenses/model.js')) };
 const A = await import('../../../../packages/core/src/agency.js');
 const ARCA = await import('../../../../packages/core/src/arca.js');
 

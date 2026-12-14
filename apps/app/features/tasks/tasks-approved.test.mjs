@@ -6,7 +6,7 @@ import { readFileSync } from 'node:fs';
 
 globalThis.window ??= globalThis;
 globalThis.location ??= { search: '?demo', hash: '', pathname: '/' };
-const T = await import('../../../../apps/app/features/tasks/tasks.js');
+const T = { ...(await import('./tasks.js')), ...(await import('../../../../packages/client/src/tasks/model.js')), ...(await import('../../../../packages/client/src/tasks/demo.js')) };
 const { LABELS } = await import('../../../../packages/ui/src/core.js');
 
 const SQL = readFileSync(new URL('../../../../apps/api/supabase/migrations/20261210000100_task_approved.sql', import.meta.url), 'utf8');

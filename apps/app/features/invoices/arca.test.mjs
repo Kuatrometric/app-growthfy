@@ -156,7 +156,7 @@ test('credenciales cifradas con AES-GCM (la base nunca guarda el certificado en 
 // ---------------------------------------------------------------- Facturación (apps/app/features/invoices/invoices.js)
 globalThis.window ??= { APP_CONFIG: {} };
 globalThis.location ??= { search: '?demo', hash: '', pathname: '/' };
-const I = await import('../../../../apps/app/features/invoices/invoices.js');
+const I = { ...(await import('./invoices.js')), ...(await import('../../../../packages/client/src/invoices/model.js')) };
 
 test('estado fiscal en ARCA de una factura', () => {
   const inv = { id: 'i1', status: 'issued', fiscal_type: 'A', cae: null };

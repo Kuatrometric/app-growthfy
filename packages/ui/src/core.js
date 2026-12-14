@@ -1,6 +1,6 @@
 // Núcleo compartido de Growthfy (app, portal y backoffice): configuración, cliente de Supabase y utilidades. El registro de pantallas (modules, register) es de la app: apps/app/js/core.js.
 // Toda la lógica de negocio vive en Supabase (RLS, triggers y funciones). Acá solo se lee,
-// se envía y se muestran los mensajes de error de la base. En la demo (?demo) no hay base: cada módulo usa packages/client/src/demo/.
+// se envía y se muestran los mensajes de error de la base. En la demo (?demo) no hay base: cada pantalla usa la demo de su dominio en packages/client/src/<id>/demo.js.
 import { PERM } from '../../core/src/rbac.js';
 import { fmtDuration, dayNum, addDays, toCents } from '../../core/src/agency.js';
 import { MISSING_CODES, isMissing } from '../../core/src/errors.js';
@@ -12,7 +12,7 @@ export const demo = new URLSearchParams(location.search).has('demo');
 const authHash = new URLSearchParams(location.hash.replace(/^#\/?/, '').replace(/^.*?(?=(access_token|error|type)=)/, ''));
 export const authLink = { type: ['invite', 'recovery'].includes(authHash.get('type')) ? authHash.get('type') : '', error: authHash.get('error_description') || '' };
 
-// ---- cliente de Supabase (en la demo no se crea: cada módulo trae sus datos ficticios)
+// ---- cliente de Supabase (en la demo no se crea: packages/client/src/<id>/demo.js usa la base en memoria)
 export const db = demo || !cfg.SUPABASE_URL || !cfg.SUPABASE_ANON_KEY
   ? null : window.supabase.createClient(cfg.SUPABASE_URL, cfg.SUPABASE_ANON_KEY);
 export const configured = demo || !!db;

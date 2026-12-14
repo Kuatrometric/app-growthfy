@@ -9,7 +9,8 @@ globalThis.window = { APP_CONFIG: { SUPABASE_URL: 'https://example.invalid', SUP
   supabase: { createClient: () => db }, Alpine: { store: () => app } };
 globalThis.location = { search: '', hash: '', pathname: '/' };
 const { fetchAll, usageRanges } = await import('../packages/client/src/queries.js');
-const { realApi } = await import('../apps/app/features/invoices/invoices.js');
+await import('../apps/app/features/invoices/invoices.js');   // registra la pantalla (modules.find(…).component)
+const { realApi } = await import('../packages/client/src/invoices/real.js');
 await import('../apps/app/features/tasks/tasks.js');
 const { modules } = await import('../apps/app/js/core.js');
 

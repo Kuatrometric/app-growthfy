@@ -16,8 +16,6 @@ import { LOCALE_VARIANTS, LOCALE_LABEL, ASSET_KINDS, ASSET_KIND_LABEL, isLogoAss
 import { esc } from '../../../../packages/core/src/text.js';
 import { api } from '../../../../packages/client/src/strategy/index.js';
 import { CHANNELS, EDIT, FORMATS, NO_EDIT, STATUSES, VIEW, canon, fullError, isList, txt } from '../../../../packages/client/src/strategy/model.js';
-export { NO_VIEW, contentOf, demoApi } from '../../../../packages/client/src/strategy/demo.js';
-export { NO_EDIT, STATUSES, canon, channelsError, elementsError, fullError } from '../../../../packages/client/src/strategy/model.js';
 
 export { brandGuide };
 

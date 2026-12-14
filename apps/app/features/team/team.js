@@ -10,7 +10,6 @@ import { agentProblem, endpointProblem, routineInstructions, authValue } from '.
 import { mcpUrl, grokBotPrompt } from '../../../../packages/core/src/assistant.js';
 import { api } from '../../../../packages/client/src/team/index.js';
 import { EMAIL, MANAGE, memberFieldsProblem, permsOf, permsProblem, teamProblem, withMember, withRole } from '../../../../packages/client/src/team/model.js';
-export { memberFieldsProblem, permsProblem, teamProblem, withMember, withRole } from '../../../../packages/client/src/team/model.js';
 
 const LABEL = Object.fromEntries(CATALOG.map(c => [c.code, c.label]));
 const DAYS = 30;   // utilización: últimos 30 días hasta hoy

@@ -1,7 +1,7 @@
 -- Editar proyectos (pedido: «no puedo editar los proyectos»). La base deja editar al dueño y a quien tiene proyectos:manage, también un proyecto
 -- sin fee como los que crea el MCP (create_project: fee opcional, nombre de hasta 160), con la misma forma de UPDATE que manda la app por
 -- PostgREST (columnas en SET desde el cuerpo JSON, filtro por tenant_id e id y RETURNING de las columnas de PROJECT_COLS, sin los montos).
--- Quien no tiene proyectos:manage no edita, y nadie lee fee_cents en el RETURNING. El arreglo está en js/modules/projects.js (validateProject
+-- Quien no tiene proyectos:manage no edita, y nadie lee fee_cents en el RETURNING. El arreglo está en packages/client/src/projects/model.js (validateProject
 -- con feeOptional); esta suite deja fijado que la base no era la causa. Hoy = 2026-11-12.
 BEGIN;
 \ir _setup.sql

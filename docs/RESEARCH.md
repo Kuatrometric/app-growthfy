@@ -70,7 +70,7 @@ Todas las tablas llevan `tenant_id` con RLS. Los montos se guardan como enteros 
 Se parte de una base ya probada:
 
 - **Front:** Basecoat 1.1.0 y Alpine 3.17.5 por CDN, sin build. Cada módulo se registra con `register({id, path, label, icon, permission, template, component})`, y ese registro arma el menú, la ruta `#/…` y la paleta ⌘K.
-- **Datos:** Supabase (Postgres + RLS + RPC atómicas). Cada módulo tiene un `realApi` y un `demoApi` con la misma interfaz, así que el modo `?demo` funciona sin backend desde el día 1.
+- **Datos:** Supabase (Postgres + RLS + RPC atómicas). Cada módulo tiene un `realApi` y un `demoApi` con la misma interfaz (hoy en `packages/client/src/<id>/`), así que el modo `?demo` funciona sin backend desde el día 1.
 - **Shell:** sidebar, topbar, ⌘K, campana de alertas, drawers y diálogos, el sprite de íconos, `charts.js` en SVG, devlog y RBAC `modulo:accion`.
 - **Server:** el `tools/server.mjs` actual pasa a servir los estáticos y `config.js`. La base JSON queda solo para desarrollo, o se elimina cuando entre Supabase.
 

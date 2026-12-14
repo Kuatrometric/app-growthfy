@@ -1,5 +1,5 @@
 -- Contenidos: RLS (contenidos:view / manage y la regla de la persona asignada), aislamiento, transiciones de set_content_status (TRANSITIONS de
--- js/modules/content.js), fechas y nombre de aprobación, comentarios, y el disparador que vuelve a revisión interna una pieza aprobada si se
+-- packages/client/src/content/model.js), fechas y nombre de aprobación, comentarios, y el disparador que vuelve a revisión interna una pieza aprobada si se
 -- edita su texto o su link.
 BEGIN;
 \ir _setup.sql

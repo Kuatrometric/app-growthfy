@@ -10,9 +10,12 @@ globalThis.Alpine = { store: () => app };
 const { modules } = await import('../apps/app/js/core.js');
 const { demoDb } = await import('../packages/client/src/demo/db.js');
 const A = await import('../packages/core/src/agency.js');
-const { buildAgencyMetrics } = await import('../apps/app/features/home/home.js');
-const { buildAgencyReports } = await import('../apps/app/features/reports/reports.js');
-const C = await import('../apps/app/features/clients/clients.js');
+// Las pantallas se importan por su efecto: registran su componente (modules.find(…).component).
+await import('../apps/app/features/home/home.js');
+await import('../apps/app/features/reports/reports.js');
+const { buildAgencyMetrics } = await import('../packages/client/src/home/demo.js');
+const { buildAgencyReports } = await import('../packages/client/src/reports/demo.js');
+const C = { ...(await import('../apps/app/features/clients/clients.js')), ...(await import('../packages/client/src/clients/demo.js')) };
 const P = await import('../apps/app/features/projects/projects.js');
 const client = { id: 'cliente', name: 'Cliente', status: 'active', started_on: month };
 const project = { id: 'proyecto', name: 'Mensual', client_id: client.id, kind: 'retainer', status: 'active', start_on: month,

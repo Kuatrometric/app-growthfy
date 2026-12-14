@@ -11,8 +11,6 @@ import { sampleInfo, loadSampleData, removeSampleData } from '../../../../packag
 import { esc } from '../../../../packages/core/src/text.js';
 import { api } from '../../../../packages/client/src/home/index.js';
 import { alertConfig, r1, weekOf } from '../../../../packages/client/src/home/model.js';
-export { buildRetainers, byRisk, weekOf } from '../../../../packages/client/src/home/model.js';
-export { asOfFor, buildAgencyMetrics, invoiceBalancesAsOf, utilizationWindow } from '../../../../packages/client/src/home/demo.js';
 
 /** Ritmo de los entregables (A.deliverableProgress.pace) → texto de la fila. Sin entregables: «Sin entregables definidos». */
 export const DELIVERY_TEXT = { done: 'Completo', ok: 'Al día', behind: 'Atrasado' };

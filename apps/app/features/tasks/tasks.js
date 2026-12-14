@@ -21,8 +21,6 @@ import { cap } from '../../../../packages/core/src/text.js';
 import * as AI from '../../../../packages/core/src/task-ai.js';
 import { api } from '../../../../packages/client/src/tasks/index.js';
 import { EMPTY_TASK, MANAGE, NO_APPROVE, NO_EDIT, RANK, VIEW, approves } from '../../../../packages/client/src/tasks/model.js';
-export { NO_APPROVE, approves, doneAtFor } from '../../../../packages/client/src/tasks/model.js';
-export { approvalFor } from '../../../../packages/client/src/tasks/demo.js';
 
 export const PRIORITIES = Object.keys(RANK).map(key => ({ key, label: LABELS.priority[key] }));
 export const COLUMNS = Object.keys(LABELS.taskStatus).map(key => ({ key, label: LABELS.taskStatus[key] }));

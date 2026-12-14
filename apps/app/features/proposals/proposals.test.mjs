@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 
 globalThis.window ??= { APP_CONFIG: { LOCALE: 'es-AR', CURRENCY: 'ARS' } };
 globalThis.location ??= { search: '?demo', hash: '', pathname: '/', origin: 'http://x' };
-const P = await import('../../../../apps/app/features/proposals/proposals.js');
+const P = { ...(await import('./proposals.js')), ...(await import('../../../../packages/client/src/proposals/demo.js')), ...(await import('../../../../packages/client/src/proposals/model.js')) };
 
 const sent = (extra = {}) => ({ id: 'p1', number: 7, title: 'Performance para Andes', status: 'sent', currency: 'USD', valid_until: '2026-11-20', deal_id: 'd1', client_id: null, ...extra });
 const items = [

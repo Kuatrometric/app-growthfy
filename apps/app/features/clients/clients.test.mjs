@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 // core.js lee window/location al importarse: con ?demo no crea el cliente de Supabase.
 globalThis.window ??= {};
 globalThis.location ??= { search: '?demo', hash: '' };
-const C = await import('../../../../apps/app/features/clients/clients.js');
+const C = { ...(await import('./clients.js')), ...(await import('../../../../packages/client/src/clients/demo.js')), ...(await import('../../../../packages/client/src/clients/model.js')) };
 const X = await import('../../../../packages/core/src/text.js');
 
 const base = { name: 'Panadería López', tax_condition: 'RI', cuit: '30712345671', country: 'AR', currency: 'ARS', status: 'active', health: 'good' };

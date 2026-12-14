@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 
 globalThis.window ??= globalThis;
 globalThis.location ??= { search: '?demo', hash: '', pathname: '/' };
-const T = await import('../../../../apps/app/features/time/time.js');
+const T = { ...(await import('./time.js')), ...(await import('../../../../packages/client/src/time/model.js')) };
 const X = await import('../../../../packages/core/src/text.js');
 const A = await import('../../../../packages/core/src/agency.js');
 

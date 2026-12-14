@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 
 globalThis.window ??= {};
 globalThis.location ??= { search: '?demo', hash: '' };
-const C = await import('../../../../apps/app/features/crm/crm.js');
+const C = { ...(await import('./crm.js')), ...(await import('../../../../packages/client/src/crm/model.js')), ...(await import('../../../../packages/client/src/crm/demo.js')) };
 const X = await import('../../../../packages/core/src/text.js');
 
 const TODAY = '2026-11-03';

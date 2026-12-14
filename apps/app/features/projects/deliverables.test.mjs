@@ -7,7 +7,8 @@ import { computeAlerts, HOURS_RULES, CATEGORIES, moduleOn } from '../../../../pa
 // core.js lee window/location al importarse: se simula un navegador mínimo en modo demo.
 globalThis.window ??= globalThis;
 globalThis.location ??= { search: '?demo', hash: '', pathname: '/' };
-const { summarize, validateDeliverable, deliveryTone, DELIVERY_TEXT } = await import('../../../../apps/app/features/projects/projects.js');
+const { summarize, deliveryTone, DELIVERY_TEXT } = await import('./projects.js');
+const { validateDeliverable } = await import('../../../../packages/client/src/projects/model.js');
 const { buildSeed } = await import('../../../../packages/client/src/demo/seed.js');
 
 const today = '2026-11-12';

@@ -5,8 +5,6 @@ import { app, emitChange, cfg, helpers, register, instanceOf, LABELS, CURRENCIES
 import * as A from '../../../../packages/core/src/agency.js';
 import { api } from '../../../../packages/client/src/expenses/index.js';
 import { LOCKED, MANAGE, NO_PERM, VIEW, expenseFieldErrors } from '../../../../packages/client/src/expenses/model.js';
-export { expenseError } from '../../../../packages/client/src/expenses/demo.js';
-export { expenseFieldErrors } from '../../../../packages/client/src/expenses/model.js';
 
 const base = () => cfg.CURRENCY || 'ARS';
 

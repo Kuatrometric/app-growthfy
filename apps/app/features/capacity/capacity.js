@@ -6,8 +6,6 @@ import { app, emitChange, helpers, register, instanceOf, store, guardDialog, clo
 import * as A from '../../../../packages/core/src/agency.js';
 import { api } from '../../../../packages/client/src/capacity/index.js';
 import { MAX_WEEK_MIN, MSG, P, akey } from '../../../../packages/client/src/capacity/model.js';
-export { validateAllocation } from '../../../../packages/client/src/capacity/demo.js';
-export { MAX_WEEK_MIN, akey } from '../../../../packages/client/src/capacity/model.js';
 
 /** Estado de una celda persona × semana: free (< 70 %), ok (70–94 %), full (95–100 %), over (> capacidad). */
 export function cellState(planned, capacity) {
