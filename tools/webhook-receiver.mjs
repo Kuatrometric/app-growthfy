@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Receptor de prueba LOCAL para los webhooks de Growthfy (imita a la rutina de «Growthfy Watch»). Sin dependencias. Nunca usar receptores públicos.
 //
-//   node scripts/webhook-receiver.mjs --port 8787 --auth "Bearer test-key" [--hmac <secreto>] [--fail=500|401|down] [--host 127.0.0.1]
+//   node tools/webhook-receiver.mjs --port 8787 --auth "Bearer test-key" [--hmac <secreto>] [--fail=500|401|down] [--host 127.0.0.1]
 //
 //   POST /hook  compara Authorization con --auth en tiempo constante (401 si no coincide). Con --hmac verifica también X-Growthfy-Signature
 //               (t=<unix>,v1=<hex> = HMAC-SHA256(secreto, "<t>.<body>"), hasta 5 minutos de diferencia).

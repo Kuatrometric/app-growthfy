@@ -161,7 +161,7 @@ que la factura y con `Cmps_asoc` apuntando a ella; lleva la fecha de hoy y no ll
 - Sin CAE o con CAE de homologación: comprobante interno / de prueba («no válido como factura»), como antes.
 - Con CAE de producción: letra y código del comprobante (A, cód. 01), número fiscal, el número interno como referencia, CAE, vencimiento del CAE y
   el QR. El QR se dibuja con [qrcode-generator 1.4.4](https://www.npmjs.com/package/qrcode-generator) desde jsDelivr (el origen que la CSP de
-  `lib/site.mjs` ya permite para Alpine y Basecoat), con versión fija e integridad SRI, y solo se carga al imprimir. Se eligió en lugar de un encoder
+  `tools/site.mjs` ya permite para Alpine y Basecoat), con versión fija e integridad SRI, y solo se carga al imprimir. Se eligió en lugar de un encoder
   propio porque un QR de ~350 caracteres necesita versión ~15 con Reed-Solomon en varios bloques, y no hay forma de verificar un encoder propio sin un
   lector. Sin red, la hoja muestra el link del QR en texto.
 - Datos del emisor (migración `20261205000100_invoice_issuer_data.sql`): debajo de la condición de IVA salen «Ingresos Brutos: …» e «Inicio de

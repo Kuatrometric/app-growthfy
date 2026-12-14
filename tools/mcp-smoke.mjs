@@ -1,8 +1,8 @@
-// Prueba de humo del servidor MCP: node scripts/mcp-smoke.mjs <url> <token> [herramienta] [argumentosJSON]
+// Prueba de humo del servidor MCP: node tools/mcp-smoke.mjs <url> <token> [herramienta] [argumentosJSON]
 // initialize -> tools/list -> (opcional) tools/call. Sale con código != 0 si algo falla. El token no se imprime.
 const [url, token, tool, argsJson] = process.argv.slice(2);
 if (!url || !token) {
-    console.error('Uso: node scripts/mcp-smoke.mjs <url> <token> [herramienta] [argumentosJSON]');
+    console.error('Uso: node tools/mcp-smoke.mjs <url> <token> [herramienta] [argumentosJSON]');
     process.exit(2);
 }
 let id = 0;

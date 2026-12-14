@@ -15,7 +15,7 @@ El inventario (`docs/INVENTARIO.md`) sale del código y un test lo mantiene al d
 
 ## Reglas duras
 
-1. **Primero el inventario, después el archivo.** Ubicá el tema en `docs/INVENTARIO.md` y abrí el archivo que lo define. Si sospechás que el inventario está viejo, corré `node scripts/inventario.mjs --check`.
+1. **Primero el inventario, después el archivo.** Ubicá el tema en `docs/INVENTARIO.md` y abrí el archivo que lo define. Si sospechás que el inventario está viejo, corré `node tools/inventario.mjs --check`.
 2. **Cada afirmación con su fuente.** Archivo y línea (`js/rbac.js:42`) o el comando que la produjo. Si no la verificaste, decí «según `docs/X.md`, sin verificar en el código».
 3. **Los números se cuentan con un comando**, no a ojo ni con un listado truncado. `ls supabase/migrations | wc -l` o el inventario, y se dice cuál.
 4. **Si la documentación dice otra cosa, se dice.** «`docs/X.md` dice A; el código hace B (`archivo:línea`)». No elijas en silencio ni corrijas el código para que coincida con el documento.
@@ -34,7 +34,7 @@ El inventario (`docs/INVENTARIO.md`) sale del código y un test lo mantiene al d
 | Alertas | `current_alerts` (SQL) | `js/data/alerts.js` |
 | Integraciones externas | `supabase/functions/<nombre>/` | `js/data/<nombre>.js` (copias idénticas) |
 | Formatos, textos y componentes | `docs/STYLE-GUIDE.md` + `tests/style.test.mjs` y `tests/visual.test.mjs` | `js/core.js`, `ui/` |
-| Seguridad del sitio (CSP) | `lib/site.mjs` | `vercel.json` (lo verifica `tests/csp.test.mjs`) |
+| Seguridad del sitio (CSP) | `tools/site.mjs` | `vercel.json` (lo verifica `tests/csp.test.mjs`) |
 
 ## Formato
 

@@ -33,7 +33,7 @@ Las herramientas viven en la base (migración `20261219000100_mcp_delete_tasks.s
    supabase functions deploy mcp --project-ref <ref> --no-verify-jwt --use-api
    ```
    Si el proyecto usa `supabase/config.toml`, agregar `[functions.mcp]` con `verify_jwt = false`. Supabase inyecta `SUPABASE_URL` y `SUPABASE_ANON_KEY`; no hay secretos propios.
-3. Probar: `node scripts/mcp-smoke.mjs https://<ref>.supabase.co/functions/v1/mcp <token>`.
+3. Probar: `node tools/mcp-smoke.mjs https://<ref>.supabase.co/functions/v1/mcp <token>`.
 
 ## Crear un token
 En la app: **Conectar con IA** → nombre («Grok del equipo») → (opcional) *Permitir que la IA cree y edite* → *Crear*. El token se muestra **una sola vez**; vence a los 90 días y se puede revocar desde el mismo diálogo. Cada persona ve solo lo que sus permisos le dejan ver.
@@ -49,7 +49,7 @@ curl https://api.x.ai/v1/responses -H "Authorization: Bearer $XAI_API_KEY" -H "C
               "allowed_tools": ["get_agency_summary", "list_retainers_at_risk", "get_my_day"] }]
 }'
 ```
-O con el script: `XAI_API_KEY=… node scripts/grok-mcp-smoke.mjs <url> <token> "pregunta"`.
+O con el script: `XAI_API_KEY=… node tools/grok-mcp-smoke.mjs <url> <token> "pregunta"`.
 
 **b) Claude / ChatGPT (conector remoto):** agregar un conector personalizado con la URL `https://<ref>.supabase.co/functions/v1/mcp` y la cabecera `Authorization: Bearer <token>` (si el cliente solo ofrece OAuth, no sirve: este servidor solo acepta tokens).
 

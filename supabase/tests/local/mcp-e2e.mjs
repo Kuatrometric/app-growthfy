@@ -1,5 +1,5 @@
 // MCP de punta a punta: Postgres embebido (puerto libre, carpeta temporal) + migraciones reales + handleMcp con un adaptador `rpc`
-// que ejecuta `SELECT public.<fn>(...)` como rol anon (igual que PostgREST con la clave anónima). Luego corre scripts/mcp-smoke.mjs
+// que ejecuta `SELECT public.<fn>(...)` como rol anon (igual que PostgREST con la clave anónima). Luego corre tools/mcp-smoke.mjs
 // contra un servidor http local (puerto al azar) que envuelve handleMcp.
 //   node supabase/tests/local/mcp-e2e.mjs        (requiere `npm install` en supabase/tests/local)
 import fs from 'node:fs';
@@ -246,16 +246,16 @@ try {
     await new Promise((r) => httpServer.listen(0, '127.0.0.1', r));
     const url = `http://127.0.0.1:${httpServer.address().port}/mcp`;
     const smoke = (args) => new Promise((resolve) => {
-        import('node:child_process').then(({ execFile }) => execFile('node', [path.join(REPO, 'scripts/mcp-smoke.mjs'), url, ...args], (err, stdout, stderr) => resolve({ code: err ? err.code : 0, stdout, stderr })));
+        import('node:child_process').then(({ execFile }) => execFile('node', [path.join(REPO, 'tools/mcp-smoke.mjs'), url, ...args], (err, stdout, stderr) => resolve({ code: err ? err.code : 0, stdout, stderr })));
     });
     const s1 = await smoke([owner.token, 'get_my_day']);
     assert.equal(s1.code, 0, s1.stdout + s1.stderr);
     assert.match(s1.stdout, /tools\/list OK: 30/);
     assert.ok(!s1.stdout.includes(owner.token));
-    ok('scripts/mcp-smoke.mjs corre completo contra el servidor local (initialize, tools/list, tools/call)');
+    ok('tools/mcp-smoke.mjs corre completo contra el servidor local (initialize, tools/list, tools/call)');
     const s2 = await smoke(['gf_pat_' + 'Q'.repeat(43), 'get_my_day']);
     assert.notEqual(s2.code, 0);
-    ok('scripts/mcp-smoke.mjs sale con error con un token inválido');
+    ok('tools/mcp-smoke.mjs sale con error con un token inválido');
 
     console.log(`\nMCP E2E OK: ${checks} verificaciones.`);
 } catch (e) {

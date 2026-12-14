@@ -2,12 +2,12 @@
 // Sirve index.html, ui/, assets/, js/ y views/; genera /config.js desde variables de entorno (o .env); cualquier otra ruta
 // es una ruta de la app y devuelve index.html. Toda la lógica de negocio vive en Supabase (o en js/demo/ con ?demo).
 //
-// Uso: node server.mjs        (PORT=8410 por defecto, HOST=127.0.0.1)
+// Uso: node tools/server.mjs        (PORT=8410 por defecto, HOST=127.0.0.1)
 import http from 'node:http';
 import { createReadStream } from 'node:fs';
 import { stat, readFile } from 'node:fs/promises';
 import path from 'node:path';
-import { ROOT, PUBLIC_DIRS, PUBLIC_FILES, loadEnvFile, configJs, securityHeaders } from './lib/site.mjs';
+import { ROOT, PUBLIC_DIRS, PUBLIC_FILES, loadEnvFile, configJs, securityHeaders } from './site.mjs';
 
 loadEnvFile();
 const PORT = Number(process.env.PORT) || 8410;

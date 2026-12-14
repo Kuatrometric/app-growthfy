@@ -1,11 +1,11 @@
 // Prueba con Grok de punta a punta:
-//   XAI_API_KEY=… [XAI_MODEL=grok-4.3] node scripts/grok-mcp-smoke.mjs <mcp-url> <token> "pregunta"
+//   XAI_API_KEY=… [XAI_MODEL=grok-4.3] node tools/grok-mcp-smoke.mjs <mcp-url> <token> "pregunta"
 // xAI llama a nuestro servidor MCP desde sus servidores: la URL tiene que ser pública (no localhost).
 const [url, token, ...rest] = process.argv.slice(2);
 const question = rest.join(' ') || '¿Qué herramientas tenés disponibles y qué puedo preguntarte?';
 const key = process.env.XAI_API_KEY;
 if (!url || !token || !key) {
-    console.error('Uso: XAI_API_KEY=… node scripts/grok-mcp-smoke.mjs <mcp-url> <token> "pregunta"');
+    console.error('Uso: XAI_API_KEY=… node tools/grok-mcp-smoke.mjs <mcp-url> <token> "pregunta"');
     process.exit(2);
 }
 const model = process.env.XAI_MODEL || 'grok-4.3';

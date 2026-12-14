@@ -2,8 +2,8 @@
 // Es el mapa que leen los agentes antes de afirmar algo sobre el proyecto (AGENTS.md). Como sale del código, no se desactualiza a mano:
 // `npm test` falla (tests/inventario.test.mjs) si docs/INVENTARIO.md no coincide con lo que genera este script.
 //
-//   node scripts/inventario.mjs           → reescribe docs/INVENTARIO.md
-//   node scripts/inventario.mjs --check   → sale con 1 si docs/INVENTARIO.md está desactualizado o si hay problemas de consistencia
+//   node tools/inventario.mjs           → reescribe docs/INVENTARIO.md
+//   node tools/inventario.mjs --check   → sale con 1 si docs/INVENTARIO.md está desactualizado o si hay problemas de consistencia
 //
 // Sin dependencias y sin fechas en la salida: el mismo código produce siempre el mismo archivo.
 import { readFileSync, readdirSync, existsSync, statSync, writeFileSync } from 'node:fs';
@@ -123,7 +123,7 @@ export function render(d) {
   const perm = s => (s.permission === null || s.permission === undefined ? '—' : Array.isArray(s.permission) ? s.permission.map(x => '`' + x + '`').join(' o ') : '`' + s.permission + '`');
 
   p('# Inventario de Growthfy (generado desde el código)', '',
-    '> **No se edita a mano.** Lo genera `node scripts/inventario.mjs` leyendo el código, y `npm test` falla si quedó viejo.',
+    '> **No se edita a mano.** Lo genera `node tools/inventario.mjs` leyendo el código, y `npm test` falla si quedó viejo.',
     '> Es un mapa para ubicarse: la verdad está en los archivos que cita. Las reglas para usarlo están en [AGENTS.md](../AGENTS.md).', '');
 
   const issues = problems(d);
@@ -187,7 +187,7 @@ if (isMain) {
     const current = exists('docs/INVENTARIO.md') ? read('docs/INVENTARIO.md') : '';
     const issues = problems(data);
     issues.forEach(i => console.error('✗ ' + i));
-    if (current !== text) console.error('docs/INVENTARIO.md está desactualizado. Corré: node scripts/inventario.mjs');
+    if (current !== text) console.error('docs/INVENTARIO.md está desactualizado. Corré: node tools/inventario.mjs');
     process.exit(current === text && !issues.length ? 0 : 1);
   }
   writeFileSync(OUT, text);

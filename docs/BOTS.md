@@ -117,13 +117,13 @@ growthfy/
 │   └── steps/
 │       ├── growthfy-mcp.ts     # "use step": emite gf_ses_ corto y llama assistant_call
 │       └── agency-sandbox.ts   # "use step": despierta @vercel/sandbox + Drive /workspace
-├── build.mjs                   # Sigue armando dist/ para el front sin cambios
+├── tools/build.mjs                # Sigue armando dist/ para el front sin cambios
 ├── package.json                # Suma ai, @ai-sdk/workflow, workflow, @vercel/sandbox, @vercel/queue
 └── vercel.json                 # Mantiene dist/, cabeceras CSP y suma crons + queues
 ```
 
 ### Paquetes en `package.json` raíz
-El front (`index.html`, `js/*`, `views/*`, `ui/*`) **sigue sin bundler ni dependencias en el navegador** (`build.mjs` solo copia `PUBLIC_DIRS` y `PUBLIC_FILES` a `dist/`, así que `node_modules` nunca va al cliente). Las dependencias de `package.json` las empaqueta Vercel exclusivamente para `/api/bots/*` y `/workflows/*`:
+El front (`index.html`, `js/*`, `views/*`, `ui/*`) **sigue sin bundler ni dependencias en el navegador** (`tools/build.mjs` solo copia `PUBLIC_DIRS` y `PUBLIC_FILES` a `dist/`, así que `node_modules` nunca va al cliente). Las dependencias de `package.json` las empaqueta Vercel exclusivamente para `/api/bots/*` y `/workflows/*`:
 
 ```json
 {

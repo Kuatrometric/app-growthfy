@@ -1,14 +1,14 @@
-// docs/INVENTARIO.md sale del código (scripts/inventario.mjs). Si alguien suma una pantalla, una migración o una función y no lo
+// docs/INVENTARIO.md sale del código (tools/inventario.mjs). Si alguien suma una pantalla, una migración o una función y no lo
 // regenera, este test falla: así el mapa que leen los agentes no puede quedar viejo sin que se note.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { collect, render, problems, OUT } from '../scripts/inventario.mjs';
+import { collect, render, problems, OUT } from '../tools/inventario.mjs';
 
 const data = await collect();
 
 test('docs/INVENTARIO.md coincide con lo que genera el código', () => {
-  assert.equal(readFileSync(OUT, 'utf8'), render(data), 'docs/INVENTARIO.md está desactualizado. Corré: node scripts/inventario.mjs');
+  assert.equal(readFileSync(OUT, 'utf8'), render(data), 'docs/INVENTARIO.md está desactualizado. Corré: node tools/inventario.mjs');
 });
 
 test('sin problemas de consistencia: pantallas con controlador y vista, migraciones con rollback y versiones únicas', () => {

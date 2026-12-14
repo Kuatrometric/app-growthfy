@@ -14,7 +14,7 @@ La documentación de Growthfy es un resumen del código: más corta, en palabras
 ## Reglas duras
 
 1. **El código no se toca.** Si al documentar encontrás algo que parece un bug, anotalo en la entrega y seguí. Se arregla en otra tarea.
-2. **Se parte de los huecos medidos.** `node scripts/inventario.mjs` y la sección «Huecos de documentación» de `docs/INVENTARIO.md`. Lo que no figura ahí se busca con un comando, no se supone.
+2. **Se parte de los huecos medidos.** `node tools/inventario.mjs` y la sección «Huecos de documentación» de `docs/INVENTARIO.md`. Lo que no figura ahí se busca con un comando, no se supone.
 3. **Cada cosa en un solo documento.** Los detalles van al documento que es dueño del tema; los demás lo enlazan. No se copia la misma tabla en dos lugares.
 4. **Corto y con la ruta al código.** Una línea por migración o función: qué hace, qué cambia para la app y qué hace su rollback. El detalle está en el archivo, y se enlaza.
 5. **Nada que el inventario ya genere.** Conteos, listas de archivos y versiones de librerías se leen en `docs/INVENTARIO.md`. Un documento que los copia queda viejo en el próximo commit.
@@ -36,11 +36,11 @@ La documentación de Growthfy es un resumen del código: más corta, en palabras
 
 ## Flujo
 
-1. `node scripts/inventario.mjs` y leé «Huecos de documentación».
+1. `node tools/inventario.mjs` y leé «Huecos de documentación».
 2. Por cada hueco, abrí el archivo del código (el encabezado de la migración o de la función suele decir qué hace y por qué).
 3. Escribí la línea en el documento dueño, con el mismo formato que las filas vecinas.
 4. Si encontraste una afirmación de un documento que el código contradice, corregila y anotala en la entrega.
-5. `node scripts/inventario.mjs && npm test`.
+5. `node tools/inventario.mjs && npm test`.
 
 ## Errores típicos del agente
 
@@ -50,4 +50,4 @@ La documentación de Growthfy es un resumen del código: más corta, en palabras
 | Copia una lista de archivos al README | Enlazar el inventario |
 | Escribe la misma explicación en tres documentos | Un dueño y enlaces |
 | Documenta de memoria lo que hace una migración | Leer la migración y su rollback |
-| Deja el inventario sin regenerar | `node scripts/inventario.mjs` antes del commit |
+| Deja el inventario sin regenerar | `node tools/inventario.mjs` antes del commit |

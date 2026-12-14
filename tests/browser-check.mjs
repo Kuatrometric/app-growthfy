@@ -1,4 +1,4 @@
-// Revisión en navegador real, sin dependencias: levanta server.mjs en un puerto libre, abre Chrome headless (CDP por WebSocket,
+// Revisión en navegador real, sin dependencias: levanta tools/server.mjs en un puerto libre, abre Chrome headless (CDP por WebSocket,
 // Node ≥ 22), carga la demo en una ruta, espera, corre una expresión y muestra errores de consola y excepciones. Lo apaga todo al final.
 //
 //   node tests/browser-check.mjs '#/clientes'                         → errores de consola + texto visible de la página
@@ -30,7 +30,7 @@ const cleanup = () => { for (const p of procs) try { p.kill('SIGKILL'); } catch 
 process.on('exit', cleanup);
 
 const appPort = await freePort(), cdpPort = await freePort();
-const server = spawn(process.execPath, [path.join(ROOT, 'server.mjs')], { env: { ...process.env, PORT: String(appPort), QUIET: '1', SUPABASE_URL: '', SUPABASE_ANON_KEY: '' }, stdio: 'ignore' });
+const server = spawn(process.execPath, [path.join(ROOT, 'tools', 'server.mjs')], { env: { ...process.env, PORT: String(appPort), QUIET: '1', SUPABASE_URL: '', SUPABASE_ANON_KEY: '' }, stdio: 'ignore' });
 procs.push(server);
 for (let i = 0; i < 50; i++) { try { if ((await fetch(`http://127.0.0.1:${appPort}/healthz`)).ok) break; } catch {} await sleep(100); }
 

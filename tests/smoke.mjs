@@ -1,4 +1,4 @@
-// Smoke test del servidor (sin dependencias): levanta server.mjs en un puerto libre, revisa estáticos, config.js,
+// Smoke test del servidor (sin dependencias): levanta tools/server.mjs en un puerto libre, revisa estáticos, config.js,
 // la ruta de la app, las cabeceras de seguridad y que no se pueda salir de las carpetas públicas. Después lo apaga.
 import { spawn } from 'node:child_process';
 import { createServer, request as httpRequest } from 'node:http';
@@ -24,7 +24,7 @@ async function check(name, fn) {
 }
 
 const port = await freePort(), base = `http://127.0.0.1:${port}`;
-const child = spawn(process.execPath, [path.join(ROOT, 'server.mjs')], {
+const child = spawn(process.execPath, [path.join(ROOT, 'tools', 'server.mjs')], {
   env: { ...process.env, PORT: String(port), HOST: '127.0.0.1', QUIET: '1', SUPABASE_URL: '', SUPABASE_ANON_KEY: '' }, stdio: ['ignore', 'pipe', 'pipe'],
 });
 let log = ''; child.stdout.on('data', d => (log += d)); child.stderr.on('data', d => (log += d));
@@ -63,7 +63,7 @@ try {
     }
   });
   await check('archivos privados y path traversal bloqueados', async () => {
-    for (const p of ['/server.mjs', '/lib/site.mjs', '/package.json', '/supabase/migrations/x.sql', '/.git/HEAD', '/.env', '/../package.json', '/js/../server.mjs', '/%2e%2e/%2e%2e/etc/passwd', '/..%2f..%2fetc%2fpasswd', '/docs/DATA-MODEL.md']) {
+    for (const p of ['/tools/server.mjs', '/tools/site.mjs', '/tools/build.mjs', '/package.json', '/supabase/migrations/x.sql', '/.git/HEAD', '/.env', '/../package.json', '/js/../tools/server.mjs', '/%2e%2e/%2e%2e/etc/passwd', '/..%2f..%2fetc%2fpasswd', '/docs/DATA-MODEL.md']) {
       // 404/400/403, o la app misma (la URL normaliza «%2e%2e» y queda una ruta de la app): nunca el archivo pedido.
       const { status, body } = await rawGet(port, p);
       assert.ok([400, 403, 404].includes(status) || (status === 200 && body.includes('<title>Growthfy</title>')), `${p} devolvió ${status}`);

@@ -4,7 +4,7 @@ Growthfy manda un `POST` JSON a **un solo receptor** (la rutina webhook «Growth
 Es el contrato para quien recibe: qué eventos salen, con qué datos, cómo se autentican, cuándo se reintentan y cómo descartar duplicados.
 
 Implementación: `supabase/migrations/20261207000100_webhooks.sql` (outbox y disparadores; `task.approved` en `20261210000100_task_approved.sql`), `supabase/functions/webhook-dispatch/` (envío),
-`scripts/webhook-receiver.mjs` (receptor local de prueba). Despliegue: `supabase/functions/README.md` → «Desplegar `webhook-dispatch`».
+`tools/webhook-receiver.mjs` (receptor local de prueba). Despliegue: `supabase/functions/README.md` → «Desplegar `webhook-dispatch`».
 
 ## Cómo funciona
 1. Un disparador de la base deja el evento en la outbox `private.webhook_event`, **en la misma transacción** que el cambio. Si encolar falla,
@@ -251,8 +251,8 @@ nada. Hoy no lo usa nadie (los datos de ejemplo y las importaciones se filtran p
 
 ## Probar en local
 ```bash
-node scripts/webhook-receiver.mjs --port 8787 --auth "Bearer test-key"            # imita a la rutina: 401 si Authorization no coincide
-node scripts/webhook-receiver.mjs --port 8787 --auth "Bearer test-key" --fail=down  # receptor caído (también --fail=500 / --fail=401, --hmac <secreto>)
+node tools/webhook-receiver.mjs --port 8787 --auth "Bearer test-key"            # imita a la rutina: 401 si Authorization no coincide
+node tools/webhook-receiver.mjs --port 8787 --auth "Bearer test-key" --fail=down  # receptor caído (también --fail=500 / --fail=401, --hmac <secreto>)
 ```
 De punta a punta sin Docker (Postgres embebido + migraciones + la lógica de la función + este receptor, con COMMIT reales):
 `node supabase/tests/local/webhook-e2e.mjs`. Nunca usar receptores públicos (webhook.site y similares): los payloads llevan nombres reales.

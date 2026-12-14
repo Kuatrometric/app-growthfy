@@ -85,7 +85,8 @@ js/demo/              in-memory demo database (seed.js: "Impulso Digital" agency
 js/modules/*.js       one file per module (realApi + demoApi + component)
 views/*.html          view for each module
 ui/                   tokens.css, base, components, shell, patterns, states, responsive, modules/*.css, motion.css, icons.svg
-lib/site.mjs          public config and security headers (CSP) for server.mjs and build.mjs
+tools/                local server, build, inventory and smoke scripts; tools/site.mjs holds the public config and CSP
+apps/, packages/      monorepo skeleton (apps = deployed, packages = imported); empty for now
 supabase/             migrations, rollbacks, SQL tests, Edge Function invite-member
 tests/                pure tests (node --test), server smoke tests, and browser-check (headless Chrome)
 ```
@@ -93,7 +94,7 @@ tests/                pure tests (node --test), server smoke tests, and browser-
 ## Run Locally
 
 ```sh
-node server.mjs          # or: npm run dev → http://127.0.0.1:8410  (demo: http://127.0.0.1:8410/?demo)
+node tools/server.mjs          # or: npm run dev → http://127.0.0.1:8410  (demo: http://127.0.0.1:8410/?demo)
 ```
 
 Environment variables (in environment or `.env`; public keys only): `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `APP_NAME`, `LOCALE`, `CURRENCY`, `REPORT_CURRENCY`, `TIMEZONE`, `PORT`, `HOST`.
@@ -111,7 +112,7 @@ PAGE='/portal.html?demo' node tests/browser-check.mjs '#t=demo-portal-4-k7Qx2pLm
 
 ## Deploy (not yet published)
 
-`node build.mjs` builds `dist/`, with `config.js` and `_headers`, for Vercel, Cloudflare Pages, or Netlify. `node build.mjs --demo` builds demo-only.
-`vercel.json` already includes the build command and headers; regenerate it with `node build.mjs --write-vercel`. You must regenerate it whenever an inline script changes (the theme script in `index.html`): CSP authorizes it by hash and `tests/csp.test.mjs` fails if it doesn't match.
+`node tools/build.mjs` builds `dist/`, with `config.js` and `_headers`, for Vercel, Cloudflare Pages, or Netlify. `node tools/build.mjs --demo` builds demo-only.
+`vercel.json` already includes the build command and headers; regenerate it with `node tools/build.mjs --write-vercel`. You must regenerate it whenever an inline script changes (the theme script in `index.html`): CSP authorizes it by hash and `tests/csp.test.mjs` fails if it doesn't match.
 Vercel skips `pr-assets/*` branches (used only to store PR screenshots): `git.deploymentEnabled` in `vercel.json`.
 Before production: apply migrations (see [supabase/README.md](supabase/README.md)), configure Auth (redirect URLs and SMTP), and deploy the `invite-member` Edge Function.

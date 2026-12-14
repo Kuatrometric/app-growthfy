@@ -177,7 +177,7 @@ select cron.schedule('webhook-dispatch', '* * * * *', $$
 ### Probar en local (nunca contra el remoto ni con receptores públicos)
 
 ```bash
-node scripts/webhook-receiver.mjs --port 8787 --auth "Bearer test-key"     # --hmac <secreto>, --fail=500|401|down
+node tools/webhook-receiver.mjs --port 8787 --auth "Bearer test-key"     # --hmac <secreto>, --fail=500|401|down
 supabase functions serve webhook-dispatch --no-verify-jwt --env-file <.env local con WATCH_WEBHOOK_URL=http://host.docker.internal:8787/hook …>
 curl -X POST http://127.0.0.1:54321/functions/v1/webhook-dispatch -H "Authorization: Bearer <WEBHOOK_DISPATCH_SECRET local>"
 ```
