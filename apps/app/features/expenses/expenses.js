@@ -1,39 +1,15 @@
 // Módulo Gastos: freelancers, herramientas, pauta y otros gastos, por mes. Los gastos pagados por cuenta del cliente (`pass_through` en la base:
 // pauta u otro gasto que la agencia paga y le corresponde al cliente) no cuentan como costo ni ingreso de la agencia; los re-facturables aparecen en Facturación → «Por facturar».
 // Contrato: docs/DATA-MODEL.md → expense, fx_rate.
-import { app, emitChange, cfg, demo, db, check, helpers, register, instanceOf, LABELS, CURRENCIES, guardDialog, closeGuarded, focusFirstError, tid, pickCols, shortcutBlocked, isDenied } from '../../js/core.js';
-import { table, requirePerm, delay, fail, demoSettings } from '../../../../packages/client/src/demo/db.js';
+import { app, emitChange, cfg, helpers, register, instanceOf, LABELS, CURRENCIES, guardDialog, closeGuarded, focusFirstError, shortcutBlocked, isDenied } from '../../js/core.js';
 import * as A from '../../../../packages/core/src/agency.js';
+import { api } from '../../../../packages/client/src/expenses/index.js';
+import { LOCKED, MANAGE, NO_PERM, VIEW, expenseFieldErrors } from '../../../../packages/client/src/expenses/model.js';
+export { expenseError } from '../../../../packages/client/src/expenses/demo.js';
+export { expenseFieldErrors } from '../../../../packages/client/src/expenses/model.js';
 
-const VIEW = 'gastos:view', MANAGE = 'gastos:manage';
-const NO_PERM = 'No tenés permiso para cargar gastos.';
-const LOCKED = 'Este gasto está en una factura: no se puede editar ni eliminar.';
 const base = () => cfg.CURRENCY || 'ARS';
 
-// ---------------------------------------------------------------- funciones puras (apps/app/features/invoices/billing.test.mjs)
-/** Validación de un gasto por campo (los mismos textos en la demo y en la pantalla): { kind, description, date, amount, currency, fx, project, client }. */
-export function expenseFieldErrors(x, { projects = [], baseCurrency = 'ARS' } = {}) {
-  const e = {};
-  if (!LABELS.expenseKind[x.kind]) e.kind = 'Elegí el tipo de gasto.';
-  const d = String(x.description || '').trim();
-  if (d.length < 2) e.description = 'Escribí qué se pagó (al menos 2 caracteres).';
-  else if (d.length > 200) e.description = 'La descripción es demasiado larga (máximo 200 caracteres).';
-  if (!x.date) e.date = 'Elegí la fecha del gasto.';
-  if (x.amount_cents == null || x.amount_cents === '') e.amount = 'Revisá el importe: escribilo con números (p. ej. 1.234,56).';
-  else if (!(Number(x.amount_cents) > 0)) e.amount = 'El importe tiene que ser mayor a cero.';
-  if (!/^[A-Z]{3}$/.test(x.currency || '')) e.currency = 'Elegí la moneda.';
-  if (x.currency !== baseCurrency && !(Number(x.fx_rate) > 0)) e.fx = `Falta el tipo de cambio de ${x.currency} para esa fecha: cargalo a mano.`;
-  if (x.project_id) {
-    const p = projects.find(p => p.id === x.project_id);
-    if (!p) e.project = 'El proyecto elegido ya no existe.';
-    else if (x.client_id && p.client_id !== x.client_id) e.project = 'El proyecto no es de ese cliente.';
-  }
-  if (x.pass_through && !x.client_id) e.client = 'Un gasto pagado por cuenta del cliente necesita un cliente: elegí cuál.';
-  else if (x.rebillable && !x.client_id) e.client = 'Para re-facturarlo, elegí a qué cliente.';
-  return e;
-}
-/** Validación de un gasto. Devuelve el primer mensaje o ''. */
-export const expenseError = (x, opts) => Object.values(expenseFieldErrors(x, opts))[0] || '';
 /**
  * Totales de una lista de gastos: por moneda (sin mezclar) y convertidos a `to` con las cotizaciones del día de cada gasto.
  * Devuelve { byCurrency: [{ currency, cents }], converted, agency, passThrough, missing: [monedas sin cotización] }.
@@ -50,55 +26,6 @@ export function expenseTotals(list, to, { rates = [], base = 'ARS' } = {}) {
   const byCurrency = [...m].map(([currency, cents]) => ({ currency, cents })).sort((a, b) => b.cents - a.cents);
   return { byCurrency, converted, agency, passThrough, missing: [...missing] };
 }
-
-// ---------------------------------------------------------------- acceso a datos
-const COLS = ['client_id', 'project_id', 'kind', 'description', 'supplier', 'date', 'amount_cents', 'currency', 'fx_rate', 'pass_through', 'rebillable'];
-
-const realApi = {
-  async load() {
-    const t = tid(), q = (name, cols = '*') => db.from(name).select(cols).eq('tenant_id', t);
-    const [expenses, clients, projects, rates, invoices] = await Promise.all([
-      q('expense').order('date', { ascending: false }),
-      q('client', 'id, name, is_internal, archived_at').order('name'),
-      q('project', 'id, client_id, name, kind, status, archived_at').order('name'),
-      q('fx_rate', 'currency, on_date, rate').order('on_date'),
-      app().has('facturacion:view') ? q('invoice', 'id, number, status') : Promise.resolve({ data: [], error: null }),
-    ]).then(r => r.map(check));
-    return { expenses, clients, projects, rates, invoices };
-  },
-  async save(x) {
-    const t = tid(), v = pickCols(x, COLS);
-    if (x.id) return check(await db.from('expense').update(v).eq('tenant_id', t).eq('id', x.id).is('invoice_id', null).select().single());
-    return check(await db.from('expense').insert({ ...v, tenant_id: t }).select().single());
-  },
-  async remove(id) { check(await db.from('expense').delete().eq('tenant_id', tid()).eq('id', id).is('invoice_id', null).select('id').single()); },
-};
-
-const demoApi = {
-  async load() {
-    await delay();
-    return { expenses: table('expense').list(), clients: table('client').list(), projects: table('project').list(), rates: table('fx_rate').list(),
-      invoices: table('invoice').list().map(i => ({ id: i.id, number: i.number, status: i.status })) };
-  },
-  async save(x) {
-    await delay(); requirePerm(MANAGE, NO_PERM);
-    const err = expenseError(x, { projects: table('project').rows(), baseCurrency: demoSettings().currency }); if (err) fail(err);
-    const v = { ...pickCols(x, COLS), description: x.description.trim(), supplier: x.supplier?.trim() || null, fx_rate: x.currency === demoSettings().currency ? 1 : Number(x.fx_rate) };
-    if (x.id) {
-      const cur = table('expense').get(x.id); if (!cur) fail('No existe o no tenés acceso.', 'P0002');
-      if (cur.invoice_id) fail(LOCKED);
-      return table('expense').update(x.id, v);
-    }
-    return table('expense').insert({ ...v, invoice_id: null });
-  },
-  async remove(id) {
-    await delay(); requirePerm(MANAGE, NO_PERM);
-    const cur = table('expense').get(id); if (!cur) fail('No existe o no tenés acceso.', 'P0002');
-    if (cur.invoice_id) fail(LOCKED);
-    table('expense').remove(id);
-  },
-};
-const api = () => (demo ? demoApi : realApi);
 
 // ---------------------------------------------------------------- componente
 const PASS = [{ key: '', label: 'Todos' }, { key: 'agency', label: 'De la agencia' }, { key: 'pass', label: 'Por cuenta del cliente' }];
