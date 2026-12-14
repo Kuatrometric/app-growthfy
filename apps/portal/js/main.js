@@ -528,3 +528,4 @@ Alpine.data('contentCard', contentCard);
 Alpine.start();
 startScrollFade();
 startMotion();
+import '../../app/js/shell.js';
