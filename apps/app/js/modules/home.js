@@ -22,7 +22,7 @@ export const byRisk = (a, b) => (RISK[b.pace] ?? 0) - (RISK[a.pace] ?? 0)
 
 /**
  * Retainers activos en `month` (sin clientes internos), con su consumo, más riesgosos primero.
- * data: { clients, projects, project_fee, time_entry } (los nombres de js/demo/seed.js).
+ * data: { clients, projects, project_fee, time_entry } (los nombres de packages/client/src/demo/seed.js).
  */
 export function buildRetainers(data, month, { today, config = {} } = {}) {
   const clients = new Map((data.clients || []).map(c => [c.id, c]));
@@ -337,7 +337,7 @@ const api = () => (demo ? demoApi : realApi);
 // ================================================================ vista
 const GUIDE_PREF = 'home.setup_hidden';
 const C = { mrr: 'var(--viz-c1)', pos: 'var(--viz-pos)', neg: 'var(--viz-neg)' };
-/** Escala del gráfico «Margen por cliente»: un −213 % no aplasta a los demás (js/charts.js → hbars `clip`). */
+/** Escala del gráfico «Margen por cliente»: un −213 % no aplasta a los demás (packages/ui/src/charts.js → hbars `clip`). */
 const MARGIN_CLIP = [-100, 100];
 const fmtMonth = (period, opts) => { try { return new Intl.DateTimeFormat(cfg.LOCALE || 'es-AR', { timeZone: 'UTC', ...opts }).format(A.dayNum(period) * 864e5).replace(/\./g, ''); } catch (_) { return period.slice(0, 7); } };
 
@@ -529,7 +529,7 @@ function homePage() {
       if (st.key === 'import') { if (await app().go('import')) instanceOf('import')?.openImport('clients'); return; }
       return this.openIn(st.module, st.method);
     },
-    // ---- datos de ejemplo (js/sample-data.js)
+    // ---- datos de ejemplo (apps/app/js/sample-data.js)
     get hasSample() { return !!this.sample?.count; },
     get canSample() { return this.can('agencia:manage'); },
     async loadSample() {
@@ -602,7 +602,7 @@ function homePage() {
     get windowShort() { return this.isCurrentMonth ? '30 días' : this.monthName; },
     get lossClients() { return (this.d?.clients || []).filter(c => this.clientMarginCents(c) < 0).length; },
 
-    // ---- gráficos (js/charts.js; los colores son variables CSS, así claro y oscuro se resuelven solos)
+    // ---- gráficos (packages/ui/src/charts.js; los colores son variables CSS, así claro y oscuro se resuelven solos)
     drawMrr(el) {
       const s = this.d?.mrr_series || [], cur = this.cur;
       const compact = v => { try { return new Intl.NumberFormat(cfg.LOCALE || 'es-AR', { style: 'currency', currency: cur, notation: 'compact', maximumFractionDigits: 1 }).format(v / 100); } catch (_) { return this.fmtCentsShort(v, cur); } };

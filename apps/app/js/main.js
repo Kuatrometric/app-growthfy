@@ -24,9 +24,9 @@ Alpine.store('alerts', createAlerts());
 Alpine.store('counts', { clients: null, projects: null, tasks: null, invoices: null, deals: null, proposals: null, content: null, bots: null, devNew: null });
 
 Alpine.start();
-watchPageTitle();   // teléfono: la miga no repite el h1 mientras se ve (js/shell.js)
-keepPopoversOnScreen();   // los menús desplegables no se abren fuera de la pantalla (js/shell.js)
-startScrollFade();   // fundido en las tiras que se desplazan de costado (js/scroll-fade.js)
-startMotion();   // «Guardando…» con indicador giratorio (js/motion.js)
+watchPageTitle();   // teléfono: la miga no repite el h1 mientras se ve (apps/app/js/shell.js)
+keepPopoversOnScreen();   // los menús desplegables no se abren fuera de la pantalla (apps/app/js/shell.js)
+startScrollFade();   // fundido en las tiras que se desplazan de costado (packages/ui/src/scroll-fade.js)
+startMotion();   // «Guardando…» con indicador giratorio (packages/ui/src/motion.js)
 // Visitas del producto (backoffice → Visitas): ingreso, alta y cada pantalla que abre una persona con sesión.
 Alpine.effect(() => { const app = Alpine.store('app'); const screen = screenOf(app.view, app.page); if (screen != null) trackVisit(screen); });

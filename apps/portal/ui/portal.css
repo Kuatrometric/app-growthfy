@@ -1,4 +1,4 @@
-/* Portal público del cliente (portal.html). Independiente de las capas compartidas de ui/: solo Basecoat + ui/tokens.css + esto. Móvil primero (375 px). */
+/* Portal público del cliente (apps/portal/portal.html). Independiente de las capas compartidas de ui/: solo Basecoat + packages/ui/src/tokens.css + esto. Móvil primero (375 px). */
 [x-cloak] { display: none !important; }
 html { -webkit-text-size-adjust: 100%; }
 body { margin: 0; background: var(--background); color: var(--foreground); font-family: var(--font-sans); font-feature-settings: "cv05", "cv11"; font-size: var(--fs-lg); line-height: 1.55; -webkit-font-smoothing: antialiased; }
@@ -96,7 +96,7 @@ h1, h2, h3, h4 { margin: 0; line-height: 1.25; letter-spacing: -0.01em; }
 .pt-chip.bad { color: var(--danger-on-soft); background: var(--danger-soft); border-color: color-mix(in oklab, var(--destructive) 40%, transparent); }
 .pt-chips { display: flex; gap: 0.4rem; overflow-x: auto; padding-top: 0.1rem; padding-bottom: 0.6rem; scrollbar-width: none; scroll-padding-inline: 1rem; }
 .pt-chips::-webkit-scrollbar { display: none; }
-/* Pista de que hay más chips a la derecha (.has-more: js/scroll-fade.js) */
+/* Pista de que hay más chips a la derecha (.has-more: packages/ui/src/scroll-fade.js) */
 .pt-chips.has-more { mask-image: linear-gradient(90deg, #000 calc(100% - 2rem), transparent); }
 .pt-chips a { flex-shrink: 0; text-decoration: none; color: var(--foreground); border: 1px solid var(--border); background: var(--card); border-radius: var(--radius-pill); height: 2rem; padding: 0 0.8rem; box-sizing: border-box; font-size: var(--fs-md); display: inline-flex; gap: 0.35rem; align-items: center; }
 .pt-chips a[aria-current="true"] { background: var(--foreground); color: var(--background); border-color: var(--foreground); }

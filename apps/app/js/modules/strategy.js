@@ -128,7 +128,7 @@ export function contrastInfo(hex) {
 export const fontStack = name => { const n = String(name || '').replace(/[^\p{L}\p{N} _-]/gu, '').trim().slice(0, 60); return (n ? `"${n}", ` : '') + 'var(--font-sans, system-ui), sans-serif'; };
 export const statusOf = s => s?.status || 'none';
 
-/** Un tono por pilar, el mismo que usa el portal (ui/portal.css → .pt-pillars). */
+/** Un tono por pilar, el mismo que usa el portal (apps/portal/ui/portal.css → .pt-pillars). */
 export const PILLAR_HUES = [155, 262, 40, 300, 200, 85, 10, 230];
 /**
  * Documento de solo lectura (para una versión del historial y para el PDF) como HTML con todo escapado: los textos van por esc() y los colores
@@ -864,7 +864,7 @@ function strategyPage() {
       this.busy = false;
     },
 
-    // ---- PDF (vista para imprimir: ui/modules/strategy.css → @media print)
+    // ---- PDF (vista para imprimir: apps/app/ui/modules/strategy.css → @media print)
     get agency() { return app().settings || {}; },
     cuitText(v) { return v ? fmtCuit(v) : ''; },
     async printDoc() {

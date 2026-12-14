@@ -9,7 +9,7 @@ import { SERVICES, TEAM_SIZES, MODULE_INFO, normalizeProfile, recommendedModules
 import { sampleInfo, loadSampleData } from '../sample-data.js';
 
 const MANAGE = 'agencia:manage';
-const ALWAYS_ON = ['home', 'team', 'agency'];   // los mismos que js/shell.js: nunca se apagan
+const ALWAYS_ON = ['home', 'team', 'agency'];   // los mismos que apps/app/js/shell.js: nunca se apagan
 const TAX = ['RI', 'MONO', 'EXENTO'];
 const SOURCES = ['BNA', 'MEP', 'manual'];
 const STALE_DAYS = 7;

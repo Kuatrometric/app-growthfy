@@ -1,4 +1,4 @@
-// Portal en la demo (?demo): portal_get y portal_act sobre la base en memoria (js/demo/db.js), con las mismas reglas,
+// Portal en la demo (?demo): portal_get y portal_act sobre la base en memoria (packages/client/src/demo/db.js), con las mismas reglas,
 // validaciones y mensajes que las funciones de la base (docs/DATA-MODEL.md → «Seguridad del portal»). Se reinicia al recargar.
 import { demoDb, delay, clone, fail, uid, nowIso, demoToday, TENANT_ID } from '../../../packages/client/src/demo/db.js';
 import * as A from '../../../packages/core/src/agency.js';

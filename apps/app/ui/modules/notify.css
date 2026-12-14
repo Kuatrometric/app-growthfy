@@ -1,4 +1,4 @@
-/* Notificaciones (js/modules/notifications.js): panel de la persona y sección de Configuración. */
+/* Notificaciones (apps/app/js/modules/notifications.js): panel de la persona y sección de Configuración. */
 .drawer.nt-drawer[data-side="right"] > article { width: min(100vw, 40rem); }
 .nt-title { font-size: var(--fs-2xl); font-weight: 600; margin-top: var(--space-4); }
 .nt-card { border: 1px solid var(--border); border-radius: var(--card-radius); background: var(--card); padding: var(--space-16); display: grid; gap: var(--space-12); }

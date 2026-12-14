@@ -217,7 +217,7 @@ function teamPage() {
       try {
         const [members, roles, entries, pendingIds] = await Promise.all([api().members(this.tid), api().roles(this.tid), this.hoursOn ? api().entries(this.tid, from, to) : [], api().pendingInvites(this.tid)]);
         if (gen !== this.gen) return;
-        // los agentes de IA no son personas del equipo: se administran en «Agentes de IA» (js/modules/agents.js)
+        // los agentes de IA no son personas del equipo: se administran en «Agentes de IA» (apps/app/js/modules/agents.js)
         const people = members.filter(m => m.kind !== 'ai');
         this.members = people; this.roles = roles; this.pendingIds = pendingIds; this.agentCount = members.filter(m => m.kind === 'ai' && m.active).length;
         await this.loadAgents();

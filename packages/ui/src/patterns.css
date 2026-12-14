@@ -15,7 +15,7 @@
 .stat[aria-pressed="true"] { box-shadow: inset 0 -2px 0 var(--foreground); }
 .stat-value { line-height: 1.1; }
 /* Pie de KPI = una línea de contexto (≤ 45 caracteres, sin <br> ni abreviaturas; el desglose va al title). Si igual se parte,
-   que las dos líneas queden parejas. Vale para la app, Reportes y el backoffice (admin.html también carga este archivo). */
+   que las dos líneas queden parejas. Vale para la app, Reportes y el backoffice (apps/admin/admin.html también carga este archivo). */
 :is(.stat-foot, .kpi-foot, .rp-kpi-foot, .bo-kpi-foot) { text-wrap: balance; font-variant-numeric: tabular-nums; }
 /* Franja de KPIs: rótulo, cifra y pie comparten fila con sus vecinas (en 4 columnas y en el 2 × 2), aunque un rótulo ocupe dos renglones.
    Cada .stat tiene exactamente esas tres piezas (lo extra va dentro del pie). El pie arranca a la misma distancia de la cifra, como en Inicio. */
@@ -463,7 +463,7 @@ body.is-resizing, body.is-resizing * { cursor: ew-resize !important; user-select
 .g-mini .g-group .g-late, .g-mini .g-group .g-count { display: none; }
 @media (prefers-reduced-motion: reduce) { .g-toggle .i, .g-corner .i, .g-bar { transition: none; } }
 
-/* ---------- Análisis: gráficos estilo planilla de pozo (js/charts.js) ----------
+/* ---------- Análisis: gráficos estilo planilla de pozo (packages/ui/src/charts.js) ----------
    Ingresos en tinta negra y egresos en rojo, como REAL/STD de la planilla. Categóricos: paleta validada (slots 1-8, mismo orden siempre).
    Modo oscuro con sus propios tonos, no una inversión. */
 .analysis, .viz { --viz-ink: #1f1f1f; --viz-red: #d6302e; --viz-blue: #2a78d6; --viz-std: #8a8986; --viz-other: #a3a29e;

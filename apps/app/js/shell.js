@@ -54,7 +54,7 @@ export const REFRESH_AWAY_MS = 60_000, REFRESH_EVERY_MS = 180_000, REFRESH_TICK_
 const readRecent = () => { try { return JSON.parse(localStorage.getItem(CMD_RECENT_KEY) || '[]'); } catch (_) { return []; } };
 
 /** Teléfono: el nombre de la pantalla ya está en el h1 del page-head; mientras se ve, la miga de la barra superior no lo repite.
- *  Pone `.h1-visible` en la barra (ui/shell.css, «Barra superior»). Todas las vistas se montan al arrancar (js/main.js);
+ *  Pone `.h1-visible` en la barra (packages/ui/src/shell.css, «Barra superior»). Todas las vistas se montan al arrancar (apps/app/js/main.js);
  *  un h1 oculto (pantalla inactiva, display: none) no cuenta como visible. */
 export function watchPageTitle(root = document.getElementById('views')) {
   const bar = document.querySelector('.app-main > .topbar');
@@ -126,7 +126,7 @@ export function createShell(views) {
       window.addEventListener('storage', e => { if (String(e.key || '').startsWith('gf:timer:')) this.syncTimer(); });
       this.startAutoRefresh();
       if (!configured) {
-        this.view = 'login'; this.noBackend = true; return;   // sin base de datos: el login lo explica y ofrece la demo (index.html)
+        this.view = 'login'; this.noBackend = true; return;   // sin base de datos: el login lo explica y ofrece la demo (apps/app/index.html)
       }
       if (demo) return this.enter();
       const { data } = await db.auth.getSession();
@@ -498,7 +498,7 @@ export function createShell(views) {
       const dark = this.theme === 'dark' || (this.theme === 'system' && matchMedia('(prefers-color-scheme: dark)').matches);
       document.documentElement.classList.toggle('dark', dark);
       document.querySelector('meta[name="color-scheme"]')?.setAttribute('content', dark ? 'dark' : 'light');
-      // Barra del navegador con el mismo fondo (las dos <meta theme-color> de index.html, por si el tema elegido no es el del sistema).
+      // Barra del navegador con el mismo fondo (las dos <meta theme-color> de apps/app/index.html, por si el tema elegido no es el del sistema).
       for (const m of document.querySelectorAll('meta[name="theme-color"]')) m.content = dark ? '#000000' : '#ffffff';
     },
 

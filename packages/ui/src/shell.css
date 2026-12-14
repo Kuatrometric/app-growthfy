@@ -91,7 +91,7 @@
 .crumbs span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .crumbs .crumb-link { color: var(--muted-foreground); text-decoration: none; white-space: nowrap; border-radius: 0.25rem; }
 .crumbs .crumb-link:hover { color: var(--foreground); text-decoration: underline; text-underline-offset: 3px; }
-/* Teléfono: mientras el h1 de la pantalla está a la vista, la miga no repite su nombre (queda el padre, si hay). .h1-visible: watchPageTitle, js/shell.js */
+/* Teléfono: mientras el h1 de la pantalla está a la vista, la miga no repite su nombre (queda el padre, si hay). .h1-visible: watchPageTitle, apps/app/js/shell.js */
 @media (max-width: 40rem) { .topbar.h1-visible .crumbs:not(.has-detail) > :is(.crumb-current, .crumb-current-sep) { visibility: hidden; } }
 .search-trigger { display: inline-flex; align-items: center; gap: var(--space-8); height: 2rem; padding: 0 var(--space-6) 0 var(--space-10); min-width: 15rem;
   border: 1px solid var(--border); border-radius: var(--radius); background: var(--card); color: var(--muted-foreground);

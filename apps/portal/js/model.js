@@ -1,4 +1,4 @@
-// Portal público del cliente: reglas puras (sin DOM ni red). Las usan la demo (js/portal/demo.js), la vista (js/portal/main.js)
+// Portal público del cliente: reglas puras (sin DOM ni red). Las usan la demo (apps/portal/js/demo.js), la vista (apps/portal/js/main.js)
 // y los tests (tests/portal.test.mjs). La base (portal_get / portal_act, docs/DATA-MODEL.md → «Portal») aplica exactamente lo mismo.
 import * as A from '../../../packages/core/src/agency.js';
 import { STRATEGY_TEXT_FIELDS, STRATEGY_LIST_FIELDS } from '../../../packages/core/src/strategy.js';

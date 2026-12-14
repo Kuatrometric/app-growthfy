@@ -8,7 +8,7 @@ export function viewLoader(mount, request = url => fetch(url, { signal: AbortSig
         const [response, root] = await Promise.all([request(mod.template), prepare(mod)]);
         if (!response.ok) throw new Error('HTTP ' + response.status);
         const html = await response.text();
-        // Algunos servidores devuelven index.html con 200 si no existe un archivo.
+        // Algunos servidores devuelven apps/app/index.html con 200 si no existe un archivo.
         if (!html.trim() || /<!doctype|<html[\s>]|<script[\s>]/i.test(html)) throw new Error('Plantilla inválida');
         await mount(mod, html, root);
       })().catch(error => { pending.delete(mod.id); throw error; });
@@ -24,7 +24,7 @@ export function createViews(Alpine, modules) {
   async function init(m) {
     // Una importación fallida puede quedar en la caché de módulos del navegador.
     const n = attempts.get(m.id) || 0;
-    const code = await import('../../../js/modules' + m.id + '.js' + (n ? '?retry=' + n : ''));
+    const code = await import('./modules/' + m.id + '.js' + (n ? '?retry=' + n : ''));
     if (m.id === 'notifications') Alpine.data('notifyAgency', code.notifyAgency);
     if (!m.component) throw new Error('Falta el controlador de ' + m.label);
     Alpine.data(m.dataName || m.id, m.component);

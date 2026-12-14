@@ -144,7 +144,7 @@
 
 /* Colores de columna (STYLE-GUIDE §3): el ámbar es atención en todo el sistema, así que «En curso» no lo usa
    (si no, se confunde con «Vence mañana» y «Fuera de alcance»); «Terminada» va en gris, no en el verde de «bien / cobrado».
-   El azul de «En curso» ya es el token de ui/tokens.css (--status-in_progress). */
+   El azul de «En curso» ya es el token de packages/ui/src/tokens.css (--status-in_progress). */
 [data-module="tasks"] .column[data-col="done"] { --c: color-mix(in oklch, var(--muted-foreground) 55%, transparent); }
 [data-module="tasks"] :is(.column-head, .g-key, .option) .st-done { color: var(--muted-foreground); }
 /* «Pendiente»: el ícono pesa lo mismo que los de las otras columnas (en oscuro el gris del estado casi desaparecía) */

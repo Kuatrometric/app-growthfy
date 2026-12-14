@@ -1,4 +1,4 @@
-/* Páginas legales públicas (privacidad.html). Se suma a ui/portal.css: solo el texto largo y su tabla. */
+/* Páginas legales públicas (apps/app/privacidad.html). Se suma a apps/portal/ui/portal.css: solo el texto largo y su tabla. */
 .lg { max-width: 44rem; display: flex; flex-direction: column; gap: 0.9rem; }
 .lg h1 { font-size: 1.75rem; font-weight: 600; letter-spacing: -0.02em; }
 .lg h2 { font-size: var(--fs-2xl); font-weight: 600; margin-top: var(--space-20); scroll-margin-top: 5.5rem; }

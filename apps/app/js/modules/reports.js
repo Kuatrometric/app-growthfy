@@ -435,13 +435,13 @@ const HINTS = {
   overservice: 'Horas cargadas por encima de las disponibles del proyecto mensual en cada mes, más las horas de tareas marcadas fuera de alcance.',
 };
 
-/** Columnas apiladas divergentes (los movimientos de MRR suman hacia arriba y restan hacia abajo), con línea opcional. Mismo estilo que js/charts.js. */
+/** Columnas apiladas divergentes (los movimientos de MRR suman hacia arriba y restan hacia abajo), con línea opcional. Mismo estilo que packages/ui/src/charts.js. */
 function stackColumns(el, spec) {
   el._spec = spec; el.classList.add('viz');
   if (!el._ro) { el._ro = new ResizeObserver(() => { const w = Math.round(el.clientWidth); if (w && w !== el._w) { el._w = w; drawStackCols(el, el._spec); } }); el._ro.observe(el); }
   el._w = Math.round(el.clientWidth) || 640;
   drawStackCols(el, spec);
-  if (viz.dataChanged(el, spec)) viz.enterChart(el);   // entrada como en js/charts.js: solo con datos nuevos
+  if (viz.dataChanged(el, spec)) viz.enterChart(el);   // entrada como en packages/ui/src/charts.js: solo con datos nuevos
 }
 function drawStackCols(el, spec) {
   const NS = 'http://www.w3.org/2000/svg', W = el._w, H = spec.height || 260, compact = W < 560, m = { t: 16, r: compact ? 8 : 16, b: 30, l: compact ? 56 : 72 };   // mismo margen que viz.columns: el par «MRR por mes» queda con la grilla a la misma altura
@@ -478,7 +478,7 @@ function drawStackCols(el, spec) {
   if (spec.line) {
     const pts = spec.line.values.map((v, i) => [m.l + i * band + band / 2, Y(v || 0)]);
     node('path', { d: 'M' + pts.map(p => p[0].toFixed(1) + ',' + p[1].toFixed(1)).join('L'), class: 'viz-line', style: `stroke:${spec.line.color};stroke-width:1.5px` }, s);
-    pts.forEach(p => node('circle', { cx: p[0], cy: p[1], r: 3, class: 'viz-pt' }, s));   // relleno y trazo: ui/modules/reports.css (.rp .viz-pt)
+    pts.forEach(p => node('circle', { cx: p[0], cy: p[1], r: 3, class: 'viz-pt' }, s));   // relleno y trazo: apps/app/ui/modules/reports.css (.rp .viz-pt)
   }
   let tip = el.querySelector(':scope > .viz-tip');
   if (!tip) { tip = document.createElement('div'); tip.className = 'viz-tip'; tip.setAttribute('role', 'status'); el.appendChild(tip); }
@@ -520,7 +520,7 @@ function applyHatch(el) {
       const id = `rp-hatch-${uid}-${made.size}`; made.set(color, id);
       const pat = document.createElementNS(NS, 'pattern'); pat.setAttribute('id', id); pat.setAttribute('width', 6); pat.setAttribute('height', 6);
       pat.setAttribute('patternUnits', 'userSpaceOnUse'); pat.setAttribute('patternTransform', 'rotate(45)');
-      pat.innerHTML = `<rect class="rp-hatch-bg" width="6" height="6" fill-opacity=".14" style="fill:${color}"/><rect width="2.4" height="6" fill-opacity=".75" style="fill:${color}"/>`;   // fondo más denso en oscuro: ui/modules/reports.css
+      pat.innerHTML = `<rect class="rp-hatch-bg" width="6" height="6" fill-opacity=".14" style="fill:${color}"/><rect width="2.4" height="6" fill-opacity=".75" style="fill:${color}"/>`;   // fondo más denso en oscuro: apps/app/ui/modules/reports.css
       defs.appendChild(pat);
     }
     p.style.fill = `url(#${made.get(color)})`; p.style.stroke = color; p.style.strokeWidth = '1px'; p.style.strokeDasharray = '3 2';

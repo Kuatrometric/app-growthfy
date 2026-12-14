@@ -1,4 +1,4 @@
-// Microinteracciones que el CSS solo no puede detectar (ver ui/motion.css).
+// Microinteracciones que el CSS solo no puede detectar (ver packages/ui/src/motion.css).
 //
 // Botones ocupados: casi todos los «Guardar» pasan a «Guardando…» y se deshabilitan mientras esperan la base
 // (`:disabled="busy" x-text="busy ? 'Guardando…' : 'Guardar'"`). Acá se mira solo el atributo `disabled` de los
@@ -185,7 +185,7 @@ export function startMotion(root = document.body) {
 }
 
 /**
- * Al entrar o salir de .dark, apaga las transiciones de CSS durante dos cuadros (.theme-switching en <html>, ui/motion.css):
+ * Al entrar o salir de .dark, apaga las transiciones de CSS durante dos cuadros (.theme-switching en <html>, packages/ui/src/motion.css):
  * si no, las tarjetas, las filas y el menú animan el color y se ven un instante con el fondo claro y el texto del tema oscuro.
  * Lo observa en <html> para cubrir cualquier camino (menú, sistema, otra pestaña).
  */

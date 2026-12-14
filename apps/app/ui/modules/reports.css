@@ -1,4 +1,4 @@
-/* Reportes (js/modules/reports.js · views/reports.html). Reusa .viz-panel, .tbl, .segmented, .empty-state y .skeleton de las capas compartidas de ui/. */
+/* Reportes (apps/app/js/modules/reports.js · apps/app/views/reports.html). Reusa .viz-panel, .tbl, .segmented, .empty-state y .skeleton de las capas compartidas de ui/. */
 
 /* ---------- cabecera: rango ---------- */
 .rp-range { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: var(--space-8); }

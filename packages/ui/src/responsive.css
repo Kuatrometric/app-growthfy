@@ -128,7 +128,7 @@
 .seg-scroll { max-width: 100%; overflow-x: auto; scrollbar-width: none; }
 .seg-scroll button { flex-shrink: 0; }
 /* Desborde horizontal con pista: la tira que no entra se desplaza de costado y se funde en el borde derecho mientras quede algo
-   por ver (.has-more lo pone js/scroll-fade.js, que además trae a la vista la opción activa). En el teléfono, las pestañas de
+   por ver (.has-more lo pone packages/ui/src/scroll-fade.js, que además trae a la vista la opción activa). En el teléfono, las pestañas de
    pantalla dejan de saltar de fila: con dos o tres filas el subrayado quedaba en la primera. */
 :is(.seg-scroll, .cl-tabs.page-tabs, .rp-tabs, .crm-mseg, .week-strip, .rp-chan, .st-toc, .list-wrap).has-more { mask-image: linear-gradient(90deg, #000 calc(100% - 2rem), transparent); }
 @media (max-width: 40rem) {
@@ -282,7 +282,7 @@
 @media (hover: none) {
   .touch-hint { display: block; font-size: var(--fs-xs); font-weight: 400; color: var(--muted-foreground); }
   .touch-hint.inline { display: inline; font-size: inherit; }
-}/* Piezas propias de Growthfy que no están en las capas compartidas de ui/. Cada módulo tiene su CSS en ui/modules/. */
+}/* Piezas propias de Growthfy que no están en las capas compartidas de ui/. Cada módulo tiene su CSS en apps/app/ui/modules/. */
 
 @media (prefers-reduced-motion: reduce) { .tp-dot { animation: none; } }
 
@@ -302,7 +302,7 @@
 @media (max-width: 40rem) {
   .page-head [data-popover][data-align="end"] { inset-inline-end: auto; inset-inline-start: 0; transform-origin: top left; }
   /* Ningún menú pasa el ancho de la pantalla (el de usuario medía ~400 px por su renglón más largo); las opciones del de usuario parten renglón.
-     Si igual se sale por la posición del botón, keepPopoversOnScreen (js/shell.js) lo corre hacia adentro. */
+     Si igual se sale por la posición del botón, keepPopoversOnScreen (apps/app/js/shell.js) lo corre hacia adentro. */
   [data-popover], #user-menu [data-popover] { max-width: calc(100vw - 1rem); }
   #user-menu [data-popover] [role^="menuitem"] { white-space: normal; }
   #user-menu [data-popover] { max-height: calc(100dvh - 6rem); overflow-y: auto; }   /* se abre hacia arriba desde el pie del menú: con el teclado o en horizontal no entraba */

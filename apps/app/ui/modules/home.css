@@ -1,4 +1,4 @@
-/* Inicio (js/modules/home.js · views/home.html). Reusa .viz-panel, .burn, .pace-*, .empty-state, .mini-list y .due de las capas compartidas de ui/ / las capas de ui/. */
+/* Inicio (apps/app/js/modules/home.js · apps/app/views/home.html). Reusa .viz-panel, .burn, .pace-*, .empty-state, .mini-list y .due de las capas compartidas de ui/ / las capas de ui/. */
 
 .home-month .select { min-width: 13rem; }
 .home { --home-gap: 1rem; }

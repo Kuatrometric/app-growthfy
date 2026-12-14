@@ -1,4 +1,4 @@
-// Integrantes de IA (20261214000100_ai_agents, 20261215000100_ai_teammates): datos para Equipo (js/modules/team.js). Una IA es un integrante más
+// Integrantes de IA (20261214000100_ai_agents, 20261215000100_ai_teammates): datos para Equipo (apps/app/js/modules/team.js). Una IA es un integrante más
 // que entra por el MCP en vez de por email: su «contraseña» es su token (va a la bóveda de su Grok Bot) y, opcional, la rutina (URL + key del
 // webhook de su Grok Bot) a donde le llegan las tareas que se le asignan y los mensajes con @. Sin pantalla propia: todo se hace en Equipo.
 // Permisos (la base los vuelve a validar): crear y editar agentes pide equipo:manage, o ia:manage si el rol del agente no tiene permisos que
@@ -89,5 +89,5 @@ const demoApi = {
 };
 const api = () => (demo ? demoApi : realApi);
 
-/** Datos de los integrantes de IA (la pantalla es Equipo: js/modules/team.js). */
+/** Datos de los integrantes de IA (la pantalla es Equipo: apps/app/js/modules/team.js). */
 export const agentsApi = () => api();

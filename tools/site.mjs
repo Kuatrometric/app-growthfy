@@ -8,10 +8,13 @@ import { fileURLToPath } from 'node:url';
 export const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 /** Carpetas que se publican, con la misma ruta que en el repo (así los imports relativos resuelven igual en disco, en el servidor y en dist/). Todo lo demás (tools/, apps/api, supabase/, tests/, docs/, .env…) nunca se sirve. */
 export const PUBLIC_DIRS = ['apps', 'packages'];
+/** Paquetes que carga el navegador. Los de servidor (packages/mcp, que tools/sync-shared.mjs copia a las Edge Functions) nunca se publican. */
+export const BROWSER_PACKAGES = ['core', 'connectors', 'ui', 'client'];
+const pkgs = BROWSER_PACKAGES.join('|');
 /** Qué se publica dentro de esas carpetas: de cada app solo js/, ui/, views/ y assets/; de cada paquete solo src/. Nunca package.json, README ni el HTML de entrada (que sale en la raíz). */
-export const isPublicPath = rel => { const p = rel.split(path.sep).join('/'); return /^apps\/(app|portal|admin)\/(js|ui|views|assets)\//.test(p) || /^packages\/[^/]+\/src\//.test(p); };
+export const isPublicPath = rel => { const p = rel.split(path.sep).join('/'); return /^apps\/(app|portal|admin)\/(js|ui|views|assets)\//.test(p) || new RegExp(`^packages/(${pkgs})/src/`).test(p); };
 /** Carpetas por las que se baja para llegar a lo público (para que el build no cree carpetas vacías de apps/api, etc.). */
-export const isPublicDir = rel => { const p = rel.split(path.sep).join('/'); return /^(apps|packages)$/.test(p) || /^apps\/(app|portal|admin)(\/|$)/.test(p) || /^packages\/[^/]+(\/|$)/.test(p); };
+export const isPublicDir = rel => { const p = rel.split(path.sep).join('/'); return /^(apps|packages)$/.test(p) || /^apps\/(app|portal|admin)(\/|$)/.test(p) || new RegExp(`^packages/(${pkgs})(/|$)`).test(p); };
 /** Páginas HTML de entrada: URL pública → archivo del repo. apps/portal/portal.html: vista pública para clientes (link privado con token); /admin (o apps/admin/admin.html): backoffice del producto (solo cuentas de app_developer); apps/app/privacidad.html: política de privacidad pública (la piden Meta y Google). */
 export const ENTRY_PAGES = {
   '/index.html': 'apps/app/index.html',

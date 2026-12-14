@@ -1,4 +1,4 @@
-// Base en memoria de la demo (?demo). Se arma una sola vez con js/demo/seed.js y la comparten todos los módulos:
+// Base en memoria de la demo (?demo). Se arma una sola vez con packages/client/src/demo/seed.js y la comparten todos los módulos:
 // lo que se crea en Clientes aparece en Proyectos, Horas, Facturación… hasta recargar la página.
 //
 // Reglas para los demoApi de los módulos (docs/MODULES.md):

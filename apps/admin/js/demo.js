@@ -1,4 +1,4 @@
-// Backoffice en modo demo (admin.html?demo): datos ficticios con la misma forma que devuelven las funciones bo_* de la base.
+// Backoffice en modo demo (apps/admin/admin.html?demo): datos ficticios con la misma forma que devuelven las funciones bo_* de la base.
 // Determinístico (mismo generador y misma semilla): las capturas y las pruebas siempre ven lo mismo.
 const DAY = 864e5, HOUR = 36e5;
 const delay = (ms = 120) => new Promise(r => setTimeout(r, ms));

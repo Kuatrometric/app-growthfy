@@ -1,4 +1,4 @@
-/* Backoffice del producto (admin.html). Usa los tokens de tokens.css y las piezas de las capas compartidas; acá solo el marco (menú lateral, KPIs, gráficos). */
+/* Backoffice del producto (apps/admin/admin.html). Usa los tokens de tokens.css y las piezas de las capas compartidas; acá solo el marco (menú lateral, KPIs, gráficos). */
 .bo { display: grid; grid-template-columns: 15.5rem minmax(0, 1fr); min-height: 100dvh; }
 .bo-center { min-height: 100dvh; display: grid; place-items: center; padding: var(--space-24); }
 .bo-card-msg { display: grid; gap: var(--space-14); justify-items: start; max-width: 28rem; }

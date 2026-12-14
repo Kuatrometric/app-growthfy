@@ -24,7 +24,7 @@
 
 /* ---------- Pantallas: al cambiar de sección, la pantalla entera aparece con un solo fundido corto ----------
    Sin cascada: todos los bloques entran juntos. (Las animaciones CSS se reinician cada vez que x-show muestra la
-   sección; por eso acá solo va la entrada de la pantalla. Lo que llega o cambia adentro lo anima js/motion.js.) */
+   sección; por eso acá solo va la entrada de la pantalla. Lo que llega o cambia adentro lo anima packages/ui/src/motion.js.) */
 @keyframes gf-page { from { opacity: 0; translate: 0 4px; } }
 .page > :not(dialog) { animation: gf-page 200ms var(--ease-out) backwards; }
 /* Pantallas de ingreso y del portal */
@@ -51,7 +51,7 @@
 .btn:hover:not(:disabled) > svg.i:has(use[href$="#bell"]) { rotate: -12deg; }
 .btn:hover:not(:disabled) > svg.i:has(use[href$="#copy"], use[href$="#pencil"], use[href$="#trash"]) { scale: 1.1; }
 
-/* Guardando…: el botón muestra un indicador y el cursor de espera (aria-busy lo pone js/motion.js) */
+/* Guardando…: el botón muestra un indicador y el cursor de espera (aria-busy lo pone packages/ui/src/motion.js) */
 .btn[aria-busy="true"] { cursor: progress; opacity: 0.85; }
 .btn[aria-busy="true"]::before { content: ""; flex: none; width: 0.875rem; height: 0.875rem; border-radius: 50%;
   border: 2px solid currentColor; border-right-color: transparent; opacity: 0.8; animation: gf-spin 0.7s linear infinite; }
@@ -146,9 +146,9 @@ details[open] > summary svg.i:last-child:has(use[href$="#chevron-right"]) { rota
 .savebar.is-visible { animation: gf-rise var(--dur-3) var(--ease-out); }
 
 /* ---------- Datos ---------- */
-/* Barras de progreso: cuando cambia el valor, la barra se desliza (al llegar, js/motion.js las hace crecer desde cero) */
+/* Barras de progreso: cuando cambia el valor, la barra se desliza (al llegar, packages/ui/src/motion.js las hace crecer desde cero) */
 :is(.progress > span, .cap-bar > span, .st-bar > span, .setup-bar i) { transition: width 600ms var(--ease-out); }
-/* Gráficos: al señalar una categoría o fila, las demás se apagan (la entrada la hace js/charts.js con datos nuevos) */
+/* Gráficos: al señalar una categoría o fila, las demás se apagan (la entrada la hace packages/ui/src/charts.js con datos nuevos) */
 .viz .viz-bar, .viz .viz-cell { transition: opacity var(--dur-2) var(--ease-out); }
 .viz svg.is-hover .viz-colg:not(.on) .viz-bar,
 .viz svg:has(.viz-row:hover) .viz-row:not(:hover) :is(.viz-bar, .viz-value, .viz-label) { opacity: 0.4; }
@@ -165,13 +165,13 @@ details[open] > summary svg.i:last-child:has(use[href$="#chevron-right"]) { rota
 .is-stale { transition: opacity var(--dur-2) var(--ease-out); }
 
 /* ---------- Dentro de cada vista ----------
-   Filas y tarjetas que llegan, bloques que aparecen, marcas de completar y barras que crecen: js/motion.js
+   Filas y tarjetas que llegan, bloques que aparecen, marcas de completar y barras que crecen: packages/ui/src/motion.js
    (Web Animations, solo cuando el contenido llega o cambia; no al volver a una sección ya cargada). */
 
-/* Cifras de los KPIs: cuentan hasta su valor (js/motion.js); con dígitos de ancho fijo la tarjeta no tiembla */
+/* Cifras de los KPIs: cuentan hasta su valor (packages/ui/src/motion.js); con dígitos de ancho fijo la tarjeta no tiembla */
 :is(.stat-value, .kpi-value, .rp-kpi-value, .bo-kpi-value) { font-variant-numeric: tabular-nums; }
 
-/* Completar: el título terminado se apaga con fundido (la marca salta desde js/motion.js) */
+/* Completar: el título terminado se apaga con fundido (la marca salta desde packages/ui/src/motion.js) */
 .tick { transition: background-color var(--dur-1) var(--ease-out), border-color var(--dur-1) var(--ease-out); }
 :is(.card-title, .g-link, .setup-step) { transition: color var(--dur-2) var(--ease-out), text-decoration-color var(--dur-2) var(--ease-out), opacity var(--dur-2); }
 
@@ -189,7 +189,7 @@ details[open] > summary svg.i:last-child:has(use[href$="#chevron-right"]) { rota
 /* Insignias de estado que cambian (p. ej. «Pendiente» → «Pagada»): el color cruza en lugar de saltar */
 .badge, .pace-dot, .tab-count { transition: background-color var(--dur-2) var(--ease-out), color var(--dur-2) var(--ease-out), border-color var(--dur-2) var(--ease-out); }
 
-/* Cambio de tema: fundido cruzado (js/shell.js usa View Transitions si el navegador las tiene) */
+/* Cambio de tema: fundido cruzado (apps/app/js/shell.js usa View Transitions si el navegador las tiene) */
 ::view-transition-old(root), ::view-transition-new(root) { animation-duration: 280ms; animation-timing-function: var(--ease-in-out); }
 
 /* ---------- Reducir movimiento: todo instantáneo, sin animaciones en bucle ---------- */
@@ -199,5 +199,5 @@ details[open] > summary svg.i:last-child:has(use[href$="#chevron-right"]) { rota
   .btn[aria-busy="true"]::before { border-right-color: currentColor; opacity: 0.4; }
   ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation: none !important; }
 }
-/* Cambio de tema: sin transiciones durante el cambio de clase (js/motion.js → freezeOnThemeChange) */
+/* Cambio de tema: sin transiciones durante el cambio de clase (packages/ui/src/motion.js → freezeOnThemeChange) */
 .theme-switching *, .theme-switching *::before, .theme-switching *::after { transition: none !important; }

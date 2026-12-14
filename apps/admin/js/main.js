@@ -1,7 +1,7 @@
-// Backoffice del producto (admin.html): métricas de todo Growthfy, agencias, usuarios y correos, visitas, reportes de error y logs.
+// Backoffice del producto (apps/admin/admin.html): métricas de todo Growthfy, agencias, usuarios y correos, visitas, reportes de error y logs.
 // Solo para las cuentas de app_developer: la base lo valida en cada función bo_* (migración 20261113000100_backoffice.sql) y en la RLS de
 // bug_report / app_log. Real: RPC con la sesión de Supabase (la misma del producto: si ya estás adentro, entrás directo).
-// Demo (?demo): js/admin/demo.js, sin base de datos.
+// Demo (?demo): apps/admin/js/demo.js, sin base de datos.
 import { cfg, demo, db, configured, check, store, helpers, downloadFile } from '../../../packages/ui/src/core.js';
 import { demoApi } from './demo.js';
 import { AGENCY_STATUS, agencyStatus, statusLabel, statusTone, pctDelta, filterAgencies, filterUsers, sortRows, chartSvg, total, toCsv, attentionItems, ratio, daysSince } from './model.js';

@@ -1,5 +1,5 @@
-// Portal público del cliente (portal.html): propuesta, aprobación de contenidos o portal completo según el link (#t=<token>).
-// Real: RPC portal_get / portal_act con la clave pública (anon), sin sesión. Demo (?demo): js/portal/demo.js sobre la base en memoria.
+// Portal público del cliente (apps/portal/portal.html): propuesta, aprobación de contenidos o portal completo según el link (#t=<token>).
+// Real: RPC portal_get / portal_act con la clave pública (anon), sin sesión. Demo (?demo): apps/portal/js/demo.js sobre la base en memoria.
 import { tokenFromHash } from '../../../packages/core/src/share.js';
 import * as A from '../../../packages/core/src/agency.js';
 import { inkOn, lines } from '../../../packages/core/src/strategy.js';
@@ -15,7 +15,7 @@ const cfg = window.APP_CONFIG || {};
 const demo = new URLSearchParams(location.search).has('demo');
 const configured = !!(cfg.SUPABASE_URL && cfg.SUPABASE_ANON_KEY);
 const SUPABASE_UMD = 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.118.0/dist/umd/supabase.js';
-const SUPABASE_SRI = 'sha384-TcHRA3zBbn+Lexh5n+Oil4guNPOS3rjNDpGRAN46u/s/mB2IZ50ceC6TYDU2yvgK';   // mismo hash que index.html y admin.html: cambia junto con la versión
+const SUPABASE_SRI = 'sha384-TcHRA3zBbn+Lexh5n+Oil4guNPOS3rjNDpGRAN46u/s/mB2IZ50ceC6TYDU2yvgK';   // mismo hash que apps/app/index.html y apps/admin/admin.html: cambia junto con la versión
 const loadScript = (src, integrity) => new Promise((res, rej) => { const s = document.createElement('script'); s.src = src; if (integrity) Object.assign(s, { integrity, crossOrigin: 'anonymous', referrerPolicy: 'no-referrer' }); s.onload = res; s.onerror = () => rej(new Error('No se pudo cargar ' + src)); document.head.appendChild(s); });
 
 // supabase-js solo si hay backend configurado (y antes de core.js, que crea su cliente al importarse)

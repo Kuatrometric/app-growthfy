@@ -1,4 +1,4 @@
-/* Conectar con IA (js/modules/assistant.js) */
+/* Conectar con IA (apps/app/js/modules/assistant.js) */
 .drawer.as-drawer[data-side="right"] > article { width: min(100vw, 54rem); }
 .as-title { margin: var(--space-4) 0 0; font-size: var(--fs-3xl); font-weight: 600; letter-spacing: -0.02em; }
 .as-how { display: grid; gap: var(--space-6); padding: var(--space-14) var(--space-16); border: 1px solid var(--border); border-radius: var(--radius); background: var(--card); }
