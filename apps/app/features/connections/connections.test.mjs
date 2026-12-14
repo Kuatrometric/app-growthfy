@@ -14,7 +14,7 @@ import * as META from '../../../../packages/connectors/src/meta-ads.js';
 // core.js lee window/location al importarse: se simula un navegador mínimo en modo demo.
 globalThis.window ??= globalThis;
 globalThis.location ??= { search: '?demo', hash: '', pathname: '/' };
-const M = await import('../../../../apps/app/features/connections/connections.js');
+const M = { ...(await import('./connections.js')), ...(await import('../../../../packages/client/src/connections/model.js')), ...(await import('../../../../packages/client/src/connections/demo.js')) };
 const { table } = await import('../../../../packages/client/src/demo/db.js');
 // Los escenarios de una sola conexión requieren clientes sin otras cuentas del mismo proveedor.
 const unassigned = (client, provider) => !table('connection_account').rows().some(a =>

@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 
 globalThis.window ??= globalThis;
 globalThis.location ??= { search: '?demo', hash: '', pathname: '/' };
-const C = await import('../../../../apps/app/features/capacity/capacity.js');
+const C = { ...(await import('./capacity.js')), ...(await import('../../../../packages/client/src/capacity/demo.js')) };
 
 const AL = (member_id, project_id, week_start, minutes) => ({ member_id, project_id, week_start, minutes });
 

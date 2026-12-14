@@ -12,8 +12,6 @@ import { weekLock, weekLockMessage, sheetState, SHEET_STATUS, suggestProject, pr
 import { toCsv } from '../../../../packages/core/src/text.js';
 import { api } from '../../../../packages/client/src/time/index.js';
 import { MAX_MIN, MSG, P, byDateDesc, validateEntry } from '../../../../packages/client/src/time/model.js';
-export { demoCalendarEvents } from '../../../../packages/client/src/time/demo.js';
-export { MAX_MIN, validateEntry } from '../../../../packages/client/src/time/model.js';
 
 export const LONG_TIMER_MIN = 600;            // > 10 h: se pide confirmar antes de guardar
 

@@ -9,8 +9,6 @@ import { SERVICES, TEAM_SIZES, MODULE_INFO, normalizeProfile, recommendedModules
 import { sampleInfo, loadSampleData } from '../../../../packages/client/src/sample/index.js';
 import { api } from '../../../../packages/client/src/agency/index.js';
 import { ALERT_RULES, ALWAYS_ON, MANAGE, SOURCES, TAX, alertErrors, fxProblem, settingsErrors } from '../../../../packages/client/src/agency/model.js';
-export { settingsProblem } from '../../../../packages/client/src/agency/demo.js';
-export { ALERT_RULES, alertErrors, fxProblem, issuerDataErrors, settingsErrors } from '../../../../packages/client/src/agency/model.js';
 
 const STALE_DAYS = 7;
 const CONTACT_KEYS = ['contact_email', 'contact_whatsapp', 'contact_phone', 'website', 'payment_instructions', 'payment_link', 'document_footer'];

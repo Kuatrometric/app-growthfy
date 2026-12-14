@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 
 globalThis.window ??= globalThis;
 globalThis.location ??= { search: '?demo', hash: '', pathname: '/' };
-const C = await import('../../../../apps/app/features/content/content.js');
+const C = { ...(await import('./content.js')), ...(await import('../../../../packages/client/src/content/model.js')), ...(await import('../../../../packages/client/src/content/demo.js')) };
 
 const item = (status, extra = {}) => ({ id: 'ci1', status, assigned_to: 'm5', publish_on: '2026-11-05', ...extra });
 const mgr = { canManage: true, meId: 'm1' }, mine = { canManage: false, meId: 'm5' }, other = { canManage: false, meId: 'm3' };

@@ -1,5 +1,5 @@
 -- agency_reports('2026-10-01', '2026-11-30') sobre _fixture_metrics + _fixture_phase2. Los valores esperados salen de correr
--- buildAgencyReports (js/modules/reports.js, con agency.js) con los mismos datos; los porcentajes se comparan con un decimal (r1 del front).
+-- buildAgencyReports (packages/client/src/reports/demo.js, con agency.js) con los mismos datos; los porcentajes se comparan con un decimal (r1 del front).
 -- Incluye el retainer cancelado de Cliente Cuatro (corre hasta el 05/11): cuenta en el MRR de octubre y noviembre (agency.retainerCounts),
 -- su baja es contracción y no churn de MRR en noviembre, y su cliente es el churn del mes.
 BEGIN;

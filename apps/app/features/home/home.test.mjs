@@ -5,7 +5,9 @@ import assert from 'node:assert/strict';
 
 globalThis.window ??= globalThis;
 globalThis.location ??= { search: '?demo', hash: '' };
-const { buildAgencyMetrics, invoiceBalancesAsOf, asOfFor, buildRetainers, groupMyTasks, weekOf, expectedByToday, utilizationWindow, byRisk, setupSteps } = await import('../../../../apps/app/features/home/home.js');
+const { buildAgencyMetrics, invoiceBalancesAsOf, asOfFor, utilizationWindow } = await import('../../../../packages/client/src/home/demo.js');
+const { buildRetainers, weekOf, byRisk } = await import('../../../../packages/client/src/home/model.js');
+const { groupMyTasks, expectedByToday, setupSteps } = await import('./home.js');
 const { demoDb, demoToday } = await import('../../../../packages/client/src/demo/db.js');
 const A = await import('../../../../packages/core/src/agency.js');
 

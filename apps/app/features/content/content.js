@@ -17,8 +17,6 @@ import { IDEA_ANGLES, ANGLE_LABEL, SOURCE_KINDS, SOURCE_LABEL, OUTPUT_FORMATS, F
 import { cap } from '../../../../packages/core/src/text.js';
 import { api } from '../../../../packages/client/src/content/index.js';
 import { DONE, EMPTY, MANAGE, NO_EDIT, TRANSITIONS, VIEW, WRITABLE, clearsApproval, fmt, isHttps, itemErrors, needsAction, statusError } from '../../../../packages/client/src/content/model.js';
-export { demoApi, validateItem } from '../../../../packages/client/src/content/demo.js';
-export { ASSIGNEE_TARGETS, NO_EDIT, TRANSITIONS, canTransition, clearsApproval, isHttps, itemErrors, needsAction, statusError } from '../../../../packages/client/src/content/model.js';
 
 export const STATUSES = Object.keys(LABELS.contentStatus);
 export const CHANNELS = Object.keys(LABELS.contentChannel);

@@ -13,8 +13,6 @@ import { waLink, telHref, textOrNull } from '../../../../packages/core/src/text.
 import { isCrmAdmin, dealDeleteText, confirmsName, MIGRATION as DELETE_MIGRATION } from '../../../../packages/core/src/delete.js';
 import { api } from '../../../../packages/client/src/crm/index.js';
 import { ACT_KINDS, CLOSED_STAGES, KINDS, MANAGE, NO_EDIT, OPEN_STAGES, REASONS, SOURCES, STAGES, VIEW, dealIssues, movePatch, validateDeal, validateDealActivity } from '../../../../packages/client/src/crm/model.js';
-export { clientFromDeal, validateMove } from '../../../../packages/client/src/crm/demo.js';
-export { CLOSED_STAGES, OPEN_STAGES, STAGES, dealIssues, movePatch, probabilityFor, validateDeal, validateDealActivity } from '../../../../packages/client/src/crm/model.js';
 
 export const STALE_DAYS = 14;
 

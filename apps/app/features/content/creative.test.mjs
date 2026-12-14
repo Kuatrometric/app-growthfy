@@ -8,8 +8,8 @@ globalThis.location ??= { search: '?demo', hash: '', pathname: '/' };
 
 const CR = await import('../../../../packages/core/src/creative.js');
 const MA = await import('../../../../packages/connectors/src/meta-ads.js');
-const ST = await import('../../../../apps/app/features/strategy/strategy.js');
-const CC = await import('../../../../apps/app/features/content/content.js');
+const ST = { ...(await import('../strategy/strategy.js')), ...(await import('../../../../packages/client/src/strategy/demo.js')) };
+const CC = { ...(await import('./content.js')), ...(await import('../../../../packages/client/src/content/demo.js')) };
 const PM = await import('../../../../packages/client/src/portal/model.js');
 const PD = await import('../../../../packages/client/src/portal/demo.js');
 const { CHANNELS, FORMATS } = await import('../../../../packages/core/src/strategy.js');

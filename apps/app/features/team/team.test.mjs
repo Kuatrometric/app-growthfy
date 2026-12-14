@@ -5,8 +5,11 @@ import assert from 'node:assert/strict';
 // core.js lee window/location al importarse: se simula un navegador mínimo en modo demo (sin Supabase).
 globalThis.window ??= globalThis;
 globalThis.location ??= { search: '?demo', hash: '', origin: 'http://localhost' };
-const { teamProblem, withMember, withRole, memberFieldsProblem, permsProblem, togglePerm } = await import('../../../../apps/app/features/team/team.js');
-const { settingsProblem, settingsErrors, issuerDataErrors, alertProblem, fxProblem, parseRate, latestRates, ALERT_DEFAULTS } = await import('../../../../apps/app/features/agency/agency.js');
+const { teamProblem, withMember, withRole, memberFieldsProblem, permsProblem } = await import('../../../../packages/client/src/team/model.js');
+const { togglePerm } = await import('./team.js');
+const { settingsProblem } = await import('../../../../packages/client/src/agency/demo.js');
+const { settingsErrors, issuerDataErrors, fxProblem } = await import('../../../../packages/client/src/agency/model.js');
+const { alertProblem, parseRate, latestRates, ALERT_DEFAULTS } = await import('../agency/agency.js');
 const { CODES } = await import('../../../../packages/core/src/rbac.js');
 
 const roles = [

@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 // core.js lee window/location al importarse: se simula un navegador mínimo en modo demo.
 globalThis.window ??= globalThis;
 globalThis.location ??= { search: '?demo', hash: '', pathname: '/' };
-const P = await import('../../../../apps/app/features/projects/projects.js');
+const P = { ...(await import('./projects.js')), ...(await import('../../../../packages/client/src/projects/model.js')), ...(await import('../../../../packages/client/src/projects/demo.js')) };
 const A = await import('../../../../packages/core/src/agency.js');
 
 const retainer = (extra = {}) => ({ id: 'p1', client_id: 'c1', name: 'Social + Ads', kind: 'retainer', status: 'active', currency: 'ARS', fee_cents: 90000000, pricing: 'fixed',

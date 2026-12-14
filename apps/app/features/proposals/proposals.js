@@ -13,8 +13,6 @@ import { acceptError, rejectError, buildConversion, REJECT_CODES, rejectInputErr
 import { brandMark, contactLines } from '../../../../packages/core/src/brand.js';
 import { api } from '../../../../packages/client/src/proposals/index.js';
 import { MANAGE, NO_PERM, VIEW, activeLink, itemIssue, linkExpiry, proposalIssues } from '../../../../packages/client/src/proposals/model.js';
-export { duplicateOf, nextNumber, proposalError } from '../../../../packages/client/src/proposals/demo.js';
-export { activeLink, itemIssue, proposalIssues } from '../../../../packages/client/src/proposals/model.js';
 
 export const itemError = (it, i) => itemIssue(it, i)?.message || '';
 

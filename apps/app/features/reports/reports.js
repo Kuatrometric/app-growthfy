@@ -11,9 +11,6 @@ import * as viz from '../../../../packages/ui/src/charts.js';
 import { esc, toCsv, cap } from '../../../../packages/core/src/text.js';
 import { api } from '../../../../packages/client/src/reports/index.js';
 import { KPI_CHANNELS, dupMsg, r1, reportCurrency } from '../../../../packages/client/src/reports/model.js';
-export { isMissingColumn } from '../../../../packages/client/src/reports/real.js';
-export { buildAgencyReports, kpiRowError } from '../../../../packages/client/src/reports/demo.js';
-export { KPI_CHANNELS } from '../../../../packages/client/src/reports/model.js';
 
 const dayOf = ts => (ts ? String(ts).slice(0, 10) : '');
 export const MAX_RANGE_MONTHS = 36;

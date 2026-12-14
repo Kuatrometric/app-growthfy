@@ -16,8 +16,6 @@ import * as A from '../../../../packages/core/src/agency.js';
 import { adjustApplied } from '../../../../packages/core/src/alerts.js';
 import { api } from '../../../../packages/client/src/projects/index.js';
 import { EDIT, FEES, MANAGE, NAME_MAX, NAME_MIN, VIEW, editFeeOptional, monthName, nextAdjustAfter, normalizeProject, validateDeliverable, validateProject } from '../../../../packages/client/src/projects/model.js';
-export { EDIT_FIELDS, computePeriods, demoApi, feeTramo, isEditPatch, isStatusPatch } from '../../../../packages/client/src/projects/demo.js';
-export { addMonthsDate, editFeeOptional, nextAdjustAfter, normalizeProject, validateDeliverable, validateProject } from '../../../../packages/client/src/projects/model.js';
 
 export { adjustApplied };
 
