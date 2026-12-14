@@ -1,7 +1,7 @@
 # Growthfy
 
 Growthfy is an operating system for marketing and growth agencies. It brings clients, retainers and projects, tasks, hours, invoicing, expenses, and profitability together in one place.
-It is a multi-agency SaaS: each agency is a tenant, isolated by RLS in Supabase. It uses Basecoat 1.1.0 and Alpine 3.17.5 via CDN, with no build step or dependencies, and includes a demo mode (`?demo`) that works without a backend.
+It is a multi-agency SaaS: each agency is a tenant, isolated by RLS in Supabase. It uses Basecoat 1.1.0 and Alpine 3.17.5 via CDN, with no build step or dependencies, and includes a demo mode (`?demo`) that works without a backend. New UI is built in React with TanStack Query and Router in `apps/web` (bundled by Vite, served at `/web/`), on top of a project-agnostic base in `packages/react`: see [docs/REACT.md](docs/REACT.md).
 
 - Research and scope: [docs/RESEARCH.md](docs/RESEARCH.md)
 - Data model, RPCs, metrics, and alerts (the contract): [docs/DATA-MODEL.md](docs/DATA-MODEL.md)
@@ -87,6 +87,8 @@ apps/app/features/<id>/        one folder per screen: <id>.js (component), <id>.
 packages/client/src/<id>/      API per screen: real.js (Supabase), demo.js (in-memory), model.js (shared rules) and index.js (api())
 tools/                local server, build, inventory and smoke scripts; tools/site.mjs holds the public config and CSP
 packages/core/src/    pure business rules, no DOM or network (agency.js: consumption, rollover, margin, MRR, invoices, CUIT) and rbac.js (module:action permissions, matching the database)
+apps/web/                 React + TanStack Query/Router app in strict TypeScript, bundled by Vite and served at /web/ (docs/REACT.md)
+packages/react/src/       project-agnostic React + TanStack base in TypeScript: query client, cache keys, router, permissions, error boundary
 packages/connectors/src/  GA4, Google Ads, Meta Ads, Search Console, MCP client and connection rules
 packages/mcp/src/         MCP server logic (protocol, tools, validation); the mcp Edge Function is a thin layer over it
 apps/                 deployed: app, portal, admin and api (apps/api/supabase). packages/ = imported: core, client, connectors, mcp, ui. The browser URLs mirror the repo paths (/apps/app/js/…, /packages/ui/src/…); the pages are served at /, /portal.html, /admin and /privacidad.html

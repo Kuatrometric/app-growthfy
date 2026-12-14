@@ -5,7 +5,7 @@ description: Suma una pantalla a la app de Growthfy completa, con su ruta, su ca
 
 # Nueva pantalla
 
-Esta skill hace UNA cosa: que una pantalla nueva entre completa y en su lugar. No decide qué pantalla hacer (eso es `analizar-antes-de-codear`) ni cómo se ve (eso es `ui-para-gente-que-no-lee` y `docs/STYLE-GUIDE.md`). Decide qué archivos lleva, quién habla con la base y cómo se verifica. Toma de [bulletproof-react](https://github.com/alan2207/bulletproof-react) (MIT) dos ideas, una pantalla que no importa de otra y cada llamada a la API declarada aparte, y las baja a cómo ya trabaja este repo.
+Esta skill hace UNA cosa: que una pantalla nueva entre completa y en su lugar. No decide qué pantalla hacer (eso es `analizar-antes-de-codear`) ni cómo se ve (eso es `ui-para-gente-que-no-lee` y `docs/STYLE-GUIDE.md`). Decide qué archivos lleva, quién habla con la base y cómo se verifica. Es para las pantallas de Alpine de `apps/app`; una feature de React en `apps/web` sigue `docs/REACT.md`. Toma de [bulletproof-react](https://github.com/alan2207/bulletproof-react) (MIT) dos ideas, una pantalla que no importa de otra y cada llamada a la API declarada aparte, y las baja a cómo ya trabaja este repo.
 
 ## Postura
 

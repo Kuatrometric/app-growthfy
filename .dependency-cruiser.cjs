@@ -42,6 +42,41 @@ module.exports = {
       to: { path: '^packages/' },
     },
     {
+      name: 'react-agnostico',
+      comment: 'packages/react es la base de React y TanStack para cualquier proyecto: solo importa de sí mismo y de librerías de npm (nada de Growthfy).',
+      severity: 'error',
+      from: { path: '^packages/react/' },
+      to: { pathNot: '^(packages/react/|node_modules/)' },
+    },
+    {
+      name: 'web-sin-alpine',
+      comment: 'apps/web no carga código que depende de Alpine o de window.supabase (packages/client y el núcleo de packages/ui). Los estilos y theme.js sí.',
+      severity: 'error',
+      from: { path: '^apps/web/' },
+      to: { path: '^packages/(client/|ui/src/(core|alpine|charts|motion|scroll-fade)\\.js$)' },
+    },
+    {
+      name: 'web-capas',
+      comment: 'En apps/web las dependencias bajan: app/ compone features/, y features/, components/ y lib/ nunca importan de app/.',
+      severity: 'error',
+      from: { path: '^apps/web/src/(features|components|lib)/' },
+      to: { path: '^apps/web/src/app/' },
+    },
+    {
+      name: 'web-features-separadas',
+      comment: 'Una feature de apps/web no importa de otra: lo compartido va a components/ o lib/, o a un paquete.',
+      severity: 'error',
+      from: { path: '^apps/web/src/features/([^/]+)/', pathNot: TESTS },
+      to: { path: '^apps/web/src/features/', pathNot: '^apps/web/src/features/$1/' },
+    },
+    {
+      name: 'web-features-por-index',
+      comment: 'Desde afuera, una feature de apps/web se usa por su index.ts, nunca por sus carpetas internas.',
+      severity: 'error',
+      from: { path: '^apps/web/src/', pathNot: '^apps/web/src/features/' },
+      to: { path: '^apps/web/src/features/[^/]+/.+', pathNot: '^apps/web/src/features/[^/]+/index\\.(js|ts)$' },
+    },
+    {
       name: 'sin-ciclos-en-paquetes',
       comment: 'Sin dependencias circulares dentro de los paquetes.',
       severity: 'error',
@@ -58,7 +93,9 @@ module.exports = {
   ],
   options: {
     doNotFollow: { path: 'node_modules' },
-    exclude: { path: '(^|/)node_modules/|^dist/|^apps/api/supabase/tests/local/' },
+    exclude: { path: '(^|/)node_modules/|^dist/|^apps/web/dist/|^apps/api/supabase/tests/local/' },
     moduleSystems: ['es6'],
+    // Los paquetes del monorepo se importan por nombre (@growthfy/react) y resuelven por su campo «exports».
+    enhancedResolveOptions: { exportsFields: ['exports'], conditionNames: ['import', 'default'] },
   },
 };

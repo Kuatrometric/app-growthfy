@@ -34,9 +34,17 @@ test('cada regla falla ante una violación a propósito', { skip: !existsSync(BI
     put('apps/app/features/b/b.js', "import './no-existe.js';\n");                                       // sin-modulos-inexistentes
     put('apps/app/features/b/b.test.mjs', "import '../a/a.js';\n");                                      // un test sí puede cruzar
     put('apps/api/supabase/functions/f/crypto.js', "import '../../../../../packages/core/src/a.js';\n"); // edge-functions-con-shared
+    put('packages/react/src/q.ts', "import '../../core/src/a.js';\nexport const q: number = 1;\n");     // react-agnostico
+    put('packages/client/src/x.js', 'export const x = 1;\n');
+    put('apps/web/src/main.tsx', "import '../../../packages/client/src/x.js';\n");                      // web-sin-alpine
+    put('apps/web/src/lib/q.ts', "import '../app/index.tsx';\n");                                       // web-capas
+    put('apps/web/src/app/index.tsx', "import '../features/a/api/get.ts';\n");                          // web-features-por-index
+    put('apps/web/src/features/a/api/get.ts', "import '../../b/index.ts';\n");                          // web-features-separadas
+    put('apps/web/src/features/b/index.ts', 'export const b: number = 1;\n');
     const r = cruise(dir), out = r.stdout + r.stderr;
     assert.notEqual(r.status, 0, 'tiene que fallar');
-    for (const rule of ['core-es-puro', 'paquetes-sin-apps', 'apps-separadas', 'pantallas-separadas', 'edge-functions-con-shared', 'sin-ciclos-en-paquetes', 'sin-modulos-inexistentes'])
+    for (const rule of ['core-es-puro', 'paquetes-sin-apps', 'apps-separadas', 'pantallas-separadas', 'edge-functions-con-shared', 'sin-ciclos-en-paquetes', 'sin-modulos-inexistentes',
+      'react-agnostico', 'web-sin-alpine', 'web-capas', 'web-features-separadas', 'web-features-por-index'])
       assert.match(out, new RegExp(`\\b${rule}\\b`), `${rule} no se disparó:\n${out}`);
     assert.doesNotMatch(out, /b\.test\.mjs/, 'los tests pueden cruzar pantallas');
   } finally { rmSync(dir, { recursive: true, force: true }); }

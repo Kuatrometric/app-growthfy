@@ -91,6 +91,28 @@ Cada pantalla es una carpeta `apps/app/features/<id>/`: `<id>.js` (realApi + dem
 
 Las Edge Functions no importan de `packages/`: usan la copia generada en `apps/api/supabase/functions/_shared/` (8 archivos, `node tools/sync-shared.mjs`; `npm test` falla si quedó vieja).
 
+## React y TanStack (`apps/web/` y `packages/react/`)
+
+`apps/web` se arma con Vite y se publica en `/web/`. Features (1, `apps/web/src/features/`): `permissions`. Cómo se suma una: `docs/REACT.md`.
+
+| Archivo de `packages/react/src/` (TypeScript, agnóstico del proyecto) | Qué dice su encabezado |
+|---|---|
+| `packages/react/src/app-provider.ts` | Todo lo que una app necesita alrededor de sus pantallas, en un solo componente: caché de datos, permisos y corte de errores. |
+| `packages/react/src/error-boundary.ts` | Corta un error de render en una parte de la pantalla y ofrece reintentar. Con TanStack Query, el reintento también |
+| `packages/react/src/index.ts` | Base de React y TanStack, agnóstica del proyecto. Qué es cada cosa y cómo se usa: docs/REACT.md. |
+| `packages/react/src/permissions.ts` | Permisos en la interfaz: solo muestran u ocultan. El que decide es el backend. |
+| `packages/react/src/query.ts` | Cliente de TanStack Query con valores por defecto para apps de gestión, y la fábrica de claves de caché de cada dominio. |
+| `packages/react/src/router.ts` | Router de TanStack con el historial elegido por el proyecto y el QueryClient en el contexto de las rutas, |
+
+| Librería de npm (`apps/web/package.json`) | Versión | Uso |
+|---|---|---|
+| `@tanstack/react-query` | 5.108.4 | navegador |
+| `@tanstack/react-router` | 1.170.46 | navegador |
+| `react` | 19.3.1 | navegador |
+| `react-dom` | 19.3.1 | navegador |
+| `@vitejs/plugin-react` | 6.3.0 | build |
+| `vite` | 8.4.0 | build |
+
 ## Migraciones (82, `apps/api/supabase/migrations/`)
 
 Se aplican en orden de nombre. Última versión: `20261224001400`; una migración nueva va **después** de esa.
@@ -198,7 +220,7 @@ Se aplican en orden de nombre. Última versión: `20261224001400`; una migració
 
 ## Tests
 
-- Node: **40** archivos transversales `tests/*.test.mjs` y **23** junto a su pantalla `apps/app/features/<id>/*.test.mjs`, más `tests/smoke.mjs` (los corre `npm test`).
+- Node: **41** archivos transversales `tests/*.test.{mjs,ts}` y **23** junto a su pantalla `apps/app/features/<id>/*.test.mjs`, más `tests/smoke.mjs` (los corre `npm test`).
 - Navegador: **6** recorridos `tests/*-browser.js` (`invoice-browser.js`, `login-browser.js`, `meta-publish-browser.js`, `profitability-browser.js`, `routes-browser.js`, `views-browser.js`).
 - SQL: **73** archivos `apps/api/supabase/tests/*.test.sql` sobre Postgres embebido (`cd apps/api/supabase/tests/local && npm install && npm test`).
 - De punta a punta con Postgres local: `creative-image-e2e.mjs`, `mcp-e2e.mjs`, `meta-publish-e2e.mjs`, `run.mjs`, `webhook-e2e.mjs`.
@@ -259,6 +281,7 @@ Se aplican en orden de nombre. Última versión: `20261224001400`; una migració
 | `docs/CONNECTORS.md` | Conectores de datos (Fase 3): investigación |
 | `docs/DATA-MODEL.md` | Modelo de datos de Growthfy (Fase 1) |
 | `docs/MODULES.md` | Cómo se escribe un módulo de Growthfy |
+| `docs/REACT.md` | React y TanStack en Growthfy |
 | `docs/RESEARCH.md` | Growthfy: research para un sistema operativo de agencia |
 | `docs/STYLE-GUIDE.md` | Guía de estilo de Growthfy |
 | `docs/WEBHOOKS.md` | Webhooks salientes → «Growthfy Watch» |
