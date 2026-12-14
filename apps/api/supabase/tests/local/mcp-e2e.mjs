@@ -12,7 +12,7 @@ import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import EmbeddedPostgres from 'embedded-postgres';
 import pg from 'pg';
-import { handleMcp } from '../../functions/mcp/handler.js';
+import { handleMcp } from '../../../../../packages/mcp/src/handler.js';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const SUPA = path.resolve(HERE, '../..');

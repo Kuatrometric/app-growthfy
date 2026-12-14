@@ -22,6 +22,7 @@ export const SHARED = [
   ['connectors', 'meta-ads.js'],
   ['connectors', 'search-console.js'],
   ['core', 'arca.js'],
+  ['mcp', 'handler.js'],
 ];
 
 const header = source => `// Generado por tools/sync-shared.mjs desde ${source}. No editar acá: se edita el original y se corre \`node tools/sync-shared.mjs\`.\n`;

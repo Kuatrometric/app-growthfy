@@ -60,12 +60,12 @@ export async function collect() {
     // Lo que la función importa de apps/api/supabase/functions/_shared/ (la copia generada por tools/sync-shared.mjs) y los archivos propios que repiten
     // el nombre de uno de packages/ (no son copias: son otro archivo, p. ej. notify.js).
     const shared = [...new Set(files.filter(f => /\.(js|ts)$/.test(f)).flatMap(f => [...read(`apps/api/supabase/functions/${name}/${f}`).matchAll(/from '\.\.\/_shared\/([\w-]+\.js)'/g)].map(m => m[1])))].sort();
-    const copies = files.filter(f => f.endsWith('.js') && (exists('packages/core/src/' + f) || exists('packages/connectors/src/' + f))).map(f => ({ file: f }));
+    const copies = files.filter(f => f.endsWith('.js') && (exists('packages/core/src/' + f) || exists('packages/connectors/src/' + f) || exists('packages/mcp/src/' + f))).map(f => ({ file: f }));
     return { name, files, shared, copies, inReadme: fnReadme.includes('`' + name + '`') || fnReadme.includes(name + '/'), summary: summary(`apps/api/supabase/functions/${name}/index.ts`, '//') };
   });
 
   const pkgFiles = pkg => list(`packages/${pkg}/src`, f => f.endsWith('.js')).map(f => ({ file: `packages/${pkg}/src/${f}`, summary: summary(`packages/${pkg}/src/${f}`, '//') }));
-  const dataFiles = pkgFiles('core'), connectorFiles = pkgFiles('connectors');
+  const dataFiles = pkgFiles('core'), connectorFiles = pkgFiles('connectors'), mcpFiles = pkgFiles('mcp');
   const sharedFiles = list('apps/api/supabase/functions/_shared', f => f.endsWith('.js'));
 
   const tests = {
@@ -97,7 +97,7 @@ export async function collect() {
   const docs = DOCS.filter(exists).map(rel => ({ file: rel, title: (read(rel).match(/^#\s+(.+)$/m) || [])[1] || '' }));
   const skills = list('skills', f => exists(`skills/${f}/SKILL.md`));
 
-  return { screens, migrations, orphanRollbacks, functions, dataFiles, connectorFiles, sharedFiles, tests, cdn: [...cdn.values()], permissions: CATALOG, docs, skills };
+  return { screens, migrations, orphanRollbacks, functions, dataFiles, connectorFiles, mcpFiles, sharedFiles, tests, cdn: [...cdn.values()], permissions: CATALOG, docs, skills };
 }
 
 /** Problemas de consistencia que hacen fallar `--check` (y npm test). Lo que solo falta documentar no es un problema: va como hueco. */
@@ -150,6 +150,10 @@ export function render(d) {
 
   p(`## Conectores (${d.connectorFiles.length}, \`packages/connectors/src/\`)`, '', '| Archivo | Qué dice su encabezado |', '|---|---|');
   for (const f of d.connectorFiles) p(`| \`${f.file}\` | ${cell(f.summary) || '—'} |`);
+  p('');
+
+  p(`## Servidor MCP (${d.mcpFiles.length}, \`packages/mcp/src/\`)`, '', '| Archivo | Qué dice su encabezado |', '|---|---|');
+  for (const f of d.mcpFiles) p(`| \`${f.file}\` | ${cell(f.summary) || '—'} |`);
   p('', `Las Edge Functions no importan de \`packages/\`: usan la copia generada en \`apps/api/supabase/functions/_shared/\` (${d.sharedFiles.length} archivos, \`node tools/sync-shared.mjs\`; \`npm test\` falla si quedó vieja).`, '');
 
   p(`## Migraciones (${d.migrations.length}, \`apps/api/supabase/migrations/\`)`, '',

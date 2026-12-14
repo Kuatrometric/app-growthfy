@@ -1,7 +1,7 @@
-// Servidor MCP (apps/api/supabase/functions/mcp/handler.js): conformidad del protocolo con una base simulada.
+// Servidor MCP (packages/mcp/src/handler.js): conformidad del protocolo con una base simulada.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { handleMcp, SUPPORTED_VERSIONS, MAX_BODY_BYTES } from '../apps/api/supabase/functions/mcp/handler.js';
+import { handleMcp, SUPPORTED_VERSIONS, MAX_BODY_BYTES } from '../packages/mcp/src/handler.js';
 
 const TOKEN = 'gf_pat_' + 'A1b2C3d4E5'.repeat(4) + 'xyz'; // 43 caracteres
 const AUTH = { authorization: `Bearer ${TOKEN}` };

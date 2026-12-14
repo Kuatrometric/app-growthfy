@@ -18,7 +18,7 @@ test('cada archivo de _shared/ trae el encabezado «generado, no editar»', () =
 });
 
 test('ninguna Edge Function tiene una copia a mano de un archivo de packages/', () => {
-  const names = new Set([...packageFiles('core'), ...packageFiles('connectors')]);
+  const names = new Set([...packageFiles('core'), ...packageFiles('connectors'), ...packageFiles('mcp')]);
   for (const fn of ls('apps/api/supabase/functions').filter(d => d.isDirectory() && d.name !== '_shared'))
     for (const f of ls(`apps/api/supabase/functions/${fn.name}`).filter(f => f.isFile() && f.name.endsWith('.js')))
       if (names.has(f.name)) {
@@ -43,8 +43,8 @@ test('todos los imports relativos de las Edge Functions apuntan a un archivo que
 // (demo y cronómetro) y creative.js arma un canvas para achicar imágenes. Están a la vista acá para que no se sumen más sin decidirlo.
 const BROWSER_API = new Set(['bots.js', 'creative.js', 'timer.js']);
 
-test('packages/core y packages/connectors no tocan el DOM ni la red por su cuenta, y tienen package.json con exports', () => {
-  for (const pkg of ['core', 'connectors']) {
+test('packages/core, packages/connectors y packages/mcp no tocan el DOM ni la red por su cuenta, y tienen package.json con exports', () => {
+  for (const pkg of ['core', 'connectors', 'mcp']) {
     const manifest = JSON.parse(readFileSync(path.join(ROOT, `packages/${pkg}/package.json`), 'utf8'));
     assert.equal(manifest.name, `@growthfy/${pkg}`);
     assert.equal(manifest.type, 'module');

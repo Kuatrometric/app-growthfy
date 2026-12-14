@@ -86,6 +86,7 @@ ui/                   tokens.css, base, components, shell, patterns, states, res
 tools/                local server, build, inventory and smoke scripts; tools/site.mjs holds the public config and CSP
 packages/core/src/    pure business rules, no DOM or network (agency.js: consumption, rollover, margin, MRR, invoices, CUIT) and rbac.js (module:action permissions, matching the database)
 packages/connectors/src/  GA4, Google Ads, Meta Ads, Search Console, MCP client and connection rules
+packages/mcp/src/         MCP server logic (protocol, tools, validation); the mcp Edge Function is a thin layer over it
 apps/                 monorepo skeleton (apps = deployed, packages = imported); empty for now
 supabase/             migrations, rollbacks, SQL tests, Edge Functions (apps/api/supabase/functions/_shared/ is generated from packages/ by tools/sync-shared.mjs: do not edit)
 tests/                pure tests (node --test), server smoke tests, and browser-check (headless Chrome)

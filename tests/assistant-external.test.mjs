@@ -1,17 +1,17 @@
 // node --test tests/  — el asistente como cliente MCP: nombres y política de las herramientas externas (packages/connectors/src/connections.js),
-// cliente MCP con la red simulada (packages/connectors/src/mcp-client.js) y el servidor MCP ofreciéndolas y llamándolas (apps/api/supabase/functions/mcp/handler.js).
+// cliente MCP con la red simulada (packages/connectors/src/mcp-client.js) y el servidor MCP ofreciéndolas y llamándolas (packages/mcp/src/handler.js).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import * as D from '../packages/connectors/src/connections.js';
 import { createMcpClient, RemoteError } from '../packages/connectors/src/mcp-client.js';
-import { handleMcp, callExternal } from '../apps/api/supabase/functions/mcp/handler.js';
+import { handleMcp, callExternal } from '../packages/mcp/src/handler.js';
 import { expectedShared } from '../tools/sync-shared.mjs';
 
 const same = (a, b) => assert.equal(readFileSync(new URL(a, import.meta.url), 'utf8'), readFileSync(new URL(b, import.meta.url), 'utf8'), b);
 
 test('las Edge Functions usan las copias generadas del cliente y de las reglas', () => {
-  for (const f of ['connections.js', 'mcp-client.js']) assert.equal(readFileSync(new URL(`../apps/api/supabase/functions/_shared/${f}`, import.meta.url), 'utf8'), expectedShared().get(f), f);
+  for (const f of ['connections.js', 'mcp-client.js', 'handler.js']) assert.equal(readFileSync(new URL(`../apps/api/supabase/functions/_shared/${f}`, import.meta.url), 'utf8'), expectedShared().get(f), f);
   same('../apps/api/supabase/functions/connections/crypto.js', '../apps/api/supabase/functions/mcp/crypto.js');
 });
 
