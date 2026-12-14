@@ -5,12 +5,12 @@
 // disponible como alternativa.
 import { app, emitChange, cfg, demo, db, check, helpers, register, instanceOf, LABELS, guardDialog, closeGuarded, focusFirstError, tid, pickCols, shortcutBlocked, downloadFile, functionError, isDenied } from '../core.js';
 import { table, requirePerm, delay, fail, demoToday, demoSettings } from '../demo/db.js';
-import * as A from '../data/agency.js';
+import * as A from '../../packages/core/src/agency.js';
 import { fetchAll } from '../queries.js';
-import { docAgency, pageFooterCss, preloadImage } from '../data/proposals.js';
-import { brandMark, contactLines, clientLineText } from '../data/brand.js';
-import * as ARCA from '../data/arca.js';
-import { textOrNull } from '../data/text.js';
+import { docAgency, pageFooterCss, preloadImage } from '../../packages/core/src/proposals.js';
+import { brandMark, contactLines, clientLineText } from '../../packages/core/src/brand.js';
+import * as ARCA from '../../packages/core/src/arca.js';
+import { textOrNull } from '../../packages/core/src/text.js';
 
 const VIEW = 'facturacion:view', MANAGE = 'facturacion:manage';
 const NO_PERM = 'No tenés permiso para facturar.';
@@ -405,7 +405,7 @@ export const demoApi = {
     return table('arca_config').update(id, patch);
   },
   async removeArcaConfig(id) { await delay(150); requirePerm(MANAGE, NO_PERM); table('arca_config').remove(id); },
-  /** La demo simula la Edge Function arca: homologación, sin red. Mismas validaciones (js/data/arca.js) y mismos textos. */
+  /** La demo simula la Edge Function arca: homologación, sin red. Mismas validaciones (packages/core/src/arca.js) y mismos textos. */
   async arca(action, body) {
     await delay(400); requirePerm(MANAGE, NO_PERM);
     const issuerOfCfg = c => { const e = c.billing_entity_id ? table('billing_entity').get(c.billing_entity_id) : null, s = demoSettings();

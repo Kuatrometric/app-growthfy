@@ -7,7 +7,7 @@ globalThis.window ??= globalThis;
 globalThis.location ??= { search: '?demo', hash: '', origin: 'http://localhost' };
 const { teamProblem, withMember, withRole, memberFieldsProblem, permsProblem, togglePerm } = await import('../js/modules/team.js');
 const { settingsProblem, settingsErrors, issuerDataErrors, alertProblem, fxProblem, parseRate, latestRates, ALERT_DEFAULTS } = await import('../js/modules/agency.js');
-const { CODES } = await import('../js/rbac.js');
+const { CODES } = await import('../packages/core/src/rbac.js');
 
 const roles = [
   { id: 'r-OWNER', perms: ['*'] },
@@ -94,7 +94,7 @@ test('configuración: tipos de cambio', () => {
 
 test('equipo sin el módulo Horas: el grupo de permisos de horas no se ofrece ni se cuenta', async () => {
   const { permGroups, countShown } = await import('../js/modules/team.js');
-  const { GROUPS } = await import('../js/rbac.js');
+  const { GROUPS } = await import('../packages/core/src/rbac.js');
   assert.equal(permGroups(GROUPS), GROUPS);
   assert.equal(permGroups(GROUPS, { hours: true }).length, GROUPS.length);
   const off = permGroups(GROUPS, { hours: false });

@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { initials, brandMark, contactLines, whatsappUrl, hueOf } from '../js/data/brand.js';
+import { initials, brandMark, contactLines, whatsappUrl, hueOf } from '../packages/core/src/brand.js';
 
 test('sello de la agencia: logo https o monograma estable', () => {
   assert.equal(initials('Impulso Digital'), 'ID'); assert.equal(initials('Growthfy'), 'GR'); assert.equal(initials(''), '?');
@@ -13,7 +13,7 @@ test('contacto del pie y WhatsApp', () => {
   assert.equal(whatsappUrl('+54 9 11 5555-0100', 'Hola'), 'https://wa.me/5491155550100?text=Hola'); assert.equal(whatsappUrl('12'), '');
 });
 
-import { contactErrors, brandChecklist } from '../js/data/brand.js';
+import { contactErrors, brandChecklist } from '../packages/core/src/brand.js';
 test('contactErrors: todo es opcional y se valida lo escrito', () => {
   assert.deepEqual(contactErrors({}), {});
   assert.deepEqual(contactErrors({ contact_email: 'hola@impulso.digital', contact_whatsapp: '+54 9 11 5555-0100', contact_phone: '+54 11 5555-0100', website: 'https://impulso.digital', payment_link: 'https://mpago.la/abc' }), {});

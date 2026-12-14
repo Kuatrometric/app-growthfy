@@ -54,7 +54,7 @@ DO $$ BEGIN
 END $$;
 GRANT SELECT ON public.task_ai_run TO authenticated;
 
--- Etiquetas (las de AI_STATUS en js/data/task-ai.js)
+-- Etiquetas (las de AI_STATUS en packages/core/src/task-ai.js)
 CREATE FUNCTION private.task_ai_status_label(p text) RETURNS text
 LANGUAGE sql IMMUTABLE SET search_path = '' AS $$
     SELECT CASE p WHEN 'queued' THEN 'En cola' WHEN 'working' THEN 'Trabajando' WHEN 'done' THEN 'Lista' WHEN 'failed' THEN 'Con problemas'

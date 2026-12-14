@@ -1,10 +1,10 @@
-// Store de alertas (campana). Las reglas están en js/data/alerts.js; en producción las calcula la base (current_alerts)
+// Store de alertas (campana). Las reglas están en packages/core/src/alerts.js; en producción las calcula la base (current_alerts)
 // y el estado por persona (leída / pospuesta) se guarda en alert_state. Se recalculan al entrar, cada minuto y cuando un
 // módulo avisa que cambiaron datos (evento `gf:data-changed`).
-// La campana las muestra agrupadas por cliente (js/data/alert-groups.js) y el número rojo cuenta solo las críticas sin leer.
+// La campana las muestra agrupadas por cliente (packages/core/src/alert-groups.js) y el número rojo cuenta solo las críticas sin leer.
 import { app, demo, db, check, helpers, instanceOf } from './core.js';
-import { computeAlerts, CATEGORIES, categoryOf } from './data/alerts.js';
-import { groupAlerts, missingRefs, emptyIndex, REF_TABLES } from './data/alert-groups.js';
+import { computeAlerts, CATEGORIES, categoryOf } from '../packages/core/src/alerts.js';
+import { groupAlerts, missingRefs, emptyIndex, REF_TABLES } from '../packages/core/src/alert-groups.js';
 import { demoDb, demoMeId, demoPerms, demoToday } from './demo/db.js';
 
 const demoState = new Map();   // event_key → { read_at, snoozed_until }
@@ -82,7 +82,7 @@ export function createAlerts() {
     get count() { return this.unread.length; },
     /** Lo único que va en rojo en la campana: las críticas sin leer. El resto se cuenta en el panel, en neutro. */
     get critical() { return this.unread.filter(a => a.severity === 'critical'); },
-    /** Alertas agrupadas por cliente (o por la entidad), la más grave arriba (js/data/alert-groups.js). */
+    /** Alertas agrupadas por cliente (o por la entidad), la más grave arriba (packages/core/src/alert-groups.js). */
     get groups() { this.refsVersion; return groupAlerts(this.items, refIdx); },
     isOpen(g) { return g.items.length === 1 || !!this.expanded[g.key]; },
     toggleGroup(g) { this.expanded = { ...this.expanded, [g.key]: !this.expanded[g.key] }; },

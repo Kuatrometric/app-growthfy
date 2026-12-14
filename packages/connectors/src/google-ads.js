@@ -1,6 +1,6 @@
 // Conector de Google Ads (docs/DATA-MODEL.md → «Google Ads»): reglas puras y cliente de la API de Google Ads con la red inyectada.
 // Se apoya en search-console.js (mismo inicio de sesión con Google y mismas orquestaciones) y suma lo propio de Google Ads.
-// Copias idénticas en las Edge Functions `connections` y `connections-hook`. Tests: tests/google-ads.test.mjs.
+// Las Edge Functions `connections` y `connections-hook` usan la copia generada en supabase/functions/_shared/ (`node tools/sync-shared.mjs`). Tests: tests/google-ads.test.mjs.
 //
 // Qué trae: de cada cuenta publicitaria asignada a un cliente, por mes, inversión, impresiones, clics, conversiones y valor de conversión.
 // Se guardan en kpi_snapshot con el canal `google` y `source = 'google_ads'`. Nunca pisa un mes cargado a mano.

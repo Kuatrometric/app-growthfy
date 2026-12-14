@@ -1,4 +1,4 @@
--- Alta según el tipo de agencia, datos de ejemplo y primeros pasos: regla perfil → módulos (paridad con js/data/onboarding.js),
+-- Alta según el tipo de agencia, datos de ejemplo y primeros pasos: regla perfil → módulos (paridad con packages/core/src/onboarding.js),
 -- create_agency con y sin perfil, perfil en tenant_settings, set_ui_pref, load_sample_data / remove_sample_data (permisos, aislamiento,
 -- una sola carga, borrado exacto, datos reales colgando, factura emitida y «quedarme con lo usado»).
 BEGIN;

@@ -23,7 +23,7 @@ La persona no lee: escanea. Busca dónde hacer clic, y si dos cosas se ven igual
 8. **Ningún dato clave recortado con «…»** (V13): persona, cifra, monto, título de pieza o proyecto, a 1280 y a 390 px.
 9. **Un nivel de contenedor.** Sin tarjetas dentro de tarjetas; adentro se agrupa con separadores o títulos.
 10. **Paneles por encima.** Un detalle se abre en el drawer (§4: pie con secundarias a la izquierda, «Cancelar» y la primaria a la derecha) y no corre el contenido ni pierde el scroll.
-11. **Lo que se comparte vive en la URL**: la pantalla, la pestaña y la entidad (`#/<pantalla>/<uuid>`, `js/data/deeplink.js`).
+11. **Lo que se comparte vive en la URL**: la pantalla, la pestaña y la entidad (`#/<pantalla>/<uuid>`, `packages/core/src/deeplink.js`).
 12. **Light y dark son dos entregas.** Todo ajuste se revisa en los dos temas.
 13. **Movimiento según §9**, con sus tokens (`--dur-1/2/3`). Se anima lo que llega o cambia, nunca lo que solo se vuelve a mostrar, y se respeta «reducir movimiento».
 14. **Formularios:** el botón principal no queda gris por datos que faltan; al guardar se valida, el campo con error se marca (`aria-invalid`) con el texto de qué poner, y el foco va al primero (`focusFirstError` en `js/core.js`). Solo se deshabilita mientras guarda, con «Guardando…».

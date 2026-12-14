@@ -6,8 +6,8 @@ import assert from 'node:assert/strict';
 globalThis.window ??= globalThis;
 globalThis.location ??= { search: '?demo', hash: '', pathname: '/' };
 const T = await import('../js/modules/time.js');
-const X = await import('../js/data/text.js');
-const A = await import('../js/data/agency.js');
+const X = await import('../packages/core/src/text.js');
+const A = await import('../packages/core/src/agency.js');
 
 const E = (id, date, minutes, extra = {}) => ({ id, member_id: 'm1', project_id: 'p1', task_id: null, date, minutes, billable: true, ...extra });
 
@@ -126,7 +126,7 @@ test('listTotals: horas, facturables y % facturable', () => {
 });
 
 test('cronómetro global: etiqueta, aria y título de la pestaña', async () => {
-  const C = await import('../js/data/timer.js');
+  const C = await import('../packages/core/src/timer.js');
   assert.equal(C.parseTimer(JSON.stringify({ project_id: 'p1', started_at: 5, label: 'Social + Ads' })).label, 'Social + Ads');
   assert.equal(C.clockAria(42 * 60_000 + 1000), 'Cronómetro: 42 minutos');
   assert.equal(C.clockAria(3_900_000), 'Cronómetro: 1 hora 5 minutos');

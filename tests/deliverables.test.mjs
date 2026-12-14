@@ -1,9 +1,9 @@
-// node --test tests/  — entregables y «sin horas»: avance (js/data/agency.js), alertas (js/data/alerts.js), tarjetas de Proyectos y datos de la demo.
+// node --test tests/  — entregables y «sin horas»: avance (packages/core/src/agency.js), alertas (packages/core/src/alerts.js), tarjetas de Proyectos y datos de la demo.
 // Los números de avance son los mismos que verifica supabase/tests/37_deliverables.test.sql contra private.deliverable_progress.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import * as A from '../js/data/agency.js';
-import { computeAlerts, HOURS_RULES, CATEGORIES, moduleOn } from '../js/data/alerts.js';
+import * as A from '../packages/core/src/agency.js';
+import { computeAlerts, HOURS_RULES, CATEGORIES, moduleOn } from '../packages/core/src/alerts.js';
 // core.js lee window/location al importarse: se simula un navegador mínimo en modo demo.
 globalThis.window ??= globalThis;
 globalThis.location ??= { search: '?demo', hash: '', pathname: '/' };

@@ -3,11 +3,11 @@
 //    consentimiento, «Enviar prueba» y los últimos envíos. Cada persona edita solo lo suyo (RLS de notify_pref).
 //  * Sección «Notificaciones» de Configuración (componente `notifyAgency`, montado dentro de views/agency.html): canales de la agencia y los días y
 //    horas de los recordatorios y del resumen semanal. Escribe agencia:manage.
-// Contrato: docs/DATA-MODEL.md → «Notificaciones fuera de la app». Reglas puras: js/data/notify.js. Envío: supabase/functions/notify.
+// Contrato: docs/DATA-MODEL.md → «Notificaciones fuera de la app». Reglas puras: packages/core/src/notify.js. Envío: supabase/functions/notify.
 // En la demo todo vive en memoria y no sale ningún mensaje.
 import { app, demo, db, check, helpers, register, instanceOf, guardDialog, closeGuarded, focusFirstError, pageGuards, registerPageGuard, functionError, isDenied } from '../core.js';
 import { delay, fail, clone, demoMeId, demoDb, requirePerm, uid, minutesAgo } from '../demo/db.js';
-import * as N from '../data/notify.js';
+import * as N from '../../packages/core/src/notify.js';
 
 const OUTBOX_COLS = 'id, kind, channel, status, attempts, last_error, sent_at, created_at';
 const SETTINGS_KEYS = ['email_enabled', 'whatsapp_enabled', 'reminders_enabled', 'reminder_slots', 'digest_enabled', 'digest_dow', 'digest_time'];

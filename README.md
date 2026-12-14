@@ -78,16 +78,16 @@ portal.html           public client portal (js/portal/, ui/portal.css)
 admin.html            product backoffice, at /admin (js/admin/, ui/admin.css; app_developer accounts only)
 js/core.js            config, Supabase client, formatting helpers (cents, hours), LABELS, module registry
 js/shell.js           session, current_context, create_agency, navigation, theme, command palette
-js/rbac.js            module:action permissions and default roles (matching the database)
-js/alerts.js          bell store (rules in js/data/alerts.js)
-js/data/agency.js     pure calculations: consumption, rollover, revenue, margin, MRR, utilization, invoices, CUIT
+js/alerts.js          bell store (rules in packages/core/src/alerts.js)
 js/demo/              in-memory demo database (seed.js: "Impulso Digital" agency)
 js/modules/*.js       one file per module (realApi + demoApi + component)
 views/*.html          view for each module
 ui/                   tokens.css, base, components, shell, patterns, states, responsive, modules/*.css, motion.css, icons.svg
 tools/                local server, build, inventory and smoke scripts; tools/site.mjs holds the public config and CSP
-apps/, packages/      monorepo skeleton (apps = deployed, packages = imported); empty for now
-supabase/             migrations, rollbacks, SQL tests, Edge Function invite-member
+packages/core/src/    pure business rules, no DOM or network (agency.js: consumption, rollover, margin, MRR, invoices, CUIT) and rbac.js (module:action permissions, matching the database)
+packages/connectors/src/  GA4, Google Ads, Meta Ads, Search Console, MCP client and connection rules
+apps/                 monorepo skeleton (apps = deployed, packages = imported); empty for now
+supabase/             migrations, rollbacks, SQL tests, Edge Functions (supabase/functions/_shared/ is generated from packages/ by tools/sync-shared.mjs: do not edit)
 tests/                pure tests (node --test), server smoke tests, and browser-check (headless Chrome)
 ```
 

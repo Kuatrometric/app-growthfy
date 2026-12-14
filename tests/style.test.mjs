@@ -10,7 +10,7 @@ import { fileURLToPath } from 'node:url';
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const list = (dir, ext) => readdirSync(path.join(ROOT, dir)).filter(f => f.endsWith(ext)).map(f => path.join(dir, f));
 const HTML = [...list('views', '.html'), 'portal.html', 'index.html', 'admin.html'];
-const JS = [...list('js/modules', '.js'), ...list('js/portal', '.js'), ...list('js/admin', '.js'), ...list('js/data', '.js'), 'js/core.js', 'js/shell.js', 'js/alerts.js'];
+const JS = [...list('js/modules', '.js'), ...list('js/portal', '.js'), ...list('js/admin', '.js'), ...list('packages/core/src', '.js').filter(f => !f.endsWith('rbac.js')), ...list('packages/connectors/src', '.js'), 'js/core.js', 'js/shell.js', 'js/alerts.js'];
 
 // regla → patrón (texto visible)
 const RULES = [

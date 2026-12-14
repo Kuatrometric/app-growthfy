@@ -4,8 +4,8 @@ Growthfy usa módulos registrados, vistas HTML y un modo demo: Basecoat 1.1.0 + 
 Supabase con RLS y un modo demo (`?demo`) que funciona sin backend. Antes de escribir un módulo leé:
 
 - `docs/DATA-MODEL.md`: tablas, columnas, enums, RPC, métricas y alertas. **Es el contrato**: usá exactamente esos nombres.
-- `js/core.js` (helpers, `LABELS`, `register`, `instanceOf`), `js/rbac.js` (permisos), `js/shell.js` (store `app`).
-- `js/data/agency.js`: todos los cálculos (consumo, rollover, ingreso, margen, MRR, utilización, facturas, CUIT). **No reimplementes cálculos**: usá estas funciones. Si falta una, escribila en tu módulo como función pura y avisá en tu reporte.
+- `js/core.js` (helpers, `LABELS`, `register`, `instanceOf`), `packages/core/src/rbac.js` (permisos), `js/shell.js` (store `app`).
+- `packages/core/src/agency.js`: todos los cálculos (consumo, rollover, ingreso, margen, MRR, utilización, facturas, CUIT). **No reimplementes cálculos**: usá estas funciones. Si falta una, escribila en tu módulo como función pura y avisá en tu reporte.
 - `js/demo/db.js` y `js/demo/seed.js`: la base en memoria de la demo y sus datos.
 - Un módulo ya hecho como referencia de estilo (p. ej. `js/modules/projects.js` + `views/projects.html`, `tasks.js`, `team.js`, `reports.js`).
 
@@ -21,7 +21,7 @@ Supabase con RLS y un modo demo (`?demo`) que funciona sin backend. Antes de esc
 
 Hojas de estilo ya enlazadas: `import.css`, `connections.css`, `home.css`, `clients.css`, `projects.css`, `tasks.css`, `time.css`, `billing.css` (facturación + gastos), `team.css` (equipo + configuración), `crm.css` (oportunidades), `proposals.css`, `content.css`, `capacity.css`, `reports.css`, `strategy.css`. El portal público (`portal.html`) usa `ui/portal.css`.
 
-**Cada módulo se queda en sus archivos.** No edites `index.html`, `js/core.js`, `js/shell.js`, `js/main.js`, `js/rbac.js`, `js/alerts.js`, `js/data/*`, `js/demo/*`, las capas compartidas de `ui/` (`tokens`, `base`, `components`, `shell`, `patterns`, `states`, `responsive`),
+**Cada módulo se queda en sus archivos.** No edites `index.html`, `js/core.js`, `js/shell.js`, `js/main.js`, `packages/core/src/rbac.js`, `js/alerts.js`, `packages/core/src/*`, `js/demo/*`, las capas compartidas de `ui/` (`tokens`, `base`, `components`, `shell`, `patterns`, `states`, `responsive`),
 `ui/icons.svg` ni `docs/*`: los comparten todos. Si necesitás un cambio ahí (un ícono, un dato de demo, una columna),
 no lo cambies dentro del módulo: proponelo como un cambio aparte, con el diff exacto, para que lo revise quien mantiene esos archivos.
 Mientras tanto, resolvelo dentro de tu módulo (por ejemplo, datos extra de demo creados en tu `demoApi`).
@@ -63,11 +63,11 @@ register({ id: 'clients', component: clientsPage,
 - `demoApi` tiene **la misma interfaz** y aplica las **mismas reglas y mensajes** que la base (permisos con `requirePerm`, validaciones con `fail('…')`).
   Las operaciones de varios pasos (emitir factura, registrar cobro) se hacen enteras o no se hacen.
 - Después de escribir, avisá: `emitChange('client', 'clients')` (tabla y id de tu módulo; emite `gf:data-changed`, recalcula las alertas y refresca otros módulos).
-- Utilidades compartidas, antes de escribir la tuya: dinero en campos `A.toCents` / `A.centsToInput` y fechas en `js/data/agency.js`; `esc`, `toCsv`/`csvCell`
-  (neutraliza fórmulas), `waLink`, `telHref`, `cap` y `textOrNull` en `js/data/text.js`; `tid()`, `pick`, `pickCols`, `isDenied`, `functionError` (Edge Functions),
+- Utilidades compartidas, antes de escribir la tuya: dinero en campos `A.toCents` / `A.centsToInput` y fechas en `packages/core/src/agency.js`; `esc`, `toCsv`/`csvCell`
+  (neutraliza fórmulas), `waLink`, `telHref`, `cap` y `textOrNull` en `packages/core/src/text.js`; `tid()`, `pick`, `pickCols`, `isDenied`, `functionError` (Edge Functions),
   `downloadFile`, `shortcutBlocked` (atajos de una tecla), `tabFromKey` y los helpers `time(ts)`/`when(ts)` en `core.js`; arrastre con `dragCard`/`trackPointer` (`js/drag.js`);
   Alpine con `loadAlpine()` (`js/alpine.js`);
-  `minutesAgo` y `vfail` para la demo en `js/demo/db.js`; «falta la migración» con `this.missingFeature(e, migración)` o `isMissing(e)` (`js/data/errors.js`).
+  `minutesAgo` y `vfail` para la demo en `js/demo/db.js`; «falta la migración» con `this.missingFeature(e, migración)` o `isMissing(e)` (`packages/core/src/errors.js`).
 - Respuestas viejas: si una carga puede pisarse con otra (cambiar de cliente rápido), usá un contador de generación y descartá las respuestas viejas.
 - Fechas de negocio con `app().today` (zona horaria de la agencia). Nunca `new Date().toISOString().slice(0,10)`.
 - Dinero: en la base y en memoria **centavos enteros** + moneda. Para mostrar: `fmtCents(c, cur)` / `fmtCentsShort(c, cur)`. Para leer un input: `A.toCents(v)`.
@@ -99,7 +99,7 @@ Para abrir otra pantalla usá `if (await app().go(id)) instanceOf(id)?.metodo(..
 | connections | `openConnection(id)`, `openCreate()` |
 | import | `openImport(kind)` con `kind` ∈ `clients`, `projects`, `time`, `invoices` (abre el paso 1 con ese tipo). Desde una vista también: `$dispatch('gf:import', { kind: 'clients' })` |
 
-Links públicos para el cliente: `js/data/share.js` → `shareUrl(token)` arma `<origen>/portal.html#t=<token>` (usalo siempre, no armes la URL a mano).
+Links públicos para el cliente: `packages/core/src/share.js` → `shareUrl(token)` arma `<origen>/portal.html#t=<token>` (usalo siempre, no armes la URL a mano).
 
 Las alertas (`js/alerts.js`) usan `openProject`, `openClient`, `openInvoice`, `openTask`, `openDeal`, `openProposal`, `openItem`, `focusMember` y `openTimesheet`.
 
@@ -143,8 +143,8 @@ Con `hoursOn === false` un módulo **no muestra nada que dependa de horas cargad
 
 ## Campana de alertas
 
-`js/alerts.js` agrupa las alertas por cliente con `js/data/alert-groups.js` (funciones puras: de qué cliente es cada alerta por su entidad; si no tiene cliente, por la empresa de la oportunidad o por la entidad).
-El índice de clientes se arma con lecturas mínimas de `project`, `invoice`, `task`, `deal`, `proposal`, `content_item` y `client` solo de los ids que faltan (en la demo, de la base en memoria). Las reglas y sus textos no cambian (`js/data/alerts.js` / `current_alerts`).
+`js/alerts.js` agrupa las alertas por cliente con `packages/core/src/alert-groups.js` (funciones puras: de qué cliente es cada alerta por su entidad; si no tiene cliente, por la empresa de la oportunidad o por la entidad).
+El índice de clientes se arma con lecturas mínimas de `project`, `invoice`, `task`, `deal`, `proposal`, `content_item` y `client` solo de los ids que faltan (en la demo, de la base en memoria). Las reglas y sus textos no cambian (`packages/core/src/alerts.js` / `current_alerts`).
 Inicio muestra los mismos grupos (`$store.alerts.groups`) y al tocar uno de varias alertas abre la campana con ese grupo desplegado (`openGroup`).
 
 ## UI (las clases están en las capas compartidas de `ui/`, ver `docs/STYLE-GUIDE.md` §11)
@@ -205,4 +205,4 @@ Todos los paneles (`<dialog class="drawer">` y diálogos con formulario) siguen 
 - **Mensual y puntual no se suman** (pipeline, propuestas, oportunidades): siempre dos cifras («US$ 1.500/mes + US$ 900 por única vez»). `A.pipelineStats` ya las devuelve separadas.
 - **Cuentas «a fin de mes»:** Por cobrar y Vencido de un mes pasado se calculan a la fecha de cierre de ese mes (`as_of`), no a hoy.
 - **Capacidad:** las personas con la invitación pendiente (`auth_user_id` null) no cuentan (`A.capacityMembers`, `A.isPendingMember`).
-- Mismo número, misma definición, en todas las pantallas: si una métrica aparece en dos lugares, usan la misma función de `js/data/agency.js` y el mismo período, y el período está escrito en pantalla.
+- Mismo número, misma definición, en todas las pantallas: si una métrica aparece en dos lugares, usan la misma función de `packages/core/src/agency.js` y el mismo período, y el período está escrito en pantalla.

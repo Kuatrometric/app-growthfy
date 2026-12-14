@@ -4,7 +4,7 @@
 // Los colores son variables CSS (.viz en ui/patterns.css): claro y oscuro se resuelven ahí.
 
 import { countUp, play, reduced } from './motion.js';
-import { esc } from './data/text.js';
+import { esc } from '../packages/core/src/text.js';
 
 const NS = 'http://www.w3.org/2000/svg';
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));

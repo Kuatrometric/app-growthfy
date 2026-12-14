@@ -42,40 +42,48 @@ Lo que existe en el código y la documentación de referencia todavía no mencio
 
 Cada pantalla es `js/modules/<id>.js` (realApi + demoApi + componente) y `views/<id>.html`. Páginas aparte: `portal.html` (`js/portal/`), `admin.html` (`js/admin/`), `privacidad.html`.
 
-## Lógica pura (30, `js/data/`)
+## Lógica pura (25, `packages/core/src/`)
 
 | Archivo | Qué dice su encabezado |
 |---|---|
-| `js/data/agency.js` | Cálculos de agencia: funciones puras, sin DOM ni red. Las usan los módulos, la demo y los tests (tests/agency.test.mjs). |
-| `js/data/agents.js` | Agentes de IA (20261214000100_ai_agents): reglas puras que usan la app, la demo y las pruebas. Los mensajes son los mismos que la base. |
-| `js/data/alert-groups.js` | Agrupación de las alertas de la campana (js/alerts.js): por cliente, o por la entidad cuando no tiene cliente. |
-| `js/data/alerts.js` | Reglas de alertas de Growthfy: funciones puras (docs/DATA-MODEL.md → «Alertas»). La demo las corre en el navegador; |
-| `js/data/arca.js` | Factura electrónica de ARCA (ex AFIP): funciones puras, sin red ni dependencias. Ver docs/ARCA.md. |
-| `js/data/assistant.js` | «Conectar con IA»: funciones puras (sin DOM ni core.js, así corren también en Node para los tests). |
-| `js/data/bots.js` | Catálogo, chat compartido, flujos (rutinas), métricas y microVM (/workspace) de los Bots de la agencia. |
-| `js/data/brand.js` | Sello único de la agencia en todos los documentos y en el portal (docs/DATA-MODEL.md → «Contacto, cobros y marca»). |
-| `js/data/connections.js` | Conexiones de la agencia con servicios externos (docs/CONNECTORS.md, docs/DATA-MODEL.md → «Conexiones»): funciones puras, sin DOM ni red. |
-| `js/data/creative-images.js` | El editor es dueño del texto sin guardar. Una respuesta de generación solo aporta el archivo. |
-| `js/data/creative.js` | Capa pura del Estudio Creativo IA (Fase 1, docs/DATA-MODEL.md → «Estudio Creativo IA»). |
-| `js/data/deeplink.js` | Links directos a una entidad: «#/<pantalla>/<uuid>» (los arman los avisos de Growthfy Watch, docs/WEBHOOKS.md). Sin DOM: probado con Node. |
-| `js/data/delete.js` | Eliminar para siempre: conteos de la confirmación y reglas, con la misma forma que las vistas previas de la base |
-| `js/data/errors.js` | Errores de la base: funciones puras que comparten la app (core.js) y las páginas que no la cargan. |
-| `js/data/ga4.js` | Conector de Google Analytics 4 (docs/DATA-MODEL.md → «Google Analytics 4»): reglas puras y cliente de las APIs de GA4 con la red inyectada. |
-| `js/data/google-ads.js` | Conector de Google Ads (docs/DATA-MODEL.md → «Google Ads»): reglas puras y cliente de la API de Google Ads con la red inyectada. |
-| `js/data/import.js` | Importador de planillas (módulo Importar datos): funciones puras, sin DOM ni red (tests/import.test.mjs). |
-| `js/data/mcp-client.js` | Cliente MCP mínimo (Streamable HTTP, sin estado propio) para hablar con los servidores de las conexiones de una agencia. |
-| `js/data/meta-ads.js` | Conector de Meta Ads (docs/DATA-MODEL.md → «Meta Ads»): reglas puras y cliente de la Graph API / Marketing API de Meta con la red inyectada. |
-| `js/data/notify.js` | Notificaciones fuera de la app (email y WhatsApp): catálogo y reglas puras que usan la pantalla y la demo. |
-| `js/data/onboarding.js` | Alta según el tipo de agencia: perfil (servicios y tamaño del equipo) → módulos activos y recomendados. |
-| `js/data/proposals.js` | Reglas puras de propuestas y de clientes nuevos desde una oportunidad (docs/DATA-MODEL.md → Fase 2, «Cliente nuevo desde una oportunidad»… |
-| `js/data/sample.js` | Datos de ejemplo: reglas puras del borrado (las mismas que public.remove_sample_data, migración 20261117000100_onboarding.sql). |
-| `js/data/search-console.js` | Conector de Google Search Console (docs/CONNECTORS.md, docs/DATA-MODEL.md → «Search Console»): reglas puras y un cliente de las APIs de |
-| `js/data/share.js` | Links privados para clientes (share_link, docs/DATA-MODEL.md → Fase 2). El token va en el # para que no viaje en logs ni en el Referer. |
-| `js/data/strategy.js` | Reglas puras de la estrategia de cliente (docs/DATA-MODEL.md → «Estrategia de cliente»). La base (save_strategy) valida lo mismo. |
-| `js/data/task-ai.js` | «Que la haga la IA» (20261212000100_task_ai): reglas, etiquetas y cronómetro de los pedidos a la IA (task_ai_run). |
-| `js/data/text.js` | Texto: funciones puras sin DOM ni red, compartidas por la app, el portal y el backoffice (tests/text.test.mjs). |
-| `js/data/timer.js` | Cronómetro de Horas: funciones puras compartidas por el módulo Horas y por la pastilla global del shell. |
-| `js/data/timesheets.js` | Horas con menos fricción: funciones puras (tests/timesheets.test.mjs). Las usan Horas, Tareas, la demo y las alertas. |
+| `packages/core/src/agency.js` | Cálculos de agencia: funciones puras, sin DOM ni red. Las usan los módulos, la demo y los tests (tests/agency.test.mjs). |
+| `packages/core/src/agents.js` | Agentes de IA (20261214000100_ai_agents): reglas puras que usan la app, la demo y las pruebas. Los mensajes son los mismos que la base. |
+| `packages/core/src/alert-groups.js` | Agrupación de las alertas de la campana (js/alerts.js): por cliente, o por la entidad cuando no tiene cliente. |
+| `packages/core/src/alerts.js` | Reglas de alertas de Growthfy: funciones puras (docs/DATA-MODEL.md → «Alertas»). La demo las corre en el navegador; |
+| `packages/core/src/arca.js` | Factura electrónica de ARCA (ex AFIP): funciones puras, sin red ni dependencias. Ver docs/ARCA.md. |
+| `packages/core/src/assistant.js` | «Conectar con IA»: funciones puras (sin DOM ni core.js, así corren también en Node para los tests). |
+| `packages/core/src/bots.js` | Catálogo, chat compartido, flujos (rutinas), métricas y microVM (/workspace) de los Bots de la agencia. |
+| `packages/core/src/brand.js` | Sello único de la agencia en todos los documentos y en el portal (docs/DATA-MODEL.md → «Contacto, cobros y marca»). |
+| `packages/core/src/creative-images.js` | El editor es dueño del texto sin guardar. Una respuesta de generación solo aporta el archivo. |
+| `packages/core/src/creative.js` | Capa pura del Estudio Creativo IA (Fase 1, docs/DATA-MODEL.md → «Estudio Creativo IA»). |
+| `packages/core/src/deeplink.js` | Links directos a una entidad: «#/<pantalla>/<uuid>» (los arman los avisos de Growthfy Watch, docs/WEBHOOKS.md). Sin DOM: probado con Node. |
+| `packages/core/src/delete.js` | Eliminar para siempre: conteos de la confirmación y reglas, con la misma forma que las vistas previas de la base |
+| `packages/core/src/errors.js` | Errores de la base: funciones puras que comparten la app (core.js) y las páginas que no la cargan. |
+| `packages/core/src/import.js` | Importador de planillas (módulo Importar datos): funciones puras, sin DOM ni red (tests/import.test.mjs). |
+| `packages/core/src/notify.js` | Notificaciones fuera de la app (email y WhatsApp): catálogo y reglas puras que usan la pantalla y la demo. |
+| `packages/core/src/onboarding.js` | Alta según el tipo de agencia: perfil (servicios y tamaño del equipo) → módulos activos y recomendados. |
+| `packages/core/src/proposals.js` | Reglas puras de propuestas y de clientes nuevos desde una oportunidad (docs/DATA-MODEL.md → Fase 2, «Cliente nuevo desde una oportunidad»… |
+| `packages/core/src/rbac.js` | Permisos granulares `módulo:acción`. Funciones puras: la base es la que decide (private_rbac.has_perm en |
+| `packages/core/src/sample.js` | Datos de ejemplo: reglas puras del borrado (las mismas que public.remove_sample_data, migración 20261117000100_onboarding.sql). |
+| `packages/core/src/share.js` | Links privados para clientes (share_link, docs/DATA-MODEL.md → Fase 2). El token va en el # para que no viaje en logs ni en el Referer. |
+| `packages/core/src/strategy.js` | Reglas puras de la estrategia de cliente (docs/DATA-MODEL.md → «Estrategia de cliente»). La base (save_strategy) valida lo mismo. |
+| `packages/core/src/task-ai.js` | «Que la haga la IA» (20261212000100_task_ai): reglas, etiquetas y cronómetro de los pedidos a la IA (task_ai_run). |
+| `packages/core/src/text.js` | Texto: funciones puras sin DOM ni red, compartidas por la app, el portal y el backoffice (tests/text.test.mjs). |
+| `packages/core/src/timer.js` | Cronómetro de Horas: funciones puras compartidas por el módulo Horas y por la pastilla global del shell. |
+| `packages/core/src/timesheets.js` | Horas con menos fricción: funciones puras (tests/timesheets.test.mjs). Las usan Horas, Tareas, la demo y las alertas. |
+
+## Conectores (6, `packages/connectors/src/`)
+
+| Archivo | Qué dice su encabezado |
+|---|---|
+| `packages/connectors/src/connections.js` | Conexiones de la agencia con servicios externos (docs/CONNECTORS.md, docs/DATA-MODEL.md → «Conexiones»): funciones puras, sin DOM ni red. |
+| `packages/connectors/src/ga4.js` | Conector de Google Analytics 4 (docs/DATA-MODEL.md → «Google Analytics 4»): reglas puras y cliente de las APIs de GA4 con la red inyectada. |
+| `packages/connectors/src/google-ads.js` | Conector de Google Ads (docs/DATA-MODEL.md → «Google Ads»): reglas puras y cliente de la API de Google Ads con la red inyectada. |
+| `packages/connectors/src/mcp-client.js` | Cliente MCP mínimo (Streamable HTTP, sin estado propio) para hablar con los servidores de las conexiones de una agencia. |
+| `packages/connectors/src/meta-ads.js` | Conector de Meta Ads (docs/DATA-MODEL.md → «Meta Ads»): reglas puras y cliente de la Graph API / Marketing API de Meta con la red inyectada. |
+| `packages/connectors/src/search-console.js` | Conector de Google Search Console (docs/CONNECTORS.md, docs/DATA-MODEL.md → «Search Console»): reglas puras y un cliente de las APIs de |
+
+Las Edge Functions no importan de `packages/`: usan la copia generada en `supabase/functions/_shared/` (7 archivos, `node tools/sync-shared.mjs`; `npm test` falla si quedó vieja).
 
 ## Migraciones (82, `supabase/migrations/`)
 
@@ -85,8 +93,8 @@ Se aplican en orden de nombre. Última versión: `20261224001400`; una migració
 |---|---|---|---|---|
 | 20261104000100 | `baseline` | ✓ | ✓ | base (Fase 1): tablas, restricciones, índices, catálogo de permisos, ayudantes de RLS/RBAC en `private`, |
 | 20261104000200 | `rpc` | ✓ | ✓ | RPC atómicas (docs/DATA-MODEL.md → «Funciones»): alta de agencia, contexto de sesión, facturación, cobros, |
-| 20261104000300 | `metrics` | ✓ | ✓ | agency_metrics(p_month): lo que muestra Inicio, con las mismas reglas que js/data/agency.js |
-| 20261104000400 | `alerts` | ✓ | ✓ | current_alerts(): las alertas calculadas para quien llama, con las mismas reglas y los mismos textos que js/data/alerts.js |
+| 20261104000300 | `metrics` | ✓ | ✓ | agency_metrics(p_month): lo que muestra Inicio, con las mismas reglas que packages/core/src/agency.js |
+| 20261104000400 | `alerts` | ✓ | ✓ | current_alerts(): las alertas calculadas para quien llama, con las mismas reglas y los mismos textos que packages/core/src/alerts.js |
 | 20261104000500 | `dev_console` | ✓ | ✓ | consola de desarrollo: reportes de error de las personas (bug_report) y registro de errores de la app (app_log). |
 | 20261104000600 | `cost_privacy` | ✓ | ✓ | privacidad de costos (docs/DATA-MODEL.md → time_entry «Privacidad de costos») y project_usage. |
 | 20261105000100 | `phase2_schema` | ✓ | ✓ | Fase 2, esquema (docs/DATA-MODEL.md → «Fase 2»): catálogo de permisos nuevo (crm:*, contenidos:*, capacidad:manage), roles de fábrica, |
@@ -168,28 +176,28 @@ Se aplican en orden de nombre. Última versión: `20261224001400`; una migració
 
 ## Edge Functions (11, `supabase/functions/`)
 
-| Función | Archivos | Con el mismo nombre en `js/data/` | En su README | Qué dice su encabezado |
-|---|---|---|---|---|
-| `arca` | `arca.js`, `crypto.js`, `index.ts`, `wsfe.ts` | arca.js (copia idéntica) | ✓ | Edge Function arca: factura electrónica de ARCA (ex AFIP). Ver docs/ARCA.md y supabase/functions/README.md. |
-| `calendar-events` | `ics.js`, `index.ts` | — | ✓ | Edge Function calendar-events: eventos del calendario de la persona (Google Calendar, Outlook…) para cargar horas desde Horas → Semana. |
-| `connections` | `connections.js`, `crypto.js`, `ga4.js`, `google-ads.js`, `index.ts`, `mcp-client.js`, `meta-ads.js`, `search-console.js` | connections.js (copia idéntica), ga4.js (copia idéntica), google-ads.js (copia idéntica), mcp-client.js (copia idéntica), meta-ads.js (copia idéntica), search-console.js (copia idéntica) | ✓ | Edge Function connections: guarda cifrado el token de una conexión y la prueba. Ver docs/CONNECTORS.md y supabase/functions/README.md. |
-| `connections-hook` | `crypto.js`, `ga4.js`, `google-ads.js`, `index.ts`, `meta-ads.js`, `search-console.js` | ga4.js (copia idéntica), google-ads.js (copia idéntica), meta-ads.js (copia idéntica), search-console.js (copia idéntica) | ✓ | Edge Function connections-hook: lo que las conexiones necesitan recibir sin la sesión de una persona. Ver supabase/functions/README.md. |
-| `creative-studio` | `index.ts` | — | — | Edge Function creative-studio: motor de IA del Estudio Creativo (Fase 1). |
-| `fx-sync` | `index.ts` | — | ✓ | Edge Function fx-sync: baja las cotizaciones del día de una API pública (dolarapi.com) y las guarda en cada agencia que tenga activados |
-| `invite-member` | `index.ts` | — | ✓ | Edge Function invite-member: alta de una persona del equipo por invitación de email. |
-| `mcp` | `README.md`, `connections.js`, `crypto.js`, `handler.js`, `index.ts`, `mcp-client.js` | connections.js (copia idéntica), mcp-client.js (copia idéntica) | ✓ | Edge Function mcp: servidor MCP de Growthfy (Streamable HTTP sin estado). |
-| `meta-publish` | `dispatch.js`, `index.ts` | — | ✓ | Edge Function meta-publish: publicación directa en Instagram / Facebook y creación de campañas en Meta Ads (Fase 4). |
-| `notify` | `index.ts`, `notify.js` | notify.js (otro archivo) | ✓ | Edge Function notify: manda los avisos de Growthfy por email (Resend) y WhatsApp (Cloud API de Meta, con plantillas aprobadas). |
-| `webhook-dispatch` | `crypto.js`, `index.ts`, `webhook.js` | — | ✓ | Edge Function webhook-dispatch: manda los eventos de Growthfy a «Growthfy Watch» (un solo receptor para todas las agencias). |
+| Función | Archivos | Usa de `_shared/` | Mismo nombre que un archivo de `packages/` | En su README | Qué dice su encabezado |
+|---|---|---|---|---|---|
+| `arca` | `crypto.js`, `index.ts`, `wsfe.ts` | `arca.js` | — | ✓ | Edge Function arca: factura electrónica de ARCA (ex AFIP). Ver docs/ARCA.md y supabase/functions/README.md. |
+| `calendar-events` | `ics.js`, `index.ts` | — | — | ✓ | Edge Function calendar-events: eventos del calendario de la persona (Google Calendar, Outlook…) para cargar horas desde Horas → Semana. |
+| `connections` | `crypto.js`, `index.ts` | `connections.js`, `ga4.js`, `google-ads.js`, `mcp-client.js`, `meta-ads.js`, `search-console.js` | — | ✓ | Edge Function connections: guarda cifrado el token de una conexión y la prueba. Ver docs/CONNECTORS.md y supabase/functions/README.md. |
+| `connections-hook` | `crypto.js`, `index.ts` | `ga4.js`, `google-ads.js`, `meta-ads.js`, `search-console.js` | — | ✓ | Edge Function connections-hook: lo que las conexiones necesitan recibir sin la sesión de una persona. Ver supabase/functions/README.md. |
+| `creative-studio` | `index.ts` | — | — | — | Edge Function creative-studio: motor de IA del Estudio Creativo (Fase 1). |
+| `fx-sync` | `index.ts` | — | — | ✓ | Edge Function fx-sync: baja las cotizaciones del día de una API pública (dolarapi.com) y las guarda en cada agencia que tenga activados |
+| `invite-member` | `index.ts` | `search-console.js` | — | ✓ | Edge Function invite-member: alta de una persona del equipo por invitación de email. |
+| `mcp` | `README.md`, `crypto.js`, `handler.js`, `index.ts` | `mcp-client.js` | — | ✓ | Edge Function mcp: servidor MCP de Growthfy (Streamable HTTP sin estado). |
+| `meta-publish` | `dispatch.js`, `index.ts` | `connections.js`, `meta-ads.js` | — | ✓ | Edge Function meta-publish: publicación directa en Instagram / Facebook y creación de campañas en Meta Ads (Fase 4). |
+| `notify` | `index.ts`, `notify.js` | — | notify.js (otro archivo) | ✓ | Edge Function notify: manda los avisos de Growthfy por email (Resend) y WhatsApp (Cloud API de Meta, con plantillas aprobadas). |
+| `webhook-dispatch` | `crypto.js`, `index.ts`, `webhook.js` | `connections.js` | — | ✓ | Edge Function webhook-dispatch: manda los eventos de Growthfy a «Growthfy Watch» (un solo receptor para todas las agencias). |
 
 ## Tests
 
-- Node: **59** archivos `tests/*.test.mjs`, más `tests/smoke.mjs` (los corre `npm test`).
+- Node: **60** archivos `tests/*.test.mjs`, más `tests/smoke.mjs` (los corre `npm test`).
 - Navegador: **6** recorridos `tests/*-browser.js` (`invoice-browser.js`, `login-browser.js`, `meta-publish-browser.js`, `profitability-browser.js`, `routes-browser.js`, `views-browser.js`).
 - SQL: **73** archivos `supabase/tests/*.test.sql` sobre Postgres embebido (`cd supabase/tests/local && npm install && npm test`).
 - De punta a punta con Postgres local: `creative-image-e2e.mjs`, `mcp-e2e.mjs`, `meta-publish-e2e.mjs`, `run.mjs`, `webhook-e2e.mjs`.
 
-## Permisos (28, `js/rbac.js` → `CATALOG`, igual a `public.rbac_permission`)
+## Permisos (28, `packages/core/src/rbac.js` → `CATALOG`, igual a `public.rbac_permission`)
 
 | Código | Qué permite |
 |---|---|

@@ -3,7 +3,7 @@
 // Contrato: docs/DATA-MODEL.md → expense, fx_rate.
 import { app, emitChange, cfg, demo, db, check, helpers, register, instanceOf, LABELS, CURRENCIES, guardDialog, closeGuarded, focusFirstError, tid, pickCols, shortcutBlocked, isDenied } from '../core.js';
 import { table, requirePerm, delay, fail, demoSettings } from '../demo/db.js';
-import * as A from '../data/agency.js';
+import * as A from '../../packages/core/src/agency.js';
 
 const VIEW = 'gastos:view', MANAGE = 'gastos:manage';
 const NO_PERM = 'No tenés permiso para cargar gastos.';

@@ -1,10 +1,10 @@
 // Datos de ejemplo en la cuenta (docs/DATA-MODEL.md → «Datos de ejemplo»): cargar, borrar y saber qué filas son de ejemplo.
 // Lo usan Inicio (aviso y primeros pasos), Clientes (marca «Ejemplo») y Configuración. En producción, las RPC load_sample_data /
-// remove_sample_data y la tabla sample_record; en la demo, lo mismo en memoria con las mismas reglas y mensajes (js/data/sample.js).
+// remove_sample_data y la tabla sample_record; en la demo, lo mismo en memoria con las mismas reglas y mensajes (packages/core/src/sample.js).
 import { demo, db, check, emitChange } from './core.js';
 import { demoDb, table, requirePerm, delay, fail, demoMeId, demoToday, ONBOARDING_TEMPLATE, nowIso } from './demo/db.js';
-import * as A from './data/agency.js';
-import { planRemoval } from './data/sample.js';
+import * as A from '../packages/core/src/agency.js';
+import { planRemoval } from '../packages/core/src/sample.js';
 
 const tid = () => window.Alpine?.store('app')?.tenant?.id;
 

@@ -13,9 +13,9 @@
 //    responsables, fechas y estado) y marca entregables; fee, moneda, horas y ajustes quedan en solo lectura (la base lo cierra igual).
 import { app, emitChange, cfg, demo, db, check, helpers, register, instanceOf, LABELS, CURRENCIES, guardDialog, closeGuarded, focusFirstError, PACE_TEXT, tid, shortcutBlocked, tabFromKey } from '../core.js';
 import { table, requirePerm, delay, clone, fail, deny, demoHas, demoMeId, demoToday, demoSettings } from '../demo/db.js';
-import * as A from '../data/agency.js';
+import * as A from '../../packages/core/src/agency.js';
 import { agencyProfitability, fetchAll, usage } from '../queries.js';
-import { adjustApplied } from '../data/alerts.js';
+import { adjustApplied } from '../../packages/core/src/alerts.js';
 
 export { adjustApplied };
 

@@ -1,7 +1,7 @@
-// node --test tests/  — cálculos de agencia (js/data/agency.js)
+// node --test tests/  — cálculos de agencia (packages/core/src/agency.js)
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import * as A from '../js/data/agency.js';
+import * as A from '../packages/core/src/agency.js';
 
 test('períodos', () => {
   assert.equal(A.periodOf('2026-11-17'), '2026-11-01');

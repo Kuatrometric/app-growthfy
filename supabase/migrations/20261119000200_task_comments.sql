@@ -3,7 +3,7 @@
 --   * public.task_comment: hilo de una tarea. Lo ve quien ve la tarea (la RLS de task se aplica dentro de la política), comenta quien la ve,
 --     edita solo quien lo escribió (body y mentions) y borra quien lo escribió o tareas:manage. author_id lo fija la base.
 --   * current_alerts: la función de siempre pasa a private.current_alerts_base() (sin cambios) y public.current_alerts() le suma
---     timesheet_review, timesheet_rejected y task_mention (mismas reglas y textos que js/data/alerts.js). Así una regla nueva no
+--     timesheet_review, timesheet_rejected y task_mention (mismas reglas y textos que packages/core/src/alerts.js). Así una regla nueva no
 --     obliga a copiar las 250 líneas de las demás. Para cambiar una regla vieja: CREATE OR REPLACE private.current_alerts_base().
 -- Vuelta atrás: rollback/20261119000200_task_comments_drop.sql.
 
@@ -76,7 +76,7 @@ GRANT SELECT, INSERT, DELETE ON public.task_comment TO authenticated;
 GRANT UPDATE (body, mentions) ON public.task_comment TO authenticated;
 
 -- ---------------------------------------------------------------- alertas
--- Texto de una línea para el detalle de una alerta (alertSnippet de js/data/timesheets.js).
+-- Texto de una línea para el detalle de una alerta (alertSnippet de packages/core/src/timesheets.js).
 CREATE FUNCTION private.alert_snippet(p_text text) RETURNS text
 LANGUAGE sql IMMUTABLE SET search_path = '' AS $$
     SELECT CASE WHEN char_length(s) > 140 THEN left(s, 139) || '…' ELSE s END FROM (SELECT btrim(regexp_replace(coalesce(p_text, ''), '\s+', ' ', 'g')) AS s) x

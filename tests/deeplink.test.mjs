@@ -4,7 +4,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { routes } from '../js/routes.js';
-import { deepLink } from '../js/data/deeplink.js';
+import { deepLink } from '../packages/core/src/deeplink.js';
 
 const read = f => readFileSync(new URL('../' + f, import.meta.url), 'utf8');
 const ID = '0b6c1c9e-1111-4222-8333-944455556666';

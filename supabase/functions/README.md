@@ -10,6 +10,10 @@
 | `invite-member` | Invita a una persona por email: crea su cuenta de Supabase Auth y su fila en `member` juntas (si falla la fila, borra la cuenta) | Módulo Equipo (`js/modules/team.js`), quien tiene `equipo:manage` |
 | `notify` | Avisos fuera de la app: recordatorio de horas, resumen semanal, respuestas del cliente (y menciones / aprobación de horas cuando existan) por email (Resend) y WhatsApp (Cloud API de Meta) | `pg_cron` cada 15 minutos con `NOTIFY_SECRET`; «Enviar prueba» desde la app con la sesión de la persona |
 
+## Código compartido: `_shared/` (generado, no se edita)
+
+Deno empaqueta cada función con lo que está dentro de `supabase/functions/`, así que una función no puede importar de `packages/`. Lo que comparten con la app (`arca.js` de `packages/core/`; `connections.js`, `mcp-client.js`, `ga4.js`, `google-ads.js`, `meta-ads.js` y `search-console.js` de `packages/connectors/`) se copia a `supabase/functions/_shared/` con `node tools/sync-shared.mjs` y las funciones lo importan como `../_shared/<archivo>.js`. Cada archivo lleva un encabezado «Generado por tools/sync-shared.mjs: no editar»; se corrige el original en `packages/` y se vuelve a correr el script. `tests/shared.test.mjs` falla si la copia quedó vieja o si una función tiene a mano un archivo que ya está en `packages/`. Al desplegar (`supabase functions deploy <función>`) la carpeta `_shared/` viaja con la función.
+
 ## Desplegar `invite-member`
 
 ```bash
@@ -253,7 +257,7 @@ supabase functions deploy mcp --project-ref <ref> --use-api --no-verify-jwt
 ```
 
 - Usa `SUPABASE_SERVICE_ROLE_KEY` solo para `assistant_external_begin` / `assistant_external_end` (que validan el token de la persona y auditan) y `CONNECTIONS_SECRET_KEY` para descifrar el token de la conexión. Sin alguno de los dos, ofrece solo las herramientas propias.
-- `connections.js`, `mcp-client.js` y `crypto.js` son copias idénticas de las de `js/data/` y de la función `connections` (lo verifica `tests/assistant-external.test.mjs`).
+- `connections.js` y `mcp-client.js` vienen de `_shared/` (copia generada de `packages/connectors/src/`, ver «Código compartido»); `crypto.js` es copia idéntica del de la función `connections` (lo verifica `tests/assistant-external.test.mjs`).
 - Pruebas: `node --test tests/assistant-external.test.mjs tests/mcp.test.mjs` y `supabase/tests/40_assistant_external.test.sql`.
 
 ## Search Console, Google Analytics 4 y Google Ads (`connections` + `connections-hook`)

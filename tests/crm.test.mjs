@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 globalThis.window ??= {};
 globalThis.location ??= { search: '?demo', hash: '' };
 const C = await import('../js/modules/crm.js');
-const X = await import('../js/data/text.js');
+const X = await import('../packages/core/src/text.js');
 
 const TODAY = '2026-11-03';
 const deal = x => ({ id: 'd', title: 'Retainer', stage: 'lead', probability: 10, value_cents: 100000, currency: 'USD', value_kind: 'monthly', position: 0,

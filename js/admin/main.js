@@ -6,7 +6,7 @@ import { cfg, demo, db, configured, check, store, helpers, downloadFile } from '
 import { demoApi } from './demo.js';
 import { AGENCY_STATUS, agencyStatus, statusLabel, statusTone, pctDelta, filterAgencies, filterUsers, sortRows, chartSvg, total, toCsv, attentionItems, ratio, daysSince } from './model.js';
 import { startMotion } from '../motion.js';
-import { prettyJson, reportText } from '../data/text.js';
+import { prettyJson, reportText } from '../../packages/core/src/text.js';
 import { loadAlpine } from '../alpine.js';
 
 const Alpine = await loadAlpine();

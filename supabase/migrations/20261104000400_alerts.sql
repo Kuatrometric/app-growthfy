@@ -1,4 +1,4 @@
--- Growthfy · current_alerts(): las alertas calculadas para quien llama, con las mismas reglas y los mismos textos que js/data/alerts.js
+-- Growthfy · current_alerts(): las alertas calculadas para quien llama, con las mismas reglas y los mismos textos que packages/core/src/alerts.js
 -- (computeAlerts), y su estado (alert_state: leída / pospuesta). No se guardan: se recalculan; event_key es estable.
 -- Cada fila: { event_key, rule, severity, title, detail, entity_type, entity_id, created_at, read_at, snoozed_until }, más graves primero.
 --

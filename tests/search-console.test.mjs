@@ -1,14 +1,14 @@
-// node --test tests/  — conector de Search Console (js/data/search-console.js): OAuth con PKCE, sitios, rangos de meses, totales, cliente de
+// node --test tests/  — conector de Search Console (packages/connectors/src/search-console.js): OAuth con PKCE, sitios, rangos de meses, totales, cliente de
 // Google con la red simulada y las dos orquestaciones (leer sitios, sincronizar KPIs) con la base simulada.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import * as G from '../js/data/search-console.js';
-import * as D from '../js/data/connections.js';
+import * as G from '../packages/connectors/src/search-console.js';
+import * as D from '../packages/connectors/src/connections.js';
+import { expectedShared } from '../tools/sync-shared.mjs';
 
-test('las Edge Functions usan copias idénticas', () => {
-  const src = readFileSync(new URL('../js/data/search-console.js', import.meta.url), 'utf8');
-  for (const fn of ['connections', 'connections-hook']) assert.equal(readFileSync(new URL(`../supabase/functions/${fn}/search-console.js`, import.meta.url), 'utf8'), src, fn);
+test('las Edge Functions usan la copia generada y comparten el cifrado', () => {
+  assert.equal(readFileSync(new URL('../supabase/functions/_shared/search-console.js', import.meta.url), 'utf8'), expectedShared().get('search-console.js'));
   assert.equal(readFileSync(new URL('../supabase/functions/connections-hook/crypto.js', import.meta.url), 'utf8'), readFileSync(new URL('../supabase/functions/connections/crypto.js', import.meta.url), 'utf8'));
   const p = D.providerOf('search_console');
   assert.ok(p.available && p.auth === 'oauth' && p.syncs);

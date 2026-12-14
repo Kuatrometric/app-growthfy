@@ -6,11 +6,11 @@
 // Las funciones puras de arriba no tocan window ni Alpine: tests/home.test.mjs las importa en Node.
 import { app, cfg, demo, db, check, helpers, register, instanceOf, modules, store, tid } from '../core.js';
 import { demoDb, table, delay, clone, requirePerm, demoMeId, demoToday, fail } from '../demo/db.js';
-import * as A from '../data/agency.js';
+import * as A from '../../packages/core/src/agency.js';
 import { usage } from '../queries.js';
 import * as viz from '../charts.js';
 import { sampleInfo, loadSampleData, removeSampleData } from '../sample-data.js';
-import { esc } from '../data/text.js';
+import { esc } from '../../packages/core/src/text.js';
 
 // ================================================================ cálculos puros (sin DOM)
 /** Porcentaje con un decimal; null si no hay base (∞, NaN o null). */

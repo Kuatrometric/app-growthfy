@@ -1,4 +1,4 @@
-// Tests puros del módulo Bots (js/data/bots.js): plantel compartido, persistencia entre personas,
+// Tests puros del módulo Bots (packages/core/src/bots.js): plantel compartido, persistencia entre personas,
 // métricas de corridas, adaptación sin el módulo Horas y estado de la microVM (/workspace).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -7,7 +7,7 @@ import {
   BOT_CATALOG, fmtBotDuration, fmtBotTokens, median, toolsForBot, botSummaryText,
   computeBotStats, computeWeeklySummary, ensureDemoBots, applySavedBotsState, recordTaskBotRun, finishTaskBotRun,
   detectFlowIntent, executeDemoChatTurn, createCustomAgencyBot,
-} from '../js/data/bots.js';
+} from '../packages/core/src/bots.js';
 import { buildSeed } from '../js/demo/seed.js';
 
 test('plantel inicial: 5 prendidos y 6 todavía apagados, todos compartidos (sin dueño individual)', () => {

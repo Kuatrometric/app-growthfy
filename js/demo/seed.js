@@ -1,9 +1,9 @@
 // Datos ficticios de la demo: una agencia («Impulso Digital») con equipo, clientes, retainers, proyectos, horas, gastos,
 // facturas y cobros. Todo se arma relativo a `today`, así la demo siempre se ve «al día». Es determinístico (mismo rng):
 // cada carga muestra lo mismo. Las columnas son las de docs/DATA-MODEL.md.
-import * as A from '../data/agency.js';
-import { PRESETS } from '../rbac.js';
-import { BOT_CATALOG, buildAgencyBotMembers, buildInitialBotRuns, buildInitialBotMemory, buildInitialBotFlows, buildInitialBotMessages, buildInitialSandboxWorkspace } from '../data/bots.js';
+import * as A from '../../packages/core/src/agency.js';
+import { PRESETS } from '../../packages/core/src/rbac.js';
+import { BOT_CATALOG, buildAgencyBotMembers, buildInitialBotRuns, buildInitialBotMemory, buildInitialBotFlows, buildInitialBotMessages, buildInitialSandboxWorkspace } from '../../packages/core/src/bots.js';
 
 export const TENANT_ID = 'demo';
 export const ONBOARDING_TEMPLATE = [

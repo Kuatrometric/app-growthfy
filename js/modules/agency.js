@@ -3,9 +3,9 @@
 // con RLS). Al guardar se aplica en el momento: idioma, monedas, zona horaria y módulos (Alpine.store('app').applySettings).
 import { app, emitChange, demo, db, check, helpers, register, modules, instanceOf, CURRENCIES, guardDialog, closeGuarded, focusFirstError, registerPageGuard, isDenied } from '../core.js';
 import { demoDb, table, requirePerm, delay, clone, fail, ONBOARDING_TEMPLATE } from '../demo/db.js';
-import * as A from '../data/agency.js';
-import { contactErrors, brandChecklist, brandMark, contactLines, whatsappUrl } from '../data/brand.js';
-import { SERVICES, TEAM_SIZES, MODULE_INFO, normalizeProfile, recommendedModules, modulesForProfile } from '../data/onboarding.js';
+import * as A from '../../packages/core/src/agency.js';
+import { contactErrors, brandChecklist, brandMark, contactLines, whatsappUrl } from '../../packages/core/src/brand.js';
+import { SERVICES, TEAM_SIZES, MODULE_INFO, normalizeProfile, recommendedModules, modulesForProfile } from '../../packages/core/src/onboarding.js';
 import { sampleInfo, loadSampleData } from '../sample-data.js';
 
 const MANAGE = 'agencia:manage';
@@ -298,7 +298,7 @@ function agencyPage() {
     get cuitState() { const d = this.f.cuit.replace(/\D/g, ''); return !d ? '' : d.length < 11 ? 'short' : A.validCuit(d) ? 'ok' : 'bad'; },
     formatCuit() { if (A.validCuit(this.f.cuit)) this.f.cuit = A.fmtCuit(this.f.cuit); },
     get logoOk() { return /^https:\/\/\S+$/.test(this.f.logo_url.trim()); },
-    // ---- sello, vista previa y lista de pendientes (js/data/brand.js)
+    // ---- sello, vista previa y lista de pendientes (packages/core/src/brand.js)
     /** La agencia como la ven los documentos, con lo que está escrito en pantalla (aunque no esté guardado). */
     get live() { const r = { ...this.settingsRow, ...this.tenantRow }; return CONTACT_KEYS.some(k => this.errors[k]) ? { ...r, ...Object.fromEntries(CONTACT_KEYS.filter(k => this.errors[k]).map(k => [k, null])) } : r; },
     get mark() { return brandMark({ name: this.f.name.trim() || 'Tu agencia', logo_url: this.f.logo_url.trim() }); },
@@ -336,7 +336,7 @@ function agencyPage() {
       return modules.filter(m => !m.devOnly && !m.soon && !m.hidden).map(m => ({ id: m.id, label: m.label, icon: m.icon, group: typeof m.group === 'function' ? m.group(app()) : m.group, locked: ALWAYS_ON.includes(m.id) }));
     },
     toggleModule(t) { if (t.locked || !this.canManage) return; const i = this.f.off.indexOf(t.id); i < 0 ? this.f.off.push(t.id) : this.f.off.splice(i, 1); },
-    /** Una línea que explica el módulo (js/data/onboarding.js → MODULE_INFO). */
+    /** Una línea que explica el módulo (packages/core/src/onboarding.js → MODULE_INFO). */
     moduleInfo(t) { return (t.locked ? 'Siempre activo. ' : '') + (MODULE_INFO[t.id] || t.group); },
 
     // ---- perfil de la agencia (servicios y tamaño): marca los módulos recomendados; editarlo no prende ni apaga nada solo

@@ -101,7 +101,7 @@ BEGIN
     INSERT INTO public.tenant (name) VALUES (v_name) RETURNING id INTO v_tenant;
     INSERT INTO public.tenant_settings (tenant_id, agency_profile, enabled_modules) VALUES (v_tenant, v_profile, private.modules_for_profile(v_profile));
     v_today := private.tenant_today(v_tenant);
-    -- Roles de fábrica: los mismos nombres y permisos que PRESETS en js/rbac.js (lo verifica tests/rbac.test.mjs).
+    -- Roles de fábrica: los mismos nombres y permisos que PRESETS en packages/core/src/rbac.js (lo verifica tests/rbac.test.mjs).
     INSERT INTO public.role (tenant_id, name, preset, perms) VALUES
         (v_tenant, 'Dueño / Dirección', 'OWNER', ARRAY['*']),
         (v_tenant, 'Account manager', 'ACCOUNT', ARRAY['crm:*', 'clientes:*', 'proyectos:*', 'tareas:*', 'contenidos:*', 'horas:view_all', 'capacidad:manage', 'gastos:view', 'facturacion:view', 'equipo:view']),

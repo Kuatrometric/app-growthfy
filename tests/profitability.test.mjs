@@ -9,7 +9,7 @@ const app = { today, hoursOn: true, has: () => true, isEnabled: () => true };
 globalThis.Alpine = { store: () => app };
 const { modules } = await import('../js/core.js');
 const { demoDb } = await import('../js/demo/db.js');
-const A = await import('../js/data/agency.js');
+const A = await import('../packages/core/src/agency.js');
 const { buildAgencyMetrics } = await import('../js/modules/home.js');
 const { buildAgencyReports } = await import('../js/modules/reports.js');
 const C = await import('../js/modules/clients.js');

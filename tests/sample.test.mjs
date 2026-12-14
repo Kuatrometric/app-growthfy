@@ -1,8 +1,8 @@
-// Datos de ejemplo: qué se puede borrar y qué se conserva (js/data/sample.js, la misma regla que public.remove_sample_data).
+// Datos de ejemplo: qué se puede borrar y qué se conserva (packages/core/src/sample.js, la misma regla que public.remove_sample_data).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import { planRemoval, blockedMessage, sampleLabel, SAMPLE_LABELS } from '../js/data/sample.js';
+import { planRemoval, blockedMessage, sampleLabel, SAMPLE_LABELS } from '../packages/core/src/sample.js';
 
 const world = () => ({
   client: [{ id: 'c1' }, { id: 'c2' }, { id: 'real' }],

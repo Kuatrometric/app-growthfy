@@ -1,7 +1,7 @@
 // Escrituras de la demo compartidas: crear un cliente desde una oportunidad (win_deal) y aplicar la conversión de una propuesta aceptada
 // (accept_proposal). Las usan Oportunidades, Propuestas y el portal de la demo, para que las tres hagan exactamente lo mismo que la base.
 import { table, demoSettings, ONBOARDING_TEMPLATE } from './db.js';
-import { newClientFromDeal, contactFromDeal } from '../data/proposals.js';
+import { newClientFromDeal, contactFromDeal } from '../../packages/core/src/proposals.js';
 
 /** Inserta un cliente nuevo con su onboarding (en la base lo hace un trigger) y el contacto principal del deal. Devuelve la fila. */
 export function insertClientFromDeal(deal, { row = null, currency, fallbackName, today } = {}) {
@@ -17,7 +17,7 @@ export function linkDealActivities(dealId, clientId) {
   for (const a of table('activity').rows()) if (a.deal_id === dealId && !a.client_id) a.client_id = clientId;
 }
 /**
- * Aplica una conversión armada por buildConversion (js/data/proposals.js). Todo lo que puede fallar ya se validó al armarla.
+ * Aplica una conversión armada por buildConversion (packages/core/src/proposals.js). Todo lo que puede fallar ya se validó al armarla.
  * Devuelve { client_id, project_ids, client_created }.
  */
 export function applyConversion(conv, { proposalId, deal, today }) {

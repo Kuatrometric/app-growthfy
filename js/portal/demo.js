@@ -1,8 +1,8 @@
 // Portal en la demo (?demo): portal_get y portal_act sobre la base en memoria (js/demo/db.js), con las mismas reglas,
 // validaciones y mensajes que las funciones de la base (docs/DATA-MODEL.md → «Seguridad del portal»). Se reinicia al recargar.
 import { demoDb, delay, clone, fail, uid, nowIso, demoToday, TENANT_ID } from '../demo/db.js';
-import * as A from '../data/agency.js';
-import { buildConversion, buildRejection } from '../data/proposals.js';
+import * as A from '../../packages/core/src/agency.js';
+import { buildConversion, buildRejection } from '../../packages/core/src/proposals.js';
 import { applyConversion } from '../demo/convert.js';
 import { mergeDemoLinks } from './demo-links.js';
 import { GENERIC_ERROR, linkUsable, buildPortal, validateAction, proposalActionError, contentActionError, rateLimited, visibleContent, strategyActionError, strategyCommentText } from './model.js';

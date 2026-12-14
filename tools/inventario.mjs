@@ -34,7 +34,7 @@ const DOCS = ['README.md', 'supabase/README.md', 'supabase/functions/README.md',
 
 export async function collect() {
   const { routes } = await import(pathToFileURL(path.join(ROOT, 'js/routes.js')).href);
-  const { CATALOG } = await import(pathToFileURL(path.join(ROOT, 'js/rbac.js')).href);
+  const { CATALOG } = await import(pathToFileURL(path.join(ROOT, 'packages/core/src/rbac.js')).href);
 
   const screens = routes.map(r => ({
     ...r,
@@ -55,17 +55,18 @@ export async function collect() {
   const orphanRollbacks = list('supabase/rollback', f => f.endsWith('.sql')).filter(f => !migrationBases.has(f.replace(/_drop\.sql$/, '')));
 
   const fnReadme = read('supabase/functions/README.md');
-  const functions = list('supabase/functions', f => isDir('supabase/functions/' + f)).map(name => {
+  const functions = list('supabase/functions', f => isDir('supabase/functions/' + f) && f !== '_shared').map(name => {
     const files = list('supabase/functions/' + name, f => !f.startsWith('.'));
-    // Archivos con el mismo nombre que uno de js/data/. Las copias (Deno no importa fuera de la carpeta de la función) son idénticas
-    // y su test lo verifica (p. ej. tests/ga4.test.mjs); un archivo distinto con el mismo nombre se marca, pero no es un error.
-    const copies = files.filter(f => f.endsWith('.js') && exists('js/data/' + f)).map(f => ({
-      file: f, same: read(`supabase/functions/${name}/${f}`) === read('js/data/' + f),
-    }));
-    return { name, files, copies, inReadme: fnReadme.includes('`' + name + '`') || fnReadme.includes(name + '/'), summary: summary(`supabase/functions/${name}/index.ts`, '//') };
+    // Lo que la función importa de supabase/functions/_shared/ (la copia generada por tools/sync-shared.mjs) y los archivos propios que repiten
+    // el nombre de uno de packages/ (no son copias: son otro archivo, p. ej. notify.js).
+    const shared = [...new Set(files.filter(f => /\.(js|ts)$/.test(f)).flatMap(f => [...read(`supabase/functions/${name}/${f}`).matchAll(/from '\.\.\/_shared\/([\w-]+\.js)'/g)].map(m => m[1])))].sort();
+    const copies = files.filter(f => f.endsWith('.js') && (exists('packages/core/src/' + f) || exists('packages/connectors/src/' + f))).map(f => ({ file: f }));
+    return { name, files, shared, copies, inReadme: fnReadme.includes('`' + name + '`') || fnReadme.includes(name + '/'), summary: summary(`supabase/functions/${name}/index.ts`, '//') };
   });
 
-  const dataFiles = list('js/data', f => f.endsWith('.js')).map(f => ({ file: 'js/data/' + f, summary: summary('js/data/' + f, '//') }));
+  const pkgFiles = pkg => list(`packages/${pkg}/src`, f => f.endsWith('.js')).map(f => ({ file: `packages/${pkg}/src/${f}`, summary: summary(`packages/${pkg}/src/${f}`, '//') }));
+  const dataFiles = pkgFiles('core'), connectorFiles = pkgFiles('connectors');
+  const sharedFiles = list('supabase/functions/_shared', f => f.endsWith('.js'));
 
   const tests = {
     node: list('tests', f => f.endsWith('.test.mjs')),
@@ -96,7 +97,7 @@ export async function collect() {
   const docs = DOCS.filter(exists).map(rel => ({ file: rel, title: (read(rel).match(/^#\s+(.+)$/m) || [])[1] || '' }));
   const skills = list('skills', f => exists(`skills/${f}/SKILL.md`));
 
-  return { screens, migrations, orphanRollbacks, functions, dataFiles, tests, cdn: [...cdn.values()], permissions: CATALOG, docs, skills };
+  return { screens, migrations, orphanRollbacks, functions, dataFiles, connectorFiles, sharedFiles, tests, cdn: [...cdn.values()], permissions: CATALOG, docs, skills };
 }
 
 /** Problemas de consistencia que hacen fallar `--check` (y npm test). Lo que solo falta documentar no es un problema: va como hueco. */
@@ -143,9 +144,13 @@ export function render(d) {
   for (const s of d.screens) p(`| \`${s.id}\` | ${s.path ? '`#/' + s.path + '`' : '—'} | ${cell(s.label)} | ${typeof s.group === 'function' ? 'según permisos' : cell(s.group)} | ${perm(s)} | ${cell(flags(s))} |`);
   p('', 'Cada pantalla es `js/modules/<id>.js` (realApi + demoApi + componente) y `views/<id>.html`. Páginas aparte: `portal.html` (`js/portal/`), `admin.html` (`js/admin/`), `privacidad.html`.', '');
 
-  p(`## Lógica pura (${d.dataFiles.length}, \`js/data/\`)`, '', '| Archivo | Qué dice su encabezado |', '|---|---|');
+  p(`## Lógica pura (${d.dataFiles.length}, \`packages/core/src/\`)`, '', '| Archivo | Qué dice su encabezado |', '|---|---|');
   for (const f of d.dataFiles) p(`| \`${f.file}\` | ${cell(f.summary) || '—'} |`);
   p('');
+
+  p(`## Conectores (${d.connectorFiles.length}, \`packages/connectors/src/\`)`, '', '| Archivo | Qué dice su encabezado |', '|---|---|');
+  for (const f of d.connectorFiles) p(`| \`${f.file}\` | ${cell(f.summary) || '—'} |`);
+  p('', `Las Edge Functions no importan de \`packages/\`: usan la copia generada en \`supabase/functions/_shared/\` (${d.sharedFiles.length} archivos, \`node tools/sync-shared.mjs\`; \`npm test\` falla si quedó vieja).`, '');
 
   p(`## Migraciones (${d.migrations.length}, \`supabase/migrations/\`)`, '',
     `Se aplican en orden de nombre. Última versión: \`${d.migrations.at(-1)?.version ?? '—'}\`; una migración nueva va **después** de esa.`, '',
@@ -153,8 +158,8 @@ export function render(d) {
   for (const m of d.migrations) p(`| ${m.version} | \`${m.name}\` | ${yes(m.rollback)} | ${yes(m.inSupabaseReadme)} | ${cell(m.summary) || '—'} |`);
   p('');
 
-  p(`## Edge Functions (${d.functions.length}, \`supabase/functions/\`)`, '', '| Función | Archivos | Con el mismo nombre en `js/data/` | En su README | Qué dice su encabezado |', '|---|---|---|---|---|');
-  for (const f of d.functions) p(`| \`${f.name}\` | ${f.files.map(x => '`' + x + '`').join(', ')} | ${f.copies.length ? f.copies.map(c => c.file + (c.same ? ' (copia idéntica)' : ' (otro archivo)')).join(', ') : '—'} | ${yes(f.inReadme)} | ${cell(f.summary) || '—'} |`);
+  p(`## Edge Functions (${d.functions.length}, \`supabase/functions/\`)`, '', '| Función | Archivos | Usa de `_shared/` | Mismo nombre que un archivo de `packages/` | En su README | Qué dice su encabezado |', '|---|---|---|---|---|---|');
+  for (const f of d.functions) p(`| \`${f.name}\` | ${f.files.map(x => '`' + x + '`').join(', ')} | ${f.shared.length ? f.shared.map(x => '`' + x + '`').join(', ') : '—'} | ${f.copies.length ? f.copies.map(c => c.file + ' (otro archivo)').join(', ') : '—'} | ${yes(f.inReadme)} | ${cell(f.summary) || '—'} |`);
   p('');
 
   p('## Tests', '',
@@ -163,7 +168,7 @@ export function render(d) {
     `- SQL: **${d.tests.sql.length}** archivos \`supabase/tests/*.test.sql\` sobre Postgres embebido (\`cd supabase/tests/local && npm install && npm test\`).`,
     `- De punta a punta con Postgres local: ${d.tests.local.map(f => '`' + f + '`').join(', ')}.`, '');
 
-  p(`## Permisos (${d.permissions.length}, \`js/rbac.js\` → \`CATALOG\`, igual a \`public.rbac_permission\`)`, '', '| Código | Qué permite |', '|---|---|');
+  p(`## Permisos (${d.permissions.length}, \`packages/core/src/rbac.js\` → \`CATALOG\`, igual a \`public.rbac_permission\`)`, '', '| Código | Qué permite |', '|---|---|');
   for (const c of d.permissions) p(`| \`${c.code}\` | ${cell(c.label)} |`);
   p('');
 

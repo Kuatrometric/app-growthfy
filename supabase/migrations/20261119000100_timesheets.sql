@@ -4,7 +4,7 @@
 --   * public.timesheet: la semana de horas de una persona (enviada / aprobada / rechazada). Solo se escribe con submit_timesheet,
 --     reopen_timesheet y review_timesheet (DEFINER, validan sesión, agencia y permiso adentro).
 --   * Disparador c_time_entry_week_lock: no se crean, cambian ni borran horas de una semana enviada, aprobada o cerrada, salvo con
---     horas:manage_all (los textos son los de js/data/timesheets.js).
+--     horas:manage_all (los textos son los de packages/core/src/timesheets.js).
 --   * public.member_calendar: la dirección secreta iCal de cada persona; solo la persona la ve (la usa la Edge Function calendar-events).
 -- Vuelta atrás: rollback/20261119000100_timesheets_drop.sql.
 
@@ -49,7 +49,7 @@ GRANT SELECT ON public.timesheet TO authenticated;
 CREATE FUNCTION private.week_of(d date) RETURNS date LANGUAGE sql IMMUTABLE SET search_path = '' AS $$ SELECT d - (extract(isodow FROM d)::int - 1) $$;
 CREATE FUNCTION private.day_month(d date) RETURNS text LANGUAGE sql IMMUTABLE SET search_path = '' AS $$ SELECT extract(day FROM d)::int || '/' || extract(month FROM d)::int $$;
 
--- ¿Por qué no se pueden tocar las horas de esa persona en esa fecha? (mensaje o null). Las mismas reglas que js/data/timesheets.js → weekLock.
+-- ¿Por qué no se pueden tocar las horas de esa persona en esa fecha? (mensaje o null). Las mismas reglas que packages/core/src/timesheets.js → weekLock.
 CREATE FUNCTION private.week_lock_msg(p_member uuid, p_date date) RETURNS text
 LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path = '' AS $$
 DECLARE

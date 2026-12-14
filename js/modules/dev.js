@@ -3,7 +3,7 @@
 // la RLS de bug_report y app_log solo deja leer a is_app_developer(), y los cambios pasan por funciones que lo verifican.
 import { app, demo, db, check, helpers, register, guardDialog, closeGuarded } from '../core.js';
 import { delay, clone, minutesAgo } from '../demo/db.js';
-import { prettyJson, reportText } from '../data/text.js';
+import { prettyJson, reportText } from '../../packages/core/src/text.js';
 
 const MIGRATION = '20261102000100_dev_console.sql';
 const LIMIT = 300;

@@ -1,5 +1,5 @@
 -- Comentarios de tareas: quién ve, comenta, edita y borra; autor y menciones los fija la base; alerta task_mention (mismos textos que
--- js/data/alerts.js) y el orden de current_alerts con las alertas nuevas al final de su severidad.
+-- packages/core/src/alerts.js) y el orden de current_alerts con las alertas nuevas al final de su severidad.
 BEGIN;
 \ir _setup.sql
 

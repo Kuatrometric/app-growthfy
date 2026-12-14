@@ -1,5 +1,5 @@
 // Servidor de desarrollo de Growthfy, sin dependencias (http, fs, path de Node).
-// Sirve index.html, ui/, assets/, js/ y views/; genera /config.js desde variables de entorno (o .env); cualquier otra ruta
+// Sirve index.html, ui/, assets/, js/, packages/*/src/ y views/; genera /config.js desde variables de entorno (o .env); cualquier otra ruta
 // es una ruta de la app y devuelve index.html. Toda la lógica de negocio vive en Supabase (o en js/demo/ con ?demo).
 //
 // Uso: node tools/server.mjs        (PORT=8410 por defecto, HOST=127.0.0.1)
@@ -7,7 +7,7 @@ import http from 'node:http';
 import { createReadStream } from 'node:fs';
 import { stat, readFile } from 'node:fs/promises';
 import path from 'node:path';
-import { ROOT, PUBLIC_DIRS, PUBLIC_FILES, loadEnvFile, configJs, securityHeaders } from './site.mjs';
+import { ROOT, PUBLIC_DIRS, PUBLIC_FILES, isPublicPath, loadEnvFile, configJs, securityHeaders } from './site.mjs';
 
 loadEnvFile();
 const PORT = Number(process.env.PORT) || 8410;
@@ -38,6 +38,7 @@ function publicFile(pathname) {
   const parts = inside.split(path.sep);
   if (parts.some(p => p.startsWith('.'))) return null;
   if (parts.length === 1 ? !PUBLIC_FILES.includes(parts[0]) : !PUBLIC_DIRS.includes(parts[0])) return null;
+  if (!isPublicPath(inside)) return null;   // de packages/ solo sale src/
   return file;
 }
 

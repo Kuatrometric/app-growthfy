@@ -2,13 +2,13 @@
 import { cfg, demo, db, configured, check, store, helpers, modules, todayIn, authLink, applyLocale, pageGuards, instanceOf } from './core.js';
 import { demoContext, DEMO_PERSONAS, setDemoPersona, delay, demoSettings } from './demo/db.js';
 import { setLogging, logEvent, recentEvents, clientContext } from './devlog.js';
-import { includes } from './rbac.js';
-import { readStoredTimer, fmtClock, clockAria, titleWithTimer } from './data/timer.js';
-import { SERVICES, TEAM_SIZES, normalizeProfile } from './data/onboarding.js';
+import { includes } from '../packages/core/src/rbac.js';
+import { readStoredTimer, fmtClock, clockAria, titleWithTimer } from '../packages/core/src/timer.js';
+import { SERVICES, TEAM_SIZES, normalizeProfile } from '../packages/core/src/onboarding.js';
 import { withThemeTransition } from './motion.js';
 import { TARGETS } from './alerts.js';
-import { deepLink } from './data/deeplink.js';
-import { whatsappUrl } from './data/brand.js';
+import { deepLink } from '../packages/core/src/deeplink.js';
+import { whatsappUrl } from '../packages/core/src/brand.js';
 
 // Módulos que la agencia tiene activos (null = todos). Inicio, Equipo y Agencia nunca se apagan: así nadie se queda sin poder volver a encenderlos.
 const ALWAYS_ON = ['home', 'team', 'agency'];
@@ -363,7 +363,7 @@ export function createShell(views) {
         if (p && !this.signup.services.length && !this.signup.team) { this.signup.services = p.services; this.signup.team = p.team_size || ''; }
       } catch (_) {}
     },
-    // ---- perfil opcional del alta (js/data/onboarding.js): con él, create_agency prende los módulos que le sirven a la agencia
+    // ---- perfil opcional del alta (packages/core/src/onboarding.js): con él, create_agency prende los módulos que le sirven a la agencia
     get signupProfile() { return normalizeProfile({ services: this.signup.services, team_size: this.signup.team }); },
     toggleService(id) { const a = this.signup.services, i = a.indexOf(id); i < 0 ? a.push(id) : a.splice(i, 1); },
     /** create_agency con el perfil (sin perfil, p_profile queda en NULL: todos los módulos). */

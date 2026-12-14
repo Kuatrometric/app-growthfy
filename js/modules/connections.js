@@ -1,21 +1,21 @@
 // Módulo Conexiones: la agencia conecta servicios externos (servidores MCP remotos con token, y Search Console, GA4, Google Ads y Meta Ads iniciando sesión)
 // y dice a qué cliente pertenece cada cuenta externa.
 // Contrato: supabase/migrations/20261127000100_connections.sql (connection, connection_account) y la Edge Function `connections`
-// (set_secret, test). El token nunca vuelve al navegador: acá vive solo mientras se envía. Reglas y catálogo: js/data/connections.js.
+// (set_secret, test). El token nunca vuelve al navegador: acá vive solo mientras se envía. Reglas y catálogo: packages/connectors/src/connections.js.
 // Asistente de IA (supabase/migrations/20261128000100_assistant_external.sql): cada conexión se puede habilitar para que la IA conectada al
 // MCP de Growthfy use sus herramientas («<slug>__<herramienta>»); las que modifican datos piden un permiso aparte.
 // Servicios de Google (auth 'oauth'): se conectan iniciando sesión (oauth_start → Google → vuelve a `#/conexiones?google=…`), sus cuentas se
 // leen solas y `sync` guarda sus datos en los KPIs de cada cliente asignado. Search Console (20261201000100_search_console.sql,
-// js/data/search-console.js): sitios → clics e impresiones, canal SEO. Google Analytics 4 (20261202000100_ga4.sql, js/data/ga4.js):
+// packages/connectors/src/search-console.js): sitios → clics e impresiones, canal SEO. Google Analytics 4 (20261202000100_ga4.sql, packages/connectors/src/ga4.js):
 // propiedades → sesiones, eventos clave e ingresos, canal Sitio web. Los textos de cada uno salen de providerText().
 import { app, LABELS, emitChange, demo, db, check, helpers, register, instanceOf, guardDialog, closeGuarded, focusFirstError, tid, shortcutBlocked, functionError, isDenied, MISSING_CODES } from '../core.js';
 import { table, demoHas, deny, delay, fail, nowIso, demoMeId, demoToday, demoSettings } from '../demo/db.js';
-import { CONNECTIONS_PERMS } from '../rbac.js';
-import * as C from '../data/connections.js';
-import * as G from '../data/search-console.js';
-import * as GA from '../data/ga4.js';
-import * as ADS from '../data/google-ads.js';
-import * as META from '../data/meta-ads.js';
+import { CONNECTIONS_PERMS } from '../../packages/core/src/rbac.js';
+import * as C from '../../packages/connectors/src/connections.js';
+import * as G from '../../packages/connectors/src/search-console.js';
+import * as GA from '../../packages/connectors/src/ga4.js';
+import * as ADS from '../../packages/connectors/src/google-ads.js';
+import * as META from '../../packages/connectors/src/meta-ads.js';
 
 // Las administra quien tiene conexiones:manage o agencia:manage (20261218000100_no_money): no hace falta configurar la agencia.
 const MANAGE = CONNECTIONS_PERMS;

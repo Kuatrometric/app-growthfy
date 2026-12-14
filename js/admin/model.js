@@ -1,6 +1,6 @@
 // Backoffice: funciones puras (sin DOM ni Supabase) para clasificar agencias, filtrar, ordenar, armar gráficos y exportar a CSV.
 // Las usan main.js y tests/admin.test.mjs.
-import { esc, csvCell } from '../data/text.js';
+import { esc, csvCell } from '../../packages/core/src/text.js';
 
 const DAY = 864e5;
 

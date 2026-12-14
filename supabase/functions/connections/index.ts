@@ -12,13 +12,13 @@
 // El resto, solo quien tiene conexiones:manage o agencia:manage. El token nunca vuelve al navegador ni se escribe en los logs.
 // Errores: 400/401/403/404/409/500 { error } (textos en español para mostrar tal cual). Una prueba que falla no es un error HTTP: vuelve ok: false.
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
-import * as C from './connections.js';
-import { createMcpClient, RemoteError } from './mcp-client.js';
+import * as C from '../_shared/connections.js';
+import { createMcpClient, RemoteError } from '../_shared/mcp-client.js';
 import { decrypt, encrypt } from './crypto.js';
-import * as G from './search-console.js';
-import { createGa4Client, GOOGLE_PROVIDERS } from './ga4.js';
-import { createAdsClient } from './google-ads.js';
-import * as M from './meta-ads.js';
+import * as G from '../_shared/search-console.js';
+import { createGa4Client, GOOGLE_PROVIDERS } from '../_shared/ga4.js';
+import { createAdsClient } from '../_shared/google-ads.js';
+import * as M from '../_shared/meta-ads.js';
 
 const cors = {
   'Access-Control-Allow-Origin': '*',
@@ -77,7 +77,7 @@ Deno.serve(async (req: Request) => {
     };
     try {
       if (body.clear === true) return json(await call('clear_endpoint', {}));
-      // el valor del header aunque se pegue la línea entera («Authorization: Bearer …» → «Bearer …»), como authValue de js/data/agents.js
+      // el valor del header aunque se pegue la línea entera («Authorization: Bearer …» → «Bearer …»), como authValue de packages/core/src/agents.js
       const hook = String(body.url || '').trim(), key = String(body.auth || '').trim().replace(/^["']|["']$/g, '').replace(/^authorization\s*:\s*/i, '').trim();
       if (!/^https:\/\/\S+$/.test(hook) || hook.length > 500) return json({ error: 'La dirección del webhook tiene que empezar con https://.' }, 400);
       const endpointErr = C.endpointError(hook);

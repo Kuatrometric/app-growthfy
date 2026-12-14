@@ -4,7 +4,7 @@ Growthfy emite el comprobante en ARCA desde Facturación y guarda el número fis
 (RG 4892): facturas A, B y C con WSFEv1 y Factura E (exportación de servicios) con WSFEXv1. Antes el CAE se copiaba a mano desde ARCA; esa carga
 manual sigue disponible como alternativa.
 
-- Código: `js/data/arca.js` (puro: armado de la solicitud, SOAP, respuestas, reintento, QR; copia idéntica en `supabase/functions/arca/arca.js`),
+- Código: `packages/core/src/arca.js` (puro: armado de la solicitud, SOAP, respuestas, reintento, QR; la Edge Function usa la copia generada `supabase/functions/_shared/arca.js`),
   `supabase/functions/arca/` (Edge Function), `supabase/migrations/20261122000100_arca.sql` y `20261206000100_factura_e.sql` (Factura E),
   `js/modules/invoices.js` + `views/invoices.html`, y la ficha del cliente (`js/modules/clients.js`) para el domicilio y la identificación tributaria.
 - Pruebas: `tests/arca.test.mjs` y `tests/billing.test.mjs` (node), `supabase/tests/34_arca.test.sql`, `supabase/tests/48_factura_e.test.sql`.
@@ -104,7 +104,7 @@ La base rechaza `void_invoice` de una factura con CAE de producción sin nota de
 
 ## Factura E (exportación de servicios)
 
-La Factura E no pasa por WSFEv1: se autoriza con **WSFEXv1** (`buildExportRequest` en `js/data/arca.js`, proveedor `wsfexProvider` en
+La Factura E no pasa por WSFEv1: se autoriza con **WSFEXv1** (`buildExportRequest` en `packages/core/src/arca.js`, proveedor `wsfexProvider` en
 `supabase/functions/arca/wsfe.ts`). Para la persona es el mismo botón «Emitir en ARCA»; por dentro cambia casi todo. Growthfy integra solo la
 exportación de **servicios** (`Tipo_expo = 2`).
 
@@ -186,7 +186,7 @@ Factura E de ese cliente emitida hoy en Growthfy, todavía sin CAE.
 
 ## Verificado contra ARCA (2026-11-13, sin certificado)
 
-Con los mismos armadores y lectores de `js/data/arca.js` (lo que no necesita un CUIT):
+Con los mismos armadores y lectores de `packages/core/src/arca.js` (lo que no necesita un CUIT):
 
 - **`FEDummy`** responde `AppServer / DbServer / AuthServer = OK` en homologación (`wswhomo`) y en producción (`servicios1`): el sobre SOAP, el
   espacio de nombres, `SOAPAction` y `parseDummy` son los que ARCA espera.

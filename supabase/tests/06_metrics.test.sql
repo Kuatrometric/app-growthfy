@@ -1,4 +1,4 @@
--- agency_metrics sobre la fixture de _fixture_metrics.sql. Valores calculados a mano con las reglas de js/data/agency.js
+-- agency_metrics sobre la fixture de _fixture_metrics.sql. Valores calculados a mano con las reglas de packages/core/src/agency.js
 -- (y verificados corriendo agency.js con los mismos datos). Montos en centavos de USD; USD = 1250 ARS en noviembre, 1000 en octubre.
 --
 -- Ingreso de noviembre: p1 fee 120.000 ARS = 9.600 · p2 USD 150.000 · p3 fijo 90.000 ARS ÷ 3 meses = 30.000 ARS = 2.400 ·

@@ -1,18 +1,18 @@
-// node --test tests/  — conector de Meta Ads (js/data/meta-ads.js): inicio de sesión, cuentas publicitarias, totales sin contar dos veces,
+// node --test tests/  — conector de Meta Ads (packages/connectors/src/meta-ads.js): inicio de sesión, cuentas publicitarias, totales sin contar dos veces,
 // suma por cliente sin mezclar monedas, errores por código, cliente con la red simulada, renovación del acceso y orquestaciones con su «driver».
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { createHmac } from 'node:crypto';
-import * as G from '../js/data/search-console.js';
-import * as M from '../js/data/meta-ads.js';
-import * as D from '../js/data/connections.js';
+import * as G from '../packages/connectors/src/search-console.js';
+import * as M from '../packages/connectors/src/meta-ads.js';
+import * as D from '../packages/connectors/src/connections.js';
+import { expectedShared } from '../tools/sync-shared.mjs';
 
 const res = (status, body) => ({ ok: status >= 200 && status < 300, status, json: async () => body });
 
-test('copias idénticas en las Edge Functions, catálogo e inicio de sesión', () => {
-  for (const f of ['meta-ads.js', 'search-console.js']) for (const fn of ['connections', 'connections-hook'])
-    assert.equal(readFileSync(new URL(`../supabase/functions/${fn}/${f}`, import.meta.url), 'utf8'), readFileSync(new URL('../js/data/' + f, import.meta.url), 'utf8'), fn + '/' + f);
+test('copia generada para las Edge Functions, catálogo e inicio de sesión', () => {
+  for (const f of ['meta-ads.js', 'search-console.js']) assert.equal(readFileSync(new URL(`../supabase/functions/_shared/${f}`, import.meta.url), 'utf8'), expectedShared().get(f), f);
   const p = D.providerOf('meta_ads');
   assert.ok(p.available && p.auth === 'oauth' && p.syncs);
   assert.deepEqual(D.PROVIDERS.filter(x => !x.available), [], 'todo el catálogo se puede conectar');

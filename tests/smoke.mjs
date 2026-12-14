@@ -58,12 +58,12 @@ try {
     for (const p of ['/clientes', '/?demo', '/algo/mas']) { const r = await fetch(base + p); assert.equal(r.status, 200, p); assert.match(await r.text(), /<title>Growthfy<\/title>/); }
   });
   await check('estáticos con su tipo', async () => {
-    for (const [p, t] of [['/js/main.js', /javascript/], ['/ui/components.css', /text\/css/], ['/ui/icons.svg', /image\/svg/], ['/views/home.html', /text\/html/], ['/assets/manifest.webmanifest', /manifest/]]) {
+    for (const [p, t] of [['/js/main.js', /javascript/], ['/packages/core/src/agency.js', /javascript/], ['/packages/connectors/src/ga4.js', /javascript/], ['/ui/components.css', /text\/css/], ['/ui/icons.svg', /image\/svg/], ['/views/home.html', /text\/html/], ['/assets/manifest.webmanifest', /manifest/]]) {
       const r = await fetch(base + p); assert.equal(r.status, 200, p); assert.match(r.headers.get('content-type'), t, p);
     }
   });
   await check('archivos privados y path traversal bloqueados', async () => {
-    for (const p of ['/tools/server.mjs', '/tools/site.mjs', '/tools/build.mjs', '/package.json', '/supabase/migrations/x.sql', '/.git/HEAD', '/.env', '/../package.json', '/js/../tools/server.mjs', '/%2e%2e/%2e%2e/etc/passwd', '/..%2f..%2fetc%2fpasswd', '/docs/DATA-MODEL.md']) {
+    for (const p of ['/packages/core/package.json', '/packages/connectors/package.json', '/packages/README.md', '/tools/server.mjs', '/tools/site.mjs', '/tools/build.mjs', '/package.json', '/supabase/migrations/x.sql', '/.git/HEAD', '/.env', '/../package.json', '/js/../tools/server.mjs', '/%2e%2e/%2e%2e/etc/passwd', '/..%2f..%2fetc%2fpasswd', '/docs/DATA-MODEL.md']) {
       // 404/400/403, o la app misma (la URL normaliza «%2e%2e» y queda una ruta de la app): nunca el archivo pedido.
       const { status, body } = await rawGet(port, p);
       assert.ok([400, 403, 404].includes(status) || (status === 200 && body.includes('<title>Growthfy</title>')), `${p} devolvió ${status}`);

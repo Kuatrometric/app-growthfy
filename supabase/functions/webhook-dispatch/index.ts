@@ -13,7 +13,7 @@ import { processBatch, configured, resolveDests } from './webhook.js';
 // @ts-ignore: módulo JS sin tipos
 import { decrypt } from './crypto.js';
 // @ts-ignore: módulo JS sin tipos
-import { endpointError, isPrivateHost } from '../connections/connections.js';
+import { endpointError, isPrivateHost } from '../_shared/connections.js';
 
 declare const Deno: {
     env: { get(name: string): string | undefined };

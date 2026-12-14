@@ -4,7 +4,7 @@
 // único (member_id, project_id, week_start) → upsert. Ver con equipo:view (o la propia), editar con capacidad:manage.
 import { app, emitChange, demo, db, check, helpers, register, instanceOf, store, guardDialog, closeGuarded, focusFirstError, shortcutBlocked } from '../core.js';
 import { demoDb, table, requirePerm, delay, fail, demoMeId, demoHas } from '../demo/db.js';
-import * as A from '../data/agency.js';
+import * as A from '../../packages/core/src/agency.js';
 
 const P = { VIEW: 'equipo:view', MANAGE: 'capacidad:manage', H_ALL: 'horas:view_all', H_OWN: 'horas:own' };
 export const MAX_WEEK_MIN = 10080;

@@ -8,21 +8,21 @@
 //  * set_strategy_status: borrador → enviada al cliente → aprobada (approved_by_name = quien la marca). restore_strategy vuelve a una versión.
 import { app, emitChange, demo, db, check, functionError, helpers, register, instanceOf, LABELS, registerPageGuard, shortcutBlocked } from '../core.js';
 import { table, delay, fail, deny, demoHas, demoMeId, nowIso, clone } from '../demo/db.js';
-import { newToken } from '../data/share.js';
-import { docAgency, pageFooterCss, preloadImage } from '../data/proposals.js';
-import { brandMark, contactLines } from '../data/brand.js';
-import { fmtCuit } from '../data/agency.js';
+import { newToken } from '../../packages/core/src/share.js';
+import { docAgency, pageFooterCss, preloadImage } from '../../packages/core/src/proposals.js';
+import { brandMark, contactLines } from '../../packages/core/src/brand.js';
+import { fmtCuit } from '../../packages/core/src/agency.js';
 import { saveDemoLinks } from '../portal/demo-links.js';
 import {
   SECTIONS, EXTRA_SECTIONS, SECTION_FIELDS, STRATEGY_TEXT_FIELDS, STRATEGY_LIST_FIELDS, LIMITS, emptyStrategy, strategyCompleteness, missingSections,
   strategyError, validHex, httpsUrl, lines, changedSections, contrastRatio, inkOn, wcagLevel, brandGuide,
-} from '../data/strategy.js';
+} from '../../packages/core/src/strategy.js';
 import {
   LOCALE_VARIANTS, LOCALE_LABEL, ASSET_KINDS, ASSET_KIND_LABEL, isLogoAsset, compressImageFile,
   productError, audienceError, assetError, isSafePublicUrl,
   simulateBrandResearch, simulateProductAudiences,
-} from '../data/creative.js';
-import { esc } from '../data/text.js';
+} from '../../packages/core/src/creative.js';
+import { esc } from '../../packages/core/src/text.js';
 
 export { brandGuide };
 

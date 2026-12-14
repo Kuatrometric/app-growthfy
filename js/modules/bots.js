@@ -2,13 +2,13 @@
 // se simulan en el navegador. La administración de los agentes reales está en Equipo.
 import { app, emitChange, demo, helpers, register, instanceOf, guardDialog, closeGuarded, focusFirstError, shortcutBlocked, tabFromKey, store } from '../core.js';
 import { demoDb, table, demoHas, demoToday, delay, fail, deny } from '../demo/db.js';
-import { AI_ADMIN_PERMS, effective } from '../rbac.js';
+import { AI_ADMIN_PERMS, effective } from '../../packages/core/src/rbac.js';
 import {
   BOTS_STORAGE_KEY, GATEWAY_MODELS, BOT_SHAPES, FLOW_TRIGGERS,
   ensureDemoBots, applySavedBotsState, saveDemoBotsState, syncBotMembers,
   fmtBotDuration, fmtBotTokens, toolsForBot, botSummaryText, runSubtitleText, runsOfBot,
   computeBotStats, botRailMeta, computeWeeklySummary, executeDemoChatTurn, createCustomAgencyBot,
-} from '../data/bots.js';
+} from '../../packages/core/src/bots.js';
 
 const ADMIN_PERMS = ['equipo:manage', 'agencia:manage', ...AI_ADMIN_PERMS];
 const TAB_IDS = ['now', 'bots', 'work', 'week'];

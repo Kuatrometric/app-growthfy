@@ -1,15 +1,15 @@
-// node --test tests/  — conector de GA4 (js/data/ga4.js): propiedades, reporte de totales, suma por cliente sin mezclar monedas, cliente con
+// node --test tests/  — conector de GA4 (packages/connectors/src/ga4.js): propiedades, reporte de totales, suma por cliente sin mezclar monedas, cliente con
 // la red simulada y las orquestaciones compartidas con Search Console usando el «driver» de GA4.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import * as G from '../js/data/search-console.js';
-import * as A from '../js/data/ga4.js';
-import * as D from '../js/data/connections.js';
+import * as G from '../packages/connectors/src/search-console.js';
+import * as A from '../packages/connectors/src/ga4.js';
+import * as D from '../packages/connectors/src/connections.js';
+import { expectedShared } from '../tools/sync-shared.mjs';
 
-test('copias idénticas en las Edge Functions y catálogo', () => {
-  for (const f of ['ga4.js', 'search-console.js']) for (const fn of ['connections', 'connections-hook'])
-    assert.equal(readFileSync(new URL(`../supabase/functions/${fn}/${f}`, import.meta.url), 'utf8'), readFileSync(new URL('../js/data/' + f, import.meta.url), 'utf8'), fn + '/' + f);
+test('copia generada para las Edge Functions y catálogo', () => {
+  for (const f of ['ga4.js', 'search-console.js']) assert.equal(readFileSync(new URL(`../supabase/functions/_shared/${f}`, import.meta.url), 'utf8'), expectedShared().get(f), f);
   const p = D.providerOf('ga4');
   assert.ok(p.available && p.auth === 'oauth' && p.syncs);
   assert.deepEqual(Object.keys(A.GOOGLE_PROVIDERS), ['search_console', 'ga4', 'google_ads']);

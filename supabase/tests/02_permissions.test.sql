@@ -1,4 +1,4 @@
--- Permisos por rol de fábrica (PRESETS de js/rbac.js), excepciones por persona (deny gana, horas:view_all incluye horas:own),
+-- Permisos por rol de fábrica (PRESETS de packages/core/src/rbac.js), excepciones por persona (deny gana, horas:view_all incluye horas:own),
 -- costos ocultos (member / member_public) y current_context.
 BEGIN;
 \ir _setup.sql

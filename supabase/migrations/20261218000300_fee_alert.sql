@@ -1,7 +1,7 @@
 -- Growthfy · «Toca ajustar el fee» solo para quien ve los fees (docs/DATA-MODEL.md → «Acceso sin montos»). La alerta fee_adjust_due le llegaba
 -- también a quien es responsable del proyecto sin proyectos:fees (por ejemplo, el rol «Operaciones y contenido»), que ni ve el fee ni lo puede
 -- ajustar. private.current_alerts_base: mismo cuerpo que 20261109000100_proposal_versions.sql (después renombrada en 20261119000200) + esa
--- condición. La demo hace lo mismo en js/data/alerts.js.
+-- condición. La demo hace lo mismo en packages/core/src/alerts.js.
 -- Vuelta atrás: rollback/20261218000300_fee_alert_drop.sql.
 
 BEGIN;

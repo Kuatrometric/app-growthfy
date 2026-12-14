@@ -268,9 +268,9 @@ Todas validan tenant y permisos adentro. Ninguna se le concede a `anon`.
 | `apply_fee_adjustment(p_project_id uuid, p_effective_on date, p_fee_cents bigint, p_reason text)` | proyectos:manage | **aumento**: inserta en `project_fee`, actualiza `project.fee_cents` y corre `next_adjust_on`. Si ya hay una fila desde ese mes, falla («Ya hay un fee desde MM/AAAA… usá «Corregir fee»»): no la pisa |
 | `correct_project_fee(p_project_id uuid, p_fee_cents bigint, p_fee_id uuid default null, p_note text default null, p_dry_run boolean default false) → jsonb` | proyectos:manage + proyectos:fees | **corrección** de un monto mal cargado, sin crear un ajuste (ver «Corregir el fee»). Devuelve `{ project_id, kind, field, fee_id, from, to, old_cents, new_cents, billed, invoices, currency, dry_run }` (`invoices`: facturas no anuladas del proyecto) |
 | `retainer_periods(p_project_id uuid, p_from date, p_to date) → setof jsonb` | proyectos:view | por mes: `{ period, fee_cents, included, rollover_in, available, used, burn_pct, elapsed_pct, pace, invoice_id }` |
-| `project_usage(p_from date, p_to date, p_project_ids uuid[] default null) → setof jsonb` | proyectos:view o tareas:view | horas agregadas de **todo el equipo** (sin importar `horas:view_all`): una fila por `(project_id, task_id, member_id, period, rate_currency)` con `{ project_id, task_id, member_id, period, minutes, billable_minutes, labor_cents, rate_currency }`. `labor_cents` = Σ round(minutes × cost_rate_cents ÷ 60) solo con `finanzas:view` (si no, null). Es lo que usan Clientes, Proyectos, Tareas e Inicio para consumo, presupuestos y rentabilidad: en el front las filas se convierten con `A.usageToEntries(rows)` (parte cada fila en facturable / no facturable sin perder centavos) y se pasan a las funciones de `js/data/agency.js` como si fueran horas |
+| `project_usage(p_from date, p_to date, p_project_ids uuid[] default null) → setof jsonb` | proyectos:view o tareas:view | horas agregadas de **todo el equipo** (sin importar `horas:view_all`): una fila por `(project_id, task_id, member_id, period, rate_currency)` con `{ project_id, task_id, member_id, period, minutes, billable_minutes, labor_cents, rate_currency }`. `labor_cents` = Σ round(minutes × cost_rate_cents ÷ 60) solo con `finanzas:view` (si no, null). Es lo que usan Clientes, Proyectos, Tareas e Inicio para consumo, presupuestos y rentabilidad: en el front las filas se convierten con `A.usageToEntries(rows)` (parte cada fila en facturable / no facturable sin perder centavos) y se pasan a las funciones de `packages/core/src/agency.js` como si fueran horas |
 | `agency_metrics(p_month date) → jsonb` | finanzas:view | lo que muestra Inicio (ver «Métricas») |
-| `current_alerts() → setof jsonb` | autenticado | alertas calculadas para quien llama (ver «Alertas»), con su `alert_state`. Cada fila: `{ event_key, rule, severity, title, detail, entity_type, entity_id, created_at, read_at, snoozed_until }` (los mismos textos que `js/data/alerts.js`) |
+| `current_alerts() → setof jsonb` | autenticado | alertas calculadas para quien llama (ver «Alertas»), con su `alert_state`. Cada fila: `{ event_key, rule, severity, title, detail, entity_type, entity_id, created_at, read_at, snoozed_until }` (los mismos textos que `packages/core/src/alerts.js`) |
 | `set_alert_state(p_event_key text, p_read bool, p_snoozed_until timestamptz)` | autenticado | upsert en `alert_state` de quien llama |
 | `log_client_event(...)`, `submit_bug_report(...)` | autenticado | consola de desarrollo |
 
@@ -281,7 +281,7 @@ valida con `current_context` de la persona su agencia y `facturacion:manage` (o 
 `put_ticket`, `set_pending_key`, `set_certificate`, `clear_credentials`, `test_result`, `begin` (valida y deja el comprobante en `pending`; para la
 Factura E usa `export_point_of_sale` y falla si falta), `mark_number`, `finish`. Ver `docs/ARCA.md`.
 
-## Métricas (las mismas en `js/data/agency.js` y en `agency_metrics`)
+## Métricas (las mismas en `packages/core/src/agency.js` y en `agency_metrics`)
 
 - **Período de un retainer** (mes `P`): `incluidas = hours_budget_minutes`; `rollover_in` = según `rollover` (ver `agency.rolloverIn`);
   `disponibles = incluidas + rollover_in`; `usadas = Σ minutes` de `time_entry` del proyecto con `date` en `P`;
@@ -297,7 +297,7 @@ Factura E usa `export_point_of_sale` y falla si falta), `mark_number`, `finish`.
 - Los clientes `is_internal` (y sus proyectos) quedan fuera de ingresos, margen, MRR y churn; sus horas cuentan como capacidad usada no facturable.
 - **Churn** del mes = clientes que pasaron a `churned` en el mes ÷ clientes activos al inicio del mes.
 
-## Forma de `agency_metrics(p_month)` (la consume Inicio; la demo arma lo mismo con `js/data/agency.js`)
+## Forma de `agency_metrics(p_month)` (la consume Inicio; la demo arma lo mismo con `packages/core/src/agency.js`)
 
 Montos en centavos de `report_currency`; minutos enteros; porcentajes 0–100 (null si no hay base). Sin clientes internos.
 
@@ -339,7 +339,7 @@ Montos en centavos de `report_currency`; minutos enteros; porcentajes 0–100 (n
 
 # Fase 2: Comercial, Propuestas, Contenidos, Portal, Capacidad y Reportes
 
-Mismas convenciones que arriba (id, tenant_id, created_at, RLS, centavos, minutos, `same_tenant`). Permisos nuevos en `js/rbac.js`:
+Mismas convenciones que arriba (id, tenant_id, created_at, RLS, centavos, minutos, `same_tenant`). Permisos nuevos en `packages/core/src/rbac.js`:
 `crm:view`, `crm:manage`, `contenidos:view`, `contenidos:manage`, `capacidad:manage`. La migración agrega a cada rol con `preset` los permisos nuevos que trae su preset en `PRESETS`
 (nunca quita nada: si la agencia editó el rol, se respeta lo que tiene).
 
@@ -460,7 +460,7 @@ Las cargas manuales tienen prioridad. Desde `20261224001100`, `connection_servic
 El agregado por cliente, canal y período espera a tener datos de todas las cuentas asignadas. Si las monedas son incompatibles o falta la moneda de un importe, conserva las métricas sin dinero y deja en `null` los importes afectados. Una reasignación recalcula ambos clientes. Al desconectar se conserva la historia.
 `client_id`, `period date` (día 1), `channel` ∈ `meta`, `google`, `tiktok`, `linkedin`, `seo`, `email`, `other`, `spend_cents bigint null`, `currency`, `impressions bigint null`, `clicks bigint null`,
 `leads int null`, `conversions int null`, `revenue_cents bigint null` (ventas atribuidas), `notes null`. Único `(client_id, period, channel)`. Permisos: ver con `clientes:view`, cargar con `clientes:manage`.
-Derivados (`js/data/agency.js` → `kpiDerived`): CTR = clicks ÷ impressions; CPC = spend ÷ clicks; CPL = spend ÷ leads; CPA = spend ÷ conversions; ROAS = revenue ÷ spend (null si el divisor es 0 o null).
+Derivados (`packages/core/src/agency.js` → `kpiDerived`): CTR = clicks ÷ impressions; CPC = spend ÷ clicks; CPL = spend ÷ leads; CPA = spend ÷ conversions; ROAS = revenue ÷ spend (null si el divisor es 0 o null).
 
 ### allocation — planificación de capacidad
 `member_id`, `project_id`, `week_start date` (siempre lunes, CHECK), `minutes int` (0–10080), `note null`. Único `(member_id, project_id, week_start)`.
@@ -512,7 +512,7 @@ validan el payload (largos máximos: nombre 120, comentario 2000) y solo tocan e
 Acciones de `portal_act`: `proposal_accept { name, email }` → `accept_proposal`; `proposal_reject { reason }`; `content_approve { item_id, name }`;
 `content_changes { item_id, name, comment }`; `content_comment { item_id, name, comment }`. Devuelven el `portal_get` actualizado.
 
-Textos de las alertas de Fase 2: los de `js/data/alerts.js` (la base los replica igual que en Fase 1).
+Textos de las alertas de Fase 2: los de `packages/core/src/alerts.js` (la base los replica igual que en Fase 1).
 
 ## Reportes: forma de `agency_reports(p_from, p_to)` (moneda de reporte, sin internos)
 
@@ -529,7 +529,7 @@ Textos de las alertas de Fase 2: los de `js/data/alerts.js` (la base los replica
 }
 ```
 
-Definiciones (las mismas funciones de `js/data/agency.js`):
+Definiciones (las mismas funciones de `packages/core/src/agency.js`):
 - **Movimientos de MRR** (`mrrMovements`) por mes vs el anterior, por cliente: nuevo (no tenía MRR y ahora sí), expansión (subió), contracción (bajó sin llegar a 0), churned (pasó a 0).
 - **Realización** = valor facturado (ingreso reconocido del mes) ÷ valor estándar de las horas (Σ minutes × `bill_rate_cents` ÷ 60), en %.
 - `realized_cents` (por persona) = el ingreso de cada proyecto y mes repartido según el valor estándar de las horas facturables de cada persona en ese proyecto y mes; realización por persona = realized ÷ billable_value.
@@ -538,7 +538,7 @@ Definiciones (las mismas funciones de `js/data/agency.js`):
 - **Sobreservicio** = minutos cargados en meses de retainer por encima de las horas disponibles, más horas de tareas `out_of_scope`.
 - **Pipeline**: abiertos (no won/lost, no archivados), ponderado, ganados/perdidos con `won_at`/`lost_at` en el rango, win rate = ganados ÷ (ganados + perdidos), días promedio de creación a cierre.
 
-## Alertas nuevas (mismo mecanismo; reglas en `js/data/alerts.js`)
+## Alertas nuevas (mismo mecanismo; reglas en `packages/core/src/alerts.js`)
 
 | clave | cuándo | severidad | a quién |
 |---|---|---|---|
@@ -605,7 +605,7 @@ Los textos aceptan el mismo markdown simple que las propuestas (párrafos y list
 `client_id`, `version int`, `snapshot jsonb` (la fila completa antes del cambio), `member_id uuid null`, `note text null`, `created_at`.
 Un trigger guarda la versión anterior en cada `UPDATE` de `client_strategy` que cambie contenido (no solo `status`). Se conservan las últimas 50 por cliente.
 
-**Completitud** (`js/data/strategy.js` → `strategyCompleteness`): % de secciones con contenido sobre 10 (summary, objectives, audience, value_proposition, tone_of_voice, visual_style, brand_colors, typography o assets, content_pillars, channels).
+**Completitud** (`packages/core/src/strategy.js` → `strategyCompleteness`): % de secciones con contenido sobre 10 (summary, objectives, audience, value_proposition, tone_of_voice, visual_style, brand_colors, typography o assets, content_pillars, channels).
 
 ### RPC
 | función | permiso | qué hace |
@@ -664,7 +664,7 @@ Antes una oportunidad solo se podía archivar (aunque la RLS dejaba un `DELETE` 
 conteos, confirmación y reglas en la base. **Archivar sigue siendo la opción para lo que ya generó negocio.**
 
 - **Quién:**
-  - Oportunidades: dueño o dirección = `crm:manage` **y** `agencia:manage` (`CRM_ADMIN` en `js/data/delete.js`), archivadas o no. El account
+  - Oportunidades: dueño o dirección = `crm:manage` **y** `agencia:manage` (`CRM_ADMIN` en `packages/core/src/delete.js`), archivadas o no. El account
     manager sigue creando, editando, moviendo y archivando.
   - Propuestas: un **borrador** lo elimina quien tiene `crm:manage` (como hasta ahora); una enviada, vista, rechazada o vencida, solo dueño o
     dirección («Solo la dirección de la agencia puede eliminar una propuesta que ya se envió…», `42501`).
@@ -687,7 +687,7 @@ conteos, confirmación y reglas en la base. **Archivar sigue siendo la opción p
     deletes: { activities, proposals, proposal_items, share_links }, unlinks: { client_activities, accepted_proposals }, confirm_required }`.
   - `proposal_delete_preview(p_id)` / `delete_proposal(p_id, p_confirm = null)`: `{ proposal: { id, number, title, status, deal_id }, can_delete,
     blockers: { accepted }, deletes: { items, share_links }, unlinks: { versions }, needs_admin, confirm_required }`.
-  - La demo arma lo mismo con `dealDeleteImpact` / `proposalDeleteImpact` (`js/data/delete.js`).
+  - La demo arma lo mismo con `dealDeleteImpact` / `proposalDeleteImpact` (`packages/core/src/delete.js`).
 - **MCP:** no tiene herramientas para borrar ni archivar oportunidades o propuestas (solo `create_deal`), y no se agrega ninguna.
   `get_pipeline_summary` y `get_client_overview` agregan sobre lo que existe, así que lo borrado simplemente deja de contar (lo verifica
   `65_deal_proposal_delete`).
@@ -838,7 +838,7 @@ Solo cuenta si **no** hay una fila de `project_fee` con `effective_on` ≥ el pe
 Columnas nuevas (todas `text null`; se editan en Configuración › «Contacto y cobros», permiso `agencia:manage`):
 `contact_email` (formato de email), `contact_phone`, `contact_whatsapp` (solo dígitos y `+`, 8–16), `website` (https), `payment_instructions` (texto libre, máx. 1000: titular, CBU/alias, a dónde mandar el comprobante),
 `payment_link` (https; link de pago genérico, opcional), `document_footer` (una línea legal al pie de los documentos, máx. 200).
-El logo es `tenant.logo_url` (https). **Un solo sello para todos los documentos:** logo si existe y carga; si no, un monograma con las iniciales de la agencia en el color de marca (`js/data/brand.js`).
+El logo es `tenant.logo_url` (https). **Un solo sello para todos los documentos:** logo si existe y carga; si no, un monograma con las iniciales de la agencia en el color de marca (`packages/core/src/brand.js`).
 
 ## `portal_get`: cambios
 - `agency` suma: `logo_url`, `contact_email`, `contact_phone`, `contact_whatsapp`, `website`, `payment_instructions`, `payment_link`, `document_footer` (y conserva `name`, `legal_name`, `cuit`).
@@ -853,14 +853,14 @@ El logo es `tenant.logo_url` (https). **Un solo sello para todos los documentos:
 - `proposal_accept`: además de crear cliente y proyectos, devuelve en `portal_get` los datos del comprobante (`accepted_at`, `accepted_by_name`, `accepted_by_email`, items, totales).
 - Columna nueva `proposal.changes_requested_at timestamptz null` (se limpia al duplicar la propuesta).
 
-## Alertas nuevas (reglas y textos en `js/data/alerts.js`)
+## Alertas nuevas (reglas y textos en `packages/core/src/alerts.js`)
 | clave | cuándo | severidad | a quién |
 |---|---|---|---|
 | `proposal_accepted:<proposal>` | `accepted`, `accepted_at` en los últimos 7 días | info | owner del deal + `crm:manage` |
 | `proposal_changes:<proposal>` | `sent`/`viewed` con `changes_requested_at` | warning | ídem |
 
 ## IVA y condiciones de la propuesta (una sola versión)
-- `proposal.tax_pct` es la alícuota que **se suma** al precio. Con 21: total con IVA = precio × 1,21. Con 0: «Los precios no incluyen IVA: se suma al facturar si corresponde». Nunca «IVA incluido». Cuentas en `js/data/proposals.js` → `taxBreakdown`.
+- `proposal.tax_pct` es la alícuota que **se suma** al precio. Con 21: total con IVA = precio × 1,21. Con 0: «Los precios no incluyen IVA: se suma al facturar si corresponde». Nunca «IVA incluido». Cuentas en `packages/core/src/proposals.js` → `taxBreakdown`.
 - Qué incluye cada servicio lo escribe una sola función, `serviceDetails(item)`, y la usan el portal, el PDF y la impresión.
 - El diálogo de aceptación muestra **el monto final** («US$ 1.815/mes + US$ 1.089 por única vez, IVA incluido en estos totales» cuando hay IVA).
 - Comprobante de aceptación: pantalla con fecha y hora, quién aceptó, el detalle completo y botón «Descargar / imprimir». **El aviso por correo queda fuera de esta fase** (requiere SMTP): la agencia se entera por la campana (`proposal_accepted`) y por la actividad del deal.
@@ -990,7 +990,7 @@ El MCP acepta solo `gf_pat_` y `gf_ses_`; ante un token ausente o inválido resp
 
 Hasta acá las alertas vivían solo en la campana. Ahora algunos avisos también salen por **email** (Resend) y, con consentimiento explícito, por **WhatsApp**
 (Cloud API de Meta, con plantillas aprobadas). La base decide **qué** y **a quién** (encola en una outbox); la Edge Function `notify` (pg_cron cada 15 minutos)
-encola lo programado, reclama lotes y envía. Textos y armado de mensajes: `supabase/functions/notify/notify.js`; catálogo y reglas que también usa la app: `js/data/notify.js`.
+encola lo programado, reclama lotes y envía. Textos y armado de mensajes: `supabase/functions/notify/notify.js`; catálogo y reglas que también usa la app: `packages/core/src/notify.js`.
 
 ## Tipos de aviso (`kind`)
 | kind | qué avisa | a quién | quién lo encola |
@@ -1061,7 +1061,7 @@ la acción **no** la hizo una persona de la agencia con sesión (`current_member
 `tenant_settings.agency_profile jsonb` = `{ "services": [...], "team_size": "…" }`, opcional (no frena el alta).
 - `services` ⊂ `ads` (pauta y performance), `content` (contenido y redes), `seo`, `web` (desarrollo web), `branding` (branding y diseño), `consulting` (consultoría y estrategia), sin repetir y en ese orden.
 - `team_size` ∈ `1-3`, `4-10`, `11-30`, `30+` o null.
-- Un disparador lo normaliza (`private.normalize_agency_profile`, igual que `normalizeProfile` de `js/data/onboarding.js`): lo inválido se descarta y un perfil vacío queda null. Si no es un objeto JSON: «El perfil de la agencia no es válido.» (22023).
+- Un disparador lo normaliza (`private.normalize_agency_profile`, igual que `normalizeProfile` de `packages/core/src/onboarding.js`): lo inválido se descarta y un perfil vacío queda null. Si no es un objeto JSON: «El perfil de la agencia no es válido.» (22023).
 - Lo edita `agencia:manage` en Configuración → Módulos (update directo de `tenant_settings`). Editarlo **no** cambia `enabled_modules`: solo marca los recomendados.
 
 `create_agency(p_name, p_member_name, p_profile = null)`: con perfil, `enabled_modules = private.modules_for_profile(perfil)` (= `modulesForProfile`): los de todos los días
@@ -1097,10 +1097,10 @@ Claves en uso: `home.setup_hidden` (`true` = «Ocultar esta guía» de Inicio). 
 - Con `p_keep_used = true` conserva lo usado, las filas de ejemplo de las que depende (cliente, proyecto, tarea, factura…) y sus hijos de ejemplo que se borrarían en cascada (onboarding, historial de fees, líneas); borra el resto. Lo conservado deja de estar registrado: pasa a ser dato de la agencia.
 - Nunca deja la base a medias: todo corre en una transacción y el borrado no saltea los disparadores de la base.
 - Después de borrar (del todo o quedándose con lo usado) se pueden volver a cargar.
-- La demo hace lo mismo en memoria (`js/sample-data.js` + `js/data/sample.js`, con las relaciones de `SAMPLE_FKS`), con los mismos mensajes.
+- La demo hace lo mismo en memoria (`js/sample-data.js` + `packages/core/src/sample.js`, con las relaciones de `SAMPLE_FKS`), con los mismos mensajes.
 # Importación de datos desde planillas (migración 20261118000100)
 
-Módulo **Importar datos** (`js/modules/import.js`, parseo puro en `js/data/import.js`): clientes, proyectos, horas y facturas históricas desde un CSV
+Módulo **Importar datos** (`js/modules/import.js`, parseo puro en `packages/core/src/import.js`): clientes, proyectos, horas y facturas históricas desde un CSV
 o lo pegado de Google Sheets / Excel, con presets para los exports de Harvest y ClickUp. Pasos: archivo → columnas → revisión → importar → resumen con «Deshacer».
 
 ## Tablas
@@ -1141,7 +1141,7 @@ marcadas; proyectos importados con horas de otro lote, tareas, líneas de otras 
 facturas o contactos de otro lote, gastos, notas, accesos, onboarding tildado, tareas, oportunidades, propuestas, contenidos, KPIs, links o estrategia.
 Si quien deshace no puede borrar todo por RLS → 42501 y no se borra nada.
 
-## Planillas que entiende (`js/data/import.js`)
+## Planillas que entiende (`packages/core/src/import.js`)
 - **Archivo:** UTF-8 con o sin BOM, UTF-16 con BOM (Excel «texto Unicode») y, si no es UTF-8 válido, Latin-1 / Windows-1252. Separador `,` `;` o tabulación (el que se repite igual en las primeras líneas, fuera de comillas). Comillas, comillas escapadas y saltos de línea dentro de comillas. Hasta 5000 filas y 5 MB. Excel (.xlsx) no: se pide guardarlo como CSV o pegar las celdas.
 - **Fechas:** `aaaa-mm-dd` siempre; `dd/mm/aaaa` o `mm/dd/aaaa` según la columna: si alguna fecha tiene el primer número > 12 es día/mes, si el segundo > 12 es mes/día. Si ninguna lo deja claro, se toma **día/mes** (o el formato del preset) y la pantalla avisa y deja cambiarlo; si hay de los dos, avisa y marca las filas. Una fecha que no existe es error («la fecha 31/02/2026 no existe»).
 - **Números:** «1.234,56» y «1,234.56»; los ambiguos («1.500») según el estilo de la columna (detectado, o elegido a mano). **Duraciones:** «1:30», «1,5», «90m», «1h 30m», «2 hs»; ClickUp «Time Tracked» en milisegundos. **Monedas:** «US$», «USD», «€», «R$», «$» (= la de la agencia o el cliente).
@@ -1178,7 +1178,7 @@ Si quien deshace no puede borrar todo por RLS → 42501 y no se borra nada.
 
 Sin fila = semana abierta. Solo se escribe por RPC. La leen la persona (las suyas), `horas:view_all` y `horas:manage_all`.
 
-**Semana bloqueada** (para `time_entry`, en la base con el disparador `c_time_entry_week_lock` y en la demo con `js/data/timesheets.js → weekLock`): la semana de la fecha
+**Semana bloqueada** (para `time_entry`, en la base con el disparador `c_time_entry_week_lock` y en la demo con `packages/core/src/timesheets.js → weekLock`): la semana de la fecha
 está `submitted` o `approved`, o pasó el cierre automático (`timesheet_lock_days`) y no está `rejected`. En una semana bloqueada no se crean, cambian ni borran horas, salvo con
 `horas:manage_all` (y lo que hacen las RPC, p. ej. anular una factura). Cambiar solo `invoice_id`, o que `task_id` pase a null porque se borró la tarea, no cuenta como cambio.
 Mensajes (código `23514`; «D/M» = lunes de la semana, p. ej. `2/11`):
@@ -1210,7 +1210,7 @@ Visible para quien ve la tarea (`tareas:view` o la tiene asignada). Comenta quie
 
 Las tres son DEFINER (`search_path = ''`) y validan sesión, agencia y permiso adentro.
 
-## Alertas nuevas (reglas en `js/data/alerts.js`; en la base, `current_alerts` = las de siempre + estas, que van después de las otras de su misma severidad)
+## Alertas nuevas (reglas en `packages/core/src/alerts.js`; en la base, `current_alerts` = las de siempre + estas, que van después de las otras de su misma severidad)
 | clave | cuándo | severidad | a quién |
 |---|---|---|---|
 | `timesheet_review:<timesheet>:<submitted_at en segundos>` | semana `submitted` con `timesheet_approval` activo | info | `horas:manage_all` (menos la persona de la semana) |
@@ -1269,7 +1269,7 @@ Con Horas apagado el servidor MCP no ofrece ni ejecuta `get_hours`, `log_hours` 
 
 ## Conexiones (migración 20261127000100)
 
-Conexiones de la **agencia** con servicios externos. Módulo `connections` (base: viene encendido). Todo con `agencia:manage`. Reglas puras y catálogo de proveedores en `js/data/connections.js` (copia idéntica en `supabase/functions/connections/connections.js`).
+Conexiones de la **agencia** con servicios externos. Módulo `connections` (base: viene encendido). Todo con `agencia:manage`. Reglas puras y catálogo de proveedores en `packages/connectors/src/connections.js` (copia idéntica en `supabase/functions/connections/connections.js`).
 
 ### connection
 `id`, `tenant_id`, `provider` (`mcp` | `search_console` | `ga4` | `google_ads` | `meta_ads`), `name` (1–80, único por agencia sin distinguir mayúsculas), `endpoint_url` (https, sin usuario ni contraseña; obligatorio en `mcp`), `created_by`, `created_at`, `updated_at`.
@@ -1305,14 +1305,14 @@ Qué ve un token (`assistant_external_tools(p_token)` → `[{ name, title, descr
 
 Llamada (`tools/call` con un nombre `<slug>__<herramienta>`; solo la Edge Function, con la clave de servicio):
 1. `assistant_external_begin(p_token, p_tool, p_args)` valida el token y las mismas reglas, aplica los límites del asistente (los de `assistant.rate_limits()`: 5000 por hora por token, 50000 por día por agencia; 1000 por hora para las que modifican), deja la llamada en `ai_audit` (`pending`) y devuelve `{ ok, audit_id, endpoint_url, token_enc, remote_tool }` o `{ ok: false, error: { code, message } }` (`invalid_token`, `rate_limited`, `unknown_tool`, `invalid_args`, `not_configured`). Los rechazos también se auditan.
-2. La función descifra el token de la conexión (`CONNECTIONS_SECRET_KEY`), llama al servidor remoto (`js/data/mcp-client.js`: `initialize` + `tools/call`, solo servidores públicos por https, sin redirecciones) y devuelve solo texto, con tope de tamaño (`connections.toolContent`).
+2. La función descifra el token de la conexión (`CONNECTIONS_SECRET_KEY`), llama al servidor remoto (`packages/connectors/src/mcp-client.js`: `initialize` + `tools/call`, solo servidores públicos por https, sin redirecciones) y devuelve solo texto, con tope de tamaño (`connections.toolContent`).
 3. `assistant_external_end(p_audit_id, p_ok, p_error_code)` cierra la auditoría (`remote_error`: falló el servicio; `remote_tool_error`: la herramienta respondió con error).
 
 Lo que vuelve de un servicio externo es contenido no confiable: las instrucciones del servidor (`handler.js` → `INSTRUCTIONS`) se lo dicen a la IA, y las herramientas que modifican llevan `destructiveHint` para que el cliente pida confirmación. Sin `SUPABASE_SERVICE_ROLE_KEY` o `CONNECTIONS_SECRET_KEY` en la función `mcp`, o sin esta migración, el servidor ofrece solo las herramientas propias.
 
 ## Search Console (migración 20261201000100)
 
-Primer conector que trae datos a Growthfy. Reglas puras y cliente de Google en `js/data/search-console.js` (copias idénticas en las funciones `connections` y `connections-hook`).
+Primer conector que trae datos a Growthfy. Reglas puras y cliente de Google en `packages/connectors/src/search-console.js` (las funciones `connections` y `connections-hook` usan la copia generada en `supabase/functions/_shared/`).
 
 - **Conectar** (OAuth 2.0 con PKCE, solo lectura: `webmasters.readonly` + `openid email`): `connections` → `oauth_start { provider, return_to }` guarda un `state` de un solo uso (`private.connection_oauth_state`, 10 minutos, uno por persona) y devuelve la dirección de Google. Google vuelve a `connections-hook` (GET), que consume el `state` (`connection_oauth_take`), cambia el código por un refresh token, lo guarda **cifrado** (`connection_service` → `oauth_finish`) y devuelve a la persona a `#/conexiones?google=ok&id=…` (`cancelada` / `error` si no). `return_to` solo puede ser un origen de `APP_URLS`.
 - **La conexión**: `provider = 'search_console'`, sin `endpoint_url`, con `account_label` (el email de Google). Una por cuenta de Google y agencia: volver a conectar la misma cuenta renueva el token. El navegador no la crea ni escribe `account_label` / `last_sync_*`; sí la renombra y la borra.
@@ -1323,7 +1323,7 @@ Primer conector que trae datos a Growthfy. Reglas puras y cliente de Google en `
 
 ## Google Analytics 4 (migración 20261202000100)
 
-Segundo conector de Google; comparte con Search Console el inicio de sesión, el `state`, `connections-hook` y las orquestaciones (`refreshSites` / `syncConnection` con un «driver» por servicio: `GOOGLE_PROVIDERS` en `js/data/ga4.js`).
+Segundo conector de Google; comparte con Search Console el inicio de sesión, el `state`, `connections-hook` y las orquestaciones (`refreshSites` / `syncConnection` con un «driver» por servicio: `GOOGLE_PROVIDERS` en `packages/connectors/src/ga4.js`).
 
 - **Conectar**: `oauth_start { provider: 'ga4' }`, scope `analytics.readonly` (+ `openid email`). La conexión se llama «Google Analytics · email»; una misma cuenta de Google puede tener una de Search Console y otra de GA4.
 - **Propiedades**: `connection_account.external_id` = `properties/<id>` (Admin API `accountSummaries.list`, paginado). Con más de una cuenta de Analytics el nombre dice de cuál es.
@@ -1334,7 +1334,7 @@ Segundo conector de Google; comparte con Search Console el inicio de sesión, el
 
 ## Google Ads (migración 20261203000100)
 
-Tercer conector de Google, con el mismo inicio de sesión, `state`, `connections-hook` y orquestaciones (driver `ADS_DRIVER` en `js/data/google-ads.js`, registrado en `GOOGLE_PROVIDERS`).
+Tercer conector de Google, con el mismo inicio de sesión, `state`, `connections-hook` y orquestaciones (driver `ADS_DRIVER` en `packages/connectors/src/google-ads.js`, registrado en `GOOGLE_PROVIDERS`).
 
 - **Conectar**: `oauth_start { provider: 'google_ads' }`, scope `adwords` (+ `openid email`). Google no ofrece un permiso de solo lectura para Ads: Growthfy solo hace consultas (`googleAds:search`). La conexión se llama «Google Ads · email».
 - **API**: REST `https://googleads.googleapis.com/v26` (se cambia con el secreto `GOOGLE_ADS_API_VERSION`; Google retira cada versión al año: v26 en noviembre de 2027). Desde septiembre de 2026 no lleva developer token: el nivel de acceso (Test / Explorer / Basic / Standard) es del proyecto de Google Cloud. Con acceso Test, las cuentas reales responden `CLOUD_PROJECT_NOT_APPROVED_FOR_PRODUCTION` y la app lo explica.
@@ -1345,7 +1345,7 @@ Tercer conector de Google, con el mismo inicio de sesión, `state`, `connections
 
 ## Meta Ads (migración 20261204000100)
 
-Primer conector que no es de Google. Usa el mismo `state` de un solo uso, la misma función `connections-hook` y las mismas orquestaciones (`refreshSites` / `syncConnection`), con su driver (`META_DRIVER` en `js/data/meta-ads.js`, `brand: 'Meta'` para que los mensajes nombren a Meta).
+Primer conector que no es de Google. Usa el mismo `state` de un solo uso, la misma función `connections-hook` y las mismas orquestaciones (`refreshSites` / `syncConnection`), con su driver (`META_DRIVER` en `packages/connectors/src/meta-ads.js`, `brand: 'Meta'` para que los mensajes nombren a Meta).
 
 - **Conectar**: `oauth_start { provider: 'meta_ads' }` → diálogo de Facebook (`https://www.facebook.com/v27.0/dialog/oauth`), permiso **`ads_read`** para métricas y los permisos opcionales de publicación descritos en la sección de Meta. El flujo manual de Facebook no tiene PKCE: protegen el `state` y el secreto de la app. La vuelta suma `via=meta` a la ruta para que la app nombre a Meta. La conexión se llama «Meta Ads · nombre de la persona» (Meta no da el email sin otro permiso).
 - **Acceso**: el código se cambia por un acceso corto y este por uno de larga duración (**unos 60 días; Meta no entrega refresh token**). Se guarda cifrado y su vencimiento queda en **`connection.secret_expires_at`** (columna nueva; solo la escribe el servidor). La sincronización diaria intenta renovarlo cuando faltan 30 días o menos (`renewAccess` → acción `renew_secret`, que no toca la última prueba); si Meta no lo renueva, la app avisa y hay que «Volver a conectar». Cada pedido lleva `appsecret_proof`.
@@ -1394,7 +1394,7 @@ siembra con lo ya vencido el día que se aplica, para que la primera corrida no 
 `{ id, event_type, payload, attempts }` · `webhook_mark(p_id, p_ok, p_status_code, p_error)` → `delivered` / `queued` / `dead` · `webhook_purge()`.
 
 ### En la app: links directos
-`#/<pantalla>/<uuid>` (`js/data/deeplink.js`) abre la entidad con el método del módulo (`TARGETS` de `js/alerts.js`: `openTask`, `openItem`,
+`#/<pantalla>/<uuid>` (`packages/core/src/deeplink.js`) abre la entidad con el método del módulo (`TARGETS` de `js/alerts.js`: `openTask`, `openItem`,
 `openInvoice`…) y deja el hash en `#/<pantalla>`. Sin permiso para esa pantalla se muestra el aviso de acceso de siempre.
 
 ## Lecturas para Growthfy Watch (migración 20261208000100)
@@ -1532,7 +1532,7 @@ escribe directo: solo `request_task_ai`, `cancel_task_ai` y `private.task_ai_rep
 canceled_by, note_text, live, queue_seconds, work_seconds, total_seconds, to_done_seconds }` y `runs` los últimos 10 (`id, status, requested_at,
 finished_at, total_seconds`). `list_tasks` suma `ai_status` (el del último pedido, o `null`). «Último» = el activo si lo hay; si no, el más nuevo.
 
-### En la app (`js/modules/tasks.js`, reglas en `js/data/task-ai.js`)
+### En la app (`js/modules/tasks.js`, reglas en `packages/core/src/task-ai.js`)
 Sección **IA** en el panel de la tarea: botón «Que la haga la IA» (con un diálogo que muestra lo que va a leer la IA y qué se envía; si hay
 cambios sin guardar, los guarda antes de pedir), estado con
 reloj en vivo mientras trabaja (y mira su avance cada 15 s), «La IA tardó…» (en cola / trabajando), «De pedido a «Terminada»», la nota de la IA,
@@ -1567,7 +1567,7 @@ la IA a «En curso»): si la IA falla y la tarea sigue en «En curso», vuelve a
 comentario como mensaje; si ese agente ya la está trabajando → `task.ai_message`. Lo que comenta un agente sale con su nombre (`get_task` marca cada
 comentario con `from_ai`).
 
-**Alertas** (`current_alerts`, y la demo en `js/data/alerts.js`): para quien pidió, el último pedido de cada tarea: `task_ai_failed` (crítica,
+**Alertas** (`current_alerts`, y la demo en `packages/core/src/alerts.js`): para quien pidió, el último pedido de cada tarea: `task_ai_failed` (crítica,
 14 días: «Grok de Ana no pudo terminar «…»», con la nota) y `task_ai_done` (informativa, 3 días). Además, la app muestra un **modal con la
 respuesta** apenas termina un pedido tuyo (`js/modules/agents.js`, mira cada 30 s), con la nota, el último comentario del agente,
 «Responder a …» (pedido nuevo con tu mensaje) y «Abrir tarea».
@@ -1615,7 +1615,7 @@ revocan o vencen. El panel «Agentes de IA» se reemplazó por esto (`js/modules
 - **En la tarea**, cuando está «En revisión» (y podés gestionar tareas): **«Aprobar»** la pasa a Terminada; **«Pedir cambios»** la devuelve con un
   comentario que menciona a quien la tenía (a una IA, a «Pendiente»: le llega `task.ai_message` y la retoma sola, con otro tramo del cronómetro;
   a una persona, a «En curso»). Primero se mueve y después se comenta, así el aviso sale con el estado nuevo.
-- **Alertas** (`current_alerts`, y la demo en `js/data/alerts.js`): `task_ai_review` («Grok de Paolo terminó «…»: revisala», para quien se la dio,
+- **Alertas** (`current_alerts`, y la demo en `packages/core/src/alerts.js`): `task_ai_review` («Grok de Paolo terminó «…»: revisala», para quien se la dio,
   mientras siga en revisión) y `ai_notice_failing` (crítica: los avisos a una IA vienen fallando —401/403 o ya sin reintentos— en las últimas
   24 h; para quien administra el equipo o es su dueño; abre su ficha).
 - **Probar avisos** (ficha de la IA): `test_ai_agent(p_agent)` encola `agent.test` a su rutina (o a Growthfy Watch) y `ai_agent_test_status(p_event)`
@@ -1627,7 +1627,7 @@ revocan o vencen. El panel «Agentes de IA» se reemplazó por esto (`js/modules
 ## Acceso sin montos (migración 20261218000100)
 Para quien trabaja en contenido, estrategia y operaciones: ve clientes, proyectos, tareas, contenidos y estrategia, usa las IA y las conexiones, y
 no ve **ningún monto** (ni en pantalla, ni por la API, ni por el MCP).
-- **Permisos nuevos** (`js/rbac.js` y `public.rbac_permission`; con `reportes:view`, 26 en total):
+- **Permisos nuevos** (`packages/core/src/rbac.js` y `public.rbac_permission`; con `reportes:view`, 26 en total):
   - `proyectos:fees`: ver fees, precios, tarifas por hora y ajustes de los proyectos. `proyectos:manage` lo incluye (como `horas:view_all`
     incluye `horas:own`: `IMPLIED` en `rbac.js`, `private.effective_perms` en la base), salvo que se le niegue. Sin él, Proyectos y Clientes no
     muestran fee, precio, tarifa, «Ajustes de fee», el ajuste del contrato ni si el mes está facturado (eso, con `facturacion:view`), y el panel

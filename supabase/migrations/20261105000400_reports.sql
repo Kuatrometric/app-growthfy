@@ -1,5 +1,5 @@
 -- Growthfy · agency_reports(p_from, p_to) (docs/DATA-MODEL.md → «Reportes»): por mes, por cliente, por persona y pipeline, con las mismas
--- reglas que js/data/agency.js (profitability, mrr, mrrByClient, mrrMovements, churn, realization, overservice, pipelineStats).
+-- reglas que packages/core/src/agency.js (profitability, mrr, mrrByClient, mrrMovements, churn, realization, overservice, pipelineStats).
 --
 -- SECURITY DEFINER: suma horas, costos y oportunidades de toda la agencia; exige finanzas:view y solo lee su agencia. Moneda de reporte,
 -- sin clientes internos (sus horas solo cuentan en `members`, como no facturables). El rango se toma en meses completos

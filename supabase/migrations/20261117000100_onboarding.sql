@@ -1,7 +1,7 @@
 -- Growthfy · alta según el tipo de agencia, datos de ejemplo y primeros pasos.
 --
 --   * tenant_settings.agency_profile jsonb: { services: [...], team_size } (opcional). Lo normaliza un disparador con la misma regla que
---     js/data/onboarding.js → normalizeProfile (lo inválido se descarta; vacío = NULL).
+--     packages/core/src/onboarding.js → normalizeProfile (lo inválido se descarta; vacío = NULL).
 --   * create_agency(p_name, p_member_name, p_profile jsonb DEFAULT NULL): con perfil fija enabled_modules con private.modules_for_profile
 --     (la misma regla que modulesForProfile); sin perfil, como siempre (NULL = todos). El llamado viejo de dos parámetros sigue andando.
 --   * sample_record + load_sample_data() / remove_sample_data(p_keep_used): datos de ejemplo en la cuenta real, registrados fila por fila
@@ -13,7 +13,7 @@
 BEGIN;
 
 -- ============================================================================================================ perfil de la agencia
--- Misma regla que normalizeProfile (js/data/onboarding.js): servicios válidos sin repetir, en el orden del catálogo; tamaño válido o null.
+-- Misma regla que normalizeProfile (packages/core/src/onboarding.js): servicios válidos sin repetir, en el orden del catálogo; tamaño válido o null.
 CREATE FUNCTION private.normalize_agency_profile(p jsonb) RETURNS jsonb
 LANGUAGE sql IMMUTABLE SET search_path = '' AS $$
     WITH s AS (
@@ -89,7 +89,7 @@ BEGIN
     INSERT INTO public.tenant (name) VALUES (v_name) RETURNING id INTO v_tenant;
     INSERT INTO public.tenant_settings (tenant_id, agency_profile, enabled_modules) VALUES (v_tenant, v_profile, private.modules_for_profile(v_profile));
     v_today := private.tenant_today(v_tenant);
-    -- Roles de fábrica: los mismos nombres y permisos que PRESETS en js/rbac.js (lo verifica tests/rbac.test.mjs).
+    -- Roles de fábrica: los mismos nombres y permisos que PRESETS en packages/core/src/rbac.js (lo verifica tests/rbac.test.mjs).
     INSERT INTO public.role (tenant_id, name, preset, perms) VALUES
         (v_tenant, 'Dueño / Dirección', 'OWNER', ARRAY['*']),
         (v_tenant, 'Account manager', 'ACCOUNT', ARRAY['crm:*', 'clientes:*', 'proyectos:*', 'tareas:*', 'contenidos:*', 'horas:view_all', 'capacidad:manage', 'gastos:view', 'facturacion:view', 'equipo:view']),

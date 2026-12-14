@@ -1,6 +1,6 @@
 // Lecturas que comparten varias pantallas. Cada página necesita un orden estable.
 import { db, check } from './core.js';
-import { addDays, addMonths, profitWindow, usageToEntries } from './data/agency.js';
+import { addDays, addMonths, profitWindow, usageToEntries } from '../packages/core/src/agency.js';
 
 /** Los costos de una ficha salen de la misma consulta por registro que Inicio y Reportes. */
 export async function agencyProfitability(from, to, { clientId = null, projectId = null }) {

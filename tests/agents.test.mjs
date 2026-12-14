@@ -1,12 +1,12 @@
-// Agentes de IA (20261214000100_ai_agents): reglas de js/data/agents.js, los mismos mensajes que la base, las alertas de la IA en la demo
+// Agentes de IA (20261214000100_ai_agents): reglas de packages/core/src/agents.js, los mismos mensajes que la base, las alertas de la IA en la demo
 // (computeAlerts, iguales a current_alerts) y que la app no muestre a los agentes como personas.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 
-const G = await import('../js/data/agents.js');
-const AI = await import('../js/data/task-ai.js');
-const { CATEGORIES } = await import('../js/data/alerts.js');
+const G = await import('../packages/core/src/agents.js');
+const AI = await import('../packages/core/src/task-ai.js');
+const { CATEGORIES } = await import('../packages/core/src/alerts.js');
 const SQL = readFileSync(new URL('../supabase/migrations/20261214000100_ai_agents.sql', import.meta.url), 'utf8');
 const read = f => readFileSync(new URL('../' + f, import.meta.url), 'utf8');
 
@@ -99,7 +99,7 @@ test('cerrar el circuito (20261217000100): aprobar / pedir cambios, «terminó: 
   const ins = G.routineInstructions('Grok de Ana');
   for (const k of ['preguntá TODO JUNTO', 'mencionando a quien te la dio (qué hiciste y los links)', '«Pendiente» o «En revisión», retomala', 'agent.test'])
     assert.ok(ins.includes(k), k);
-  const { computeAlerts } = await import('../js/data/alerts.js');
+  const { computeAlerts } = await import('../packages/core/src/alerts.js');
   const data = { members: [{ id: 'me', name: 'Yo', active: true }, { id: 'g', name: 'Grok de Ana', kind: 'ai', active: true }],
     task: [{ id: 't1', title: 'Video', status: 'review', assigned_to: 'g' }, { id: 't2', title: 'Otra', status: 'in_progress', assigned_to: 'g' }],
     task_ai_run: [{ id: 'r1', task_id: 't1', status: 'done', requested_by: 'me', requested_at: '2026-11-12T10:00:00Z', note: 'Listo en Drive' },
@@ -111,7 +111,7 @@ test('cerrar el circuito (20261217000100): aprobar / pedir cambios, «terminó: 
 });
 
 test('plantillas de brief: se agregan a la descripción sin repetirse', async () => {
-  const AIm = await import('../js/data/task-ai.js');
+  const AIm = await import('../packages/core/src/task-ai.js');
   assert.deepEqual(AIm.BRIEF_TEMPLATES.map(b => b.key), ['video', 'ad', 'post', 'design', 'copy']);
   const d1 = AIm.withBrief('Video para Priam', 'video');
   assert.match(d1, /^Video para Priam\n\nObjetivo \(anuncio, institucional, redes\):/);

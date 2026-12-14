@@ -4,7 +4,7 @@
 -- SECURITY INVOKER (aplican la RLS de quien llama) salvo win_deal, accept_proposal y reject_proposal: crean el cliente (con su contacto) y los
 -- proyectos aunque quien acepta tenga crm:manage sin proyectos:manage, y es la misma lógica que usa el portal (private.client_from_deal,
 -- private.convert_proposal, private.reject_proposal, que reciben la agencia). Las tres DEFINER exigen crm:manage adentro (win_deal además
--- clientes:manage si crea el cliente). Reglas puras de referencia: js/data/proposals.js (newClientFromDeal, buildConversion) y js/modules/crm.js.
+-- clientes:manage si crea el cliente). Reglas puras de referencia: packages/core/src/proposals.js (newClientFromDeal, buildConversion) y js/modules/crm.js.
 -- Ninguna se le concede a anon ni a PUBLIC.
 -- Vuelta atrás: rollback/20261105000200_phase2_rpc_drop.sql.
 

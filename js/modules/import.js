@@ -1,6 +1,6 @@
 // Módulo Importar datos: clientes, proyectos, horas y facturas históricas desde planillas (CSV o pegado desde Google Sheets / Excel),
 // con presets para los exports de Harvest y ClickUp. Pasos: archivo → columnas → revisión → importar → resumen (con «Deshacer»).
-// Parseo y validación: js/data/import.js (puro, tests/import.test.mjs). Base: import_begin / import_rows / undo_import (docs/DATA-MODEL.md → «Importación»).
+// Parseo y validación: packages/core/src/import.js (puro, tests/import.test.mjs). Base: import_begin / import_rows / undo_import (docs/DATA-MODEL.md → «Importación»).
 //
 // Las filas se mandan en tandas (CHUNK) para mostrar el progreso; cada tanda es atómica en la base. Si una falla, se deshace el lote entero
 // (undo_import), así una importación entra completa o no entra.
@@ -8,9 +8,9 @@
 // `gf:import` ({ detail: { kind } }) desde un botón de su vista.
 import { app, emitChange, demo, db, check, helpers, register, instanceOf, tid, downloadFile } from '../core.js';
 import { table, delay, fail, deny, demoHas, demoMeId, demoDb, demoSettings, uid, nowIso, ONBOARDING_TEMPLATE } from '../demo/db.js';
-import * as A from '../data/agency.js';
-import * as I from '../data/import.js';
-import { toCsv } from '../data/text.js';
+import * as A from '../../packages/core/src/agency.js';
+import * as I from '../../packages/core/src/import.js';
+import { toCsv } from '../../packages/core/src/text.js';
 
 const KIND_NOUN = { clients: 'clientes', projects: 'proyectos', time: 'horas', invoices: 'facturas' };
 const KIND_ICON = { clients: 'building', projects: 'briefcase', time: 'timer', invoices: 'receipt' };   // los mismos íconos que el menú lateral

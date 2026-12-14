@@ -1,19 +1,19 @@
-// node --test tests/  — conector de Google Ads (js/data/google-ads.js): cuentas y jerarquía, totales, suma por cliente sin mezclar monedas,
+// node --test tests/  — conector de Google Ads (packages/connectors/src/google-ads.js): cuentas y jerarquía, totales, suma por cliente sin mezclar monedas,
 // errores propios de la API, cliente con la red simulada y las orquestaciones compartidas usando el «driver» de Google Ads.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import * as G from '../js/data/search-console.js';
-import * as GA from '../js/data/ga4.js';
-import * as A from '../js/data/google-ads.js';
-import * as D from '../js/data/connections.js';
+import * as G from '../packages/connectors/src/search-console.js';
+import * as GA from '../packages/connectors/src/ga4.js';
+import * as A from '../packages/connectors/src/google-ads.js';
+import * as D from '../packages/connectors/src/connections.js';
+import { expectedShared } from '../tools/sync-shared.mjs';
 
 const res = (status, body) => ({ ok: status >= 200 && status < 300, status, json: async () => body });
 const cc = (id, name, extra = {}) => ({ customerClient: { id: String(id), descriptiveName: name, currencyCode: 'ARS', manager: false, level: '1', ...extra } });
 
-test('copias idénticas en las Edge Functions, catálogo y permisos', () => {
-  for (const f of ['google-ads.js', 'ga4.js', 'search-console.js']) for (const fn of ['connections', 'connections-hook'])
-    assert.equal(readFileSync(new URL(`../supabase/functions/${fn}/${f}`, import.meta.url), 'utf8'), readFileSync(new URL('../js/data/' + f, import.meta.url), 'utf8'), fn + '/' + f);
+test('copia generada para las Edge Functions, catálogo y permisos', () => {
+  for (const f of ['google-ads.js', 'ga4.js', 'search-console.js']) assert.equal(readFileSync(new URL(`../supabase/functions/_shared/${f}`, import.meta.url), 'utf8'), expectedShared().get(f), f);
   const p = D.providerOf('google_ads');
   assert.ok(p.available && p.auth === 'oauth' && p.syncs);
   assert.deepEqual(Object.keys(GA.GOOGLE_PROVIDERS), ['search_console', 'ga4', 'google_ads']);

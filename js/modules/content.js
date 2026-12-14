@@ -8,11 +8,11 @@
 //  * Sin manage, la persona asignada puede pasar su pieza a «En producción» o «Revisión interna» (set_content_status).
 import { app, emitChange, cfg, demo, db, check, functionError, store, dayNum, addDays, helpers, register, instanceOf, LABELS, guardDialog, closeGuarded, focusFirstError, pick, shortcutBlocked } from '../core.js';
 import { table, delay, fail, deny, demoMeId, demoHas, nowIso, uid } from '../demo/db.js';
-import { shareUrl, newToken } from '../data/share.js';
-import * as A from '../data/agency.js';
-import { mergeImage, applyGeneratedImage, acceptEdits } from '../data/creative-images.js';
+import { shareUrl, newToken } from '../../packages/core/src/share.js';
+import * as A from '../../packages/core/src/agency.js';
+import { mergeImage, applyGeneratedImage, acceptEdits } from '../../packages/core/src/creative-images.js';
 import { dragCard } from '../drag.js';
-import { brandGuide, inkOn } from '../data/strategy.js';
+import { brandGuide, inkOn } from '../../packages/core/src/strategy.js';
 import {
   IDEA_ANGLES, ANGLE_LABEL, SOURCE_KINDS, SOURCE_LABEL, OUTPUT_FORMATS, FORMAT_BY_KEY,
   VISUAL_PACK_KINDS, VISUAL_PACK_LABEL, POST_CHANNELS, CLONE_FORMATS, CLONE_FORMAT_LABEL,
@@ -24,8 +24,8 @@ import {
   formatOutputToContentItem, packItemToContentItem, renderVisualCardDataUrl,
   simulateHeadlines, simulateRepurpose, simulateCarouselVisual, simulatePostPack, simulateStoryPack, simulateAdPack,
   simulateAdAnalysis, simulateAdClone, simulateMetaPublish, simulateMetaTargets,
-} from '../data/creative.js';
-import { cap } from '../data/text.js';
+} from '../../packages/core/src/creative.js';
+import { cap } from '../../packages/core/src/text.js';
 
 const VIEW = 'contenidos:view', MANAGE = 'contenidos:manage';
 export const NO_EDIT = 'No tenés permiso para editar este contenido.';

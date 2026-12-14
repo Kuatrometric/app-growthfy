@@ -1,10 +1,10 @@
-// «Que la haga la IA» (20261212000100_task_ai): reglas y cronómetro de js/data/task-ai.js, que la app, la demo y la base digan lo mismo
+// «Que la haga la IA» (20261212000100_task_ai): reglas y cronómetro de packages/core/src/task-ai.js, que la app, la demo y la base digan lo mismo
 // (estados, etiquetas y mensajes) y que la vista tenga el botón, el diálogo y la insignia.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 
-const AI = await import('../js/data/task-ai.js');
+const AI = await import('../packages/core/src/task-ai.js');
 const SQL0 = readFileSync(new URL('../supabase/migrations/20261212000100_task_ai.sql', import.meta.url), 'utf8');
 // la regla del brief vive en 20261213000100 (título + descripción); el resto, en 20261212000100
 const BRIEF_SQL = readFileSync(new URL('../supabase/migrations/20261213000100_task_ai_brief.sql', import.meta.url), 'utf8');

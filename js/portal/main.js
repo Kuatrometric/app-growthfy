@@ -1,11 +1,11 @@
 // Portal público del cliente (portal.html): propuesta, aprobación de contenidos o portal completo según el link (#t=<token>).
 // Real: RPC portal_get / portal_act con la clave pública (anon), sin sesión. Demo (?demo): js/portal/demo.js sobre la base en memoria.
-import { tokenFromHash } from '../data/share.js';
-import * as A from '../data/agency.js';
-import { inkOn, lines } from '../data/strategy.js';
-import { brandMark, whatsappUrl, clientLineText } from '../data/brand.js';
-import { esc } from '../data/text.js';
-import { serviceDetails, taxBreakdown } from '../data/proposals.js';
+import { tokenFromHash } from '../../packages/core/src/share.js';
+import * as A from '../../packages/core/src/agency.js';
+import { inkOn, lines } from '../../packages/core/src/strategy.js';
+import { brandMark, whatsappUrl, clientLineText } from '../../packages/core/src/brand.js';
+import { esc } from '../../packages/core/src/text.js';
+import { serviceDetails, taxBreakdown } from '../../packages/core/src/proposals.js';
 import { simpleMarkdown, groupContent, kpiByChannel, nameKey, safeUrl, portalAssetUrls, isPortalImageUrl, GENERIC_ERROR, MAX_NAME, MAX_COMMENT } from './model.js';
 import { startMotion } from '../motion.js';
 import { startScrollFade } from '../scroll-fade.js';
@@ -215,7 +215,7 @@ function portalPage() {
       return 'Válida hasta el ' + this.fmtLong(p.valid_until) + (days === 0 ? ' (vence hoy)' : days === 1 ? ' (vence mañana)' : days > 0 && days <= 5 ? ` (quedan ${days} días)` : '');
     },
     get taxPct() { return Number(this.p?.tax_pct) || 0; },
-    /** Mismas cuentas que el PDF (js/data/proposals.js → taxBreakdown). */
+    /** Mismas cuentas que el PDF (packages/core/src/proposals.js → taxBreakdown). */
     get tb() { const p = this.p || {}; return taxBreakdown({ monthly_cents: p.monthly_cents, one_off_cents: p.one_off_cents }, p.tax_pct); },
     partsText(key) {
       const p = this.p, t = this.tb, parts = [];

@@ -140,7 +140,7 @@ test('facturas del portal: detalle, líneas y nunca borradores', async () => {
 });
 
 test('clientLineText: sin jerga interna para el cliente', async () => {
-  const { clientLineText } = await import('../js/data/brand.js');
+  const { clientLineText } = await import('../packages/core/src/brand.js');
   assert.equal(clientLineText('Re-facturación: Pauta Meta (tarjeta de la agencia)'), 'Pauta Meta (pagado por cuenta tuya, al costo)');
   assert.equal(clientLineText('Re-facturación: Pauta Meta (Meta Platforms)'), 'Pauta Meta (Meta Platforms) (pagado por cuenta tuya, al costo)');
   assert.equal(clientLineText('Social + contenido — 2026-11'), 'Social + contenido — noviembre 2026');

@@ -1,0 +1,10 @@
+{
+  "name": "@growthfy/core",
+  "version": "0.2.0",
+  "private": true,
+  "description": "Reglas de negocio puras de Growthfy (sin DOM ni red) y permisos (rbac.js). La usan la app, el portal, el backoffice, la demo y los tests.",
+  "type": "module",
+  "exports": {
+    "./*.js": "./src/*.js"
+  }
+}

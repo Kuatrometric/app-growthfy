@@ -7,8 +7,8 @@ globalThis.window ??= { APP_CONFIG: {} };
 globalThis.location ??= { search: '?demo', hash: '', pathname: '/' };
 const I = await import('../js/modules/invoices.js');
 const X = await import('../js/modules/expenses.js');
-const A = await import('../js/data/agency.js');
-const ARCA = await import('../js/data/arca.js');
+const A = await import('../packages/core/src/agency.js');
+const ARCA = await import('../packages/core/src/arca.js');
 
 test('comprobante y alícuota por defecto', () => {
   assert.deepEqual(I.defaultFiscal('EXTERIOR'), { fiscal_type: 'E', tax_pct: 0 });

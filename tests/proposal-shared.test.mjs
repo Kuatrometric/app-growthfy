@@ -1,8 +1,8 @@
-// Textos y cuentas compartidos por el portal, el PDF y la impresión de propuestas (js/data/proposals.js).
+// Textos y cuentas compartidos por el portal, el PDF y la impresión de propuestas (packages/core/src/proposals.js).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { serviceDetails, taxBreakdown } from '../js/data/proposals.js';
-import { computeAlerts } from '../js/data/alerts.js';
+import { serviceDetails, taxBreakdown } from '../packages/core/src/proposals.js';
+import { computeAlerts } from '../packages/core/src/alerts.js';
 
 test('serviceDetails: mismas frases para el portal y el PDF', () => {
   assert.deepEqual(serviceDetails({ kind: 'retainer', hours_minutes: 2400, rollover: 'next_month', adjust_index: 'usd', adjust_every_months: 3, duration_months: 3 }),
