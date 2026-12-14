@@ -15,7 +15,7 @@ Una pantalla de Growthfy son dos mitades que viajan juntas: la vista en `apps/ap
 
 1. **Antes de escribir, leé lo que ya está:** `docs/MODULES.md`, las tablas y RPC en `docs/DATA-MODEL.md` (son el contrato: los nombres van tal cual) y una pantalla de referencia (`apps/app/features/projects/`). Los cálculos se usan de `packages/core/src/agency.js`; no se reimplementan en la pantalla.
 2. **Los archivos de una pantalla, todos o ninguno:**
-   - la entrada en `apps/app/js/routes.js` (`id` en inglés, `path` en español, `label`, `icon`, `group`, `order`, `permission`);
+   - la entrada en `packages/core/src/screens.js` (`id` en inglés, `path` en español, `label`, `icon`, `group`, `order`, `permission`);
    - `apps/app/features/<id>/<id>.js` (componente y `register({...})`) y `<id>.html` (la vista);
    - `<id>.css` si tiene estilos propios, enlazado en `apps/app/index.html` como los demás;
    - `packages/client/src/<id>/real.js`, `demo.js` e `index.js`, y `model.js` si la pantalla y la demo comparten reglas o textos;
@@ -35,7 +35,7 @@ Una pantalla de Growthfy son dos mitades que viajan juntas: la vista en `apps/ap
 2. `demo.js` con los datos de `packages/client/src/demo/` y los mismos errores que la base.
 3. `real.js` contra las tablas y RPC de `docs/DATA-MODEL.md`, filtrando por la agencia.
 4. `index.js` con `api()`.
-5. La entrada en `routes.js`, el componente y la vista, y el CSS si hace falta.
+5. La entrada en `screens.js` (y su contador en `apps/app/js/routes.js` si lleva), el componente y la vista, y el CSS si hace falta.
 6. Tests, prueba en el navegador, `npm test` e inventario.
 
 Empezar por la demo deja ver la pantalla andando sin tocar la base; si la base todavía no tiene lo que la pantalla pide, la pantalla lo maneja con `isMissing` (`packages/core/src/errors.js`) y la migración va aparte.
@@ -47,7 +47,7 @@ Empezar por la demo deja ver la pantalla andando sin tocar la base; si la base t
 | Llama a `db.from` desde la pantalla «porque es una consulta sola» | Una función en `realApi` y su par en `demoApi` |
 | Hace `real.js` y deja `demo.js` para después | Las dos mitades en el mismo commit, con la misma interfaz |
 | La demo devuelve otra forma de datos o falla con otro mensaje | Misma forma y mismos errores que la base |
-| Inventa un código de permiso en `routes.js` | Uno del catálogo, o una migración con `rbac.js` |
+| Inventa un código de permiso en `screens.js` | Uno del catálogo, o una migración con `rbac.js` |
 | Importa una función de la carpeta de otra pantalla | Subirla a `apps/app/js/` o a un paquete |
 | Calcula margen o consumo en el componente | La función de `packages/core/src/agency.js` |
 | Escribe tests que leen variables internas del componente | Sacar la lógica a una función pura y probar su salida |

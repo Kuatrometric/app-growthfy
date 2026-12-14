@@ -148,7 +148,7 @@ export function render(d) {
   p(`- Edge Functions que no figuran en \`apps/api/supabase/functions/README.md\`: **${noFnReadme.length} de ${d.functions.length}**${noFnReadme.length ? ': ' + noFnReadme.map(f => '`' + f.name + '`').join(', ') : ''}.`);
   p('');
 
-  p(`## Pantallas (${d.screens.length}, \`apps/app/js/routes.js\`)`, '', '| id | Ruta | Nombre | Grupo | Permiso para verla | Notas |', '|---|---|---|---|---|---|');
+  p(`## Pantallas (${d.screens.length}, \`packages/core/src/screens.js\`)`, '', '| id | Ruta | Nombre | Grupo | Permiso para verla | Notas |', '|---|---|---|---|---|---|');
   for (const s of d.screens) p(`| \`${s.id}\` | ${s.path ? '`#/' + s.path + '`' : '—'} | ${cell(s.label)} | ${typeof s.group === 'function' ? 'según permisos' : cell(s.group)} | ${perm(s)} | ${cell(flags(s))} |`);
   p('', 'Cada pantalla es una carpeta `apps/app/features/<id>/`: `<id>.js` (realApi + demoApi + componente), `<id>.html` (la vista), y si los tiene `<id>.css` y sus tests `*.test.mjs`. Páginas aparte: `apps/portal/portal.html` (`apps/portal/js/`), `apps/admin/admin.html` (`apps/admin/js/`), `apps/app/privacidad.html`.', '');
 

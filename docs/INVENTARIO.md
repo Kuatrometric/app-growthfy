@@ -14,7 +14,7 @@ Lo que existe en el código y la documentación de referencia todavía no mencio
 - Migraciones que no figuran en la tabla de `apps/api/supabase/README.md`: **23 de 82**: `20261114000100_fx_auto`, `20261115000100_billing_entity`, `20261123000100_invite_pending`, `20261125000100_deliverables`, `20261126000100_portal_deliverables`, `20261127000100_connections`, `20261128000100_assistant_external`, `20261129000100_assistant_deliverables`, `20261130000100_assistant_hours_off`, `20261201000100_search_console`, `20261202000100_ga4`, `20261203000100_google_ads`, `20261204000100_meta_ads`, `20261205000100_invoice_issuer_data`, `20261206000100_factura_e`, `20261224000100_creative_studio_phase1`, `20261224000200_creative_studio_phase2`, `20261224000300_creative_studio_phase3`, `20261224000400_creative_studio_phase4`, `20261224000500_creative_studio_images`, `20261224000600_creative_studio_formats`, `20261224000700_creative_studio_polish`, `20261224000800_security_hardening`.
 - Edge Functions que no figuran en `apps/api/supabase/functions/README.md`: **1 de 11**: `creative-studio`.
 
-## Pantallas (21, `apps/app/js/routes.js`)
+## Pantallas (21, `packages/core/src/screens.js`)
 
 | id | Ruta | Nombre | Grupo | Permiso para verla | Notas |
 |---|---|---|---|---|---|
@@ -42,7 +42,7 @@ Lo que existe en el código y la documentación de referencia todavía no mencio
 
 Cada pantalla es una carpeta `apps/app/features/<id>/`: `<id>.js` (realApi + demoApi + componente), `<id>.html` (la vista), y si los tiene `<id>.css` y sus tests `*.test.mjs`. Páginas aparte: `apps/portal/portal.html` (`apps/portal/js/`), `apps/admin/admin.html` (`apps/admin/js/`), `apps/app/privacidad.html`.
 
-## Lógica pura (27, `packages/core/src/`)
+## Lógica pura (28, `packages/core/src/`)
 
 | Archivo | Qué dice su encabezado |
 |---|---|
@@ -67,6 +67,7 @@ Cada pantalla es una carpeta `apps/app/features/<id>/`: `<id>.js` (realApi + dem
 | `packages/core/src/proposals.js` | Reglas puras de propuestas y de clientes nuevos desde una oportunidad (docs/DATA-MODEL.md → Fase 2, «Cliente nuevo desde una oportunidad»… |
 | `packages/core/src/rbac.js` | Permisos granulares `módulo:acción`. Funciones puras: la base es la que decide (private_rbac.has_perm en |
 | `packages/core/src/sample.js` | Datos de ejemplo: reglas puras del borrado (las mismas que public.remove_sample_data, migración 20261117000100_onboarding.sql). |
+| `packages/core/src/screens.js` | Las pantallas de la app y cómo se arma el menú: lo mismo para el shell de Alpine (apps/app/js/routes.js y shell.js) y el de React… |
 | `packages/core/src/share.js` | Links privados para clientes (share_link, docs/DATA-MODEL.md → Fase 2). El token va en el # para que no viaje en logs ni en el Referer. |
 | `packages/core/src/strategy.js` | Reglas puras de la estrategia de cliente (docs/DATA-MODEL.md → «Estrategia de cliente»). La base (save_strategy) valida lo mismo. |
 | `packages/core/src/task-ai.js` | «Que la haga la IA» (20261212000100_task_ai): reglas, etiquetas y cronómetro de los pedidos a la IA (task_ai_run). |
@@ -223,7 +224,7 @@ Se aplican en orden de nombre. Última versión: `20261224001400`; una migració
 
 ## Tests
 
-- Node: **42** archivos transversales `tests/*.test.{mjs,ts}` y **23** junto a su pantalla `apps/app/features/<id>/*.test.mjs`, más `tests/smoke.mjs` (los corre `npm test`).
+- Node: **43** archivos transversales `tests/*.test.{mjs,ts}` y **23** junto a su pantalla `apps/app/features/<id>/*.test.mjs`, más `tests/smoke.mjs` (los corre `npm test`).
 - Navegador: **6** recorridos `tests/*-browser.js` (`invoice-browser.js`, `login-browser.js`, `meta-publish-browser.js`, `profitability-browser.js`, `routes-browser.js`, `views-browser.js`).
 - SQL: **73** archivos `apps/api/supabase/tests/*.test.sql` sobre Postgres embebido (`cd apps/api/supabase/tests/local && npm install && npm test`).
 - De punta a punta con Postgres local: `creative-image-e2e.mjs`, `mcp-e2e.mjs`, `meta-publish-e2e.mjs`, `run.mjs`, `webhook-e2e.mjs`.

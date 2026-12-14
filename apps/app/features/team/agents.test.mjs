@@ -79,7 +79,7 @@ test('Bots queda en la demo y Equipo mantiene la administración real de agentes
   assert.match(b, /Todavía apagados · /);
   assert.match(b, /Máquina virtual de la agencia/);
   assert.doesNotMatch(read('apps/app/index.html'), />Conectar con IA</, 'sin «Conectar con IA» en el menú');
-  assert.match(read('apps/app/js/routes.js'), /id: 'bots'.*demoOnly: true/);
+  assert.match(read('packages/core/src/screens.js'), /id: 'bots'.*demoOnly: true/);
   assert.doesNotMatch(t, /id="task-ai-agent"|id="task-ai-msg"/);
   assert.match(t, /replyAi\(\)/); assert.match(t, /isAgent\(c\.author_id\)/); assert.match(t, /u\.kind === 'ai' \? ' · IA'/);
 });

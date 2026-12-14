@@ -14,7 +14,7 @@ globalThis.location ??= { search: '?demo', hash: '', pathname: '/' };
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const CLIENT = path.join(ROOT, 'packages/client/src');
 const MIGRATIONS = path.join(ROOT, 'apps/api/supabase/migrations');
-/** Dominios que solo existen en la demo (la pantalla tiene demoOnly en apps/app/js/routes.js). */
+/** Dominios que solo existen en la demo (la pantalla tiene demoOnly en packages/core/src/screens.js). */
 const DEMO_ONLY = new Set(['bots']);
 
 const domains = readdirSync(CLIENT, { withFileTypes: true }).filter(d => d.isDirectory() && d.name !== 'demo').map(d => d.name).sort();
