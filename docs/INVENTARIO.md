@@ -95,7 +95,7 @@ Las Edge Functions no importan de `packages/`: usan la copia generada en `apps/a
 
 ## React y TanStack (`apps/web/` y `packages/react/`)
 
-`apps/web` se arma con Vite y se publica en `/web/`. Features (1, `apps/web/src/features/`): `permissions`. Cómo se suma una: `docs/REACT.md`.
+`apps/web` se arma con Vite y se publica en `/web/`. Features (2, `apps/web/src/features/`): `permissions`, `session`. Cómo se suma una: `docs/REACT.md`.
 
 | Archivo de `packages/react/src/` (TypeScript, agnóstico del proyecto) | Qué dice su encabezado |
 |---|---|
@@ -108,6 +108,7 @@ Las Edge Functions no importan de `packages/`: usan la copia generada en `apps/a
 
 | Librería de npm (`apps/web/package.json`) | Versión | Uso |
 |---|---|---|
+| `@supabase/supabase-js` | 2.118.0 | navegador |
 | `@tanstack/react-query` | 5.108.4 | navegador |
 | `@tanstack/react-router` | 1.170.46 | navegador |
 | `react` | 19.3.1 | navegador |
@@ -222,7 +223,7 @@ Se aplican en orden de nombre. Última versión: `20261224001400`; una migració
 
 ## Tests
 
-- Node: **41** archivos transversales `tests/*.test.{mjs,ts}` y **23** junto a su pantalla `apps/app/features/<id>/*.test.mjs`, más `tests/smoke.mjs` (los corre `npm test`).
+- Node: **42** archivos transversales `tests/*.test.{mjs,ts}` y **23** junto a su pantalla `apps/app/features/<id>/*.test.mjs`, más `tests/smoke.mjs` (los corre `npm test`).
 - Navegador: **6** recorridos `tests/*-browser.js` (`invoice-browser.js`, `login-browser.js`, `meta-publish-browser.js`, `profitability-browser.js`, `routes-browser.js`, `views-browser.js`).
 - SQL: **73** archivos `apps/api/supabase/tests/*.test.sql` sobre Postgres embebido (`cd apps/api/supabase/tests/local && npm install && npm test`).
 - De punta a punta con Postgres local: `creative-image-e2e.mjs`, `mcp-e2e.mjs`, `meta-publish-e2e.mjs`, `run.mjs`, `webhook-e2e.mjs`.

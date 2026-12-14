@@ -7,7 +7,7 @@ import { rootRoute } from './root.tsx';
 function PermissionsPage() {
   return (
     <>
-      <PageHeader title="Permisos" description="Qué puede hacer cada rol, por módulo." />
+      <PageHeader title="Permisos" description="Todos los permisos por módulo, y cuáles tenés vos." />
       <PermissionList />
     </>
   );

@@ -1,0 +1,19 @@
+// Entorno de la app: la misma /config.js que las apps de Alpine (tools/site.mjs → configJs) y ?demo en la URL.
+// Así un mismo build sirve para cualquier backend: la config se lee al cargar, no al compilar.
+export interface AppConfig {
+  SUPABASE_URL?: string;
+  SUPABASE_ANON_KEY?: string;
+  APP_NAME?: string;
+  LOCALE?: string;
+  CURRENCY?: string;
+  REPORT_CURRENCY?: string;
+  TIMEZONE?: string;
+}
+
+declare global {
+  interface Window { APP_CONFIG?: AppConfig }
+}
+
+export const cfg: AppConfig = window.APP_CONFIG ?? {};
+export const demo = new URLSearchParams(location.search).has('demo');
+export const hasBackend = !!(cfg.SUPABASE_URL && cfg.SUPABASE_ANON_KEY);

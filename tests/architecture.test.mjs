@@ -57,7 +57,7 @@ test('packages/client no lee el entorno del navegador: lo recibe con configureCl
   const bad = [];
   for (const f of walk(CLIENT)) {
     read(f).split('\n').forEach((line, i) => {
-      const code = line.replace(/\/\/.*$/, '');
+      const code = /^\s*\*/.test(line) ? '' : line.replace(/\/\*.*?\*\//g, '').replace(/\/\/.*$/, '');   // sin comentarios
       if (/\b(window|location|Alpine)\b/.test(code)) bad.push(`${path.relative(ROOT, f)}:${i + 1}: ${line.trim()}`);
     });
   }

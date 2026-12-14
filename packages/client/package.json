@@ -3,5 +3,8 @@
   "version": "0.2.0",
   "private": true,
   "description": "Cómo las apps le hablan a la API: por dominio, implementación real (Supabase) y demo (base en memoria) detrás de la misma interfaz.",
-  "type": "module"
+  "type": "module",
+  "exports": {
+    "./*.js": "./src/*.js"
+  }
 }
