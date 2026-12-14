@@ -91,7 +91,7 @@ test('authValue: helpers y funciones de servidor limpian «Authorization:» igua
 });
 
 test('cerrar el circuito (20261217000100): aprobar / pedir cambios, «terminó: revisala» e instrucciones que preguntan todo junto', async () => {
-  const t = read('apps/app/features/tasks/tasks.html'), j = read('apps/app/features/tasks/tasks.js');
+  const t = read('apps/app/features/tasks/tasks.html'), j = withClient('apps/app/features/tasks/tasks.js');
   assert.match(t, /@click="approveTask\(\)"/); assert.match(t, /@click="requestChanges\(\)"/);
   assert.match(j, /const status = this\.isAgent\(prev\.assigned_to\) \? 'pending' : 'in_progress';/, 'a la IA se la devuelve a Pendiente (la retoma ella)');
   assert.match(j, /db\.rpc\('request_task_changes'/);

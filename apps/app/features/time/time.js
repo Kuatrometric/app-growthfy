@@ -4,22 +4,18 @@
 // Los snapshots de costo y tarifa los pone un trigger en la base; en la demo se copian de la persona. El cronómetro vive en localStorage.
 // Semanas (timesheet): «Enviar semana», aprobar / rechazar (horas:manage_all) y semanas bloqueadas (packages/core/src/timesheets.js, los mismos textos
 // que la base). «Del calendario»: eventos de la dirección iCal de cada persona (Edge Function calendar-events). «Proponer mi semana».
-import { app, emitChange, demo, db, check, helpers, register, instanceOf, store, dayIn, guardDialog, closeGuarded, focusFirstError, shortcutBlocked, downloadFile, functionError } from '../../js/core.js';
-import { demoDb, table, requirePerm, delay, fail, deny, demoMeId, demoHas, clone, nowIso } from '../../../../packages/client/src/demo/db.js';
+import { app, emitChange, helpers, register, instanceOf, store, dayIn, guardDialog, closeGuarded, focusFirstError, shortcutBlocked, downloadFile } from '../../js/core.js';
+import { fail } from '../../../../packages/client/src/demo/db.js';
 import * as A from '../../../../packages/core/src/agency.js';
 import { fmtClock, timerKey, parseTimer } from '../../../../packages/core/src/timer.js';
-import { weekLock, weekLockMessage, sheetState, SHEET_STATUS, suggestProject, proposeWeek, alertSnippet } from '../../../../packages/core/src/timesheets.js';
-import { esc, toCsv } from '../../../../packages/core/src/text.js';
+import { weekLock, weekLockMessage, sheetState, SHEET_STATUS, suggestProject, proposeWeek } from '../../../../packages/core/src/timesheets.js';
+import { toCsv } from '../../../../packages/core/src/text.js';
+import { api } from '../../../../packages/client/src/time/index.js';
+import { MAX_MIN, MSG, P, byDateDesc, validateEntry } from '../../../../packages/client/src/time/model.js';
+export { demoCalendarEvents } from '../../../../packages/client/src/time/demo.js';
+export { MAX_MIN, validateEntry } from '../../../../packages/client/src/time/model.js';
 
-const P = { OWN: 'horas:own', ALL: 'horas:view_all', MANAGE: 'horas:manage_all' };
 export const LONG_TIMER_MIN = 600;            // > 10 h: se pide confirmar antes de guardar
-export const MAX_MIN = 1440;
-const COLS = 'id, member_id, project_id, task_id, date, minutes, billable, note, invoice_id, created_at';
-const MSG = {
-  own: 'Solo podés cargar y editar tus propias horas.',
-  invoiced: 'Esta hora ya se facturó.',
-  noPerm: 'No tenés permiso para cargar horas.',
-};
 
 // ================================================================ funciones puras (apps/app/features/time/time.test.mjs)
 /** Las 7 fechas (lunes a domingo) de la semana que empieza en `monday`. */
@@ -80,20 +76,6 @@ export function rangeFor(key, today) {
   }
 }
 
-/** Valida una entrada como la base. Devuelve el mensaje de error o null. ctx = { today, project, task, checkProject } */
-export function validateEntry(e, { today, project, task, checkProject = true } = {}) {
-  if (!e.project_id) return 'Elegí un proyecto.';
-  if (checkProject) {
-    if (!project) return 'El proyecto no existe o no tenés acceso.';
-    if (project.archived_at || project.status === 'cancelled') return 'No se pueden cargar horas en un proyecto archivado o cancelado.';
-  }
-  if (e.task_id && task && task.project_id !== e.project_id) return 'Esa tarea no es de ese proyecto.';
-  if (!Number.isInteger(e.minutes) || e.minutes < 1 || e.minutes > MAX_MIN) return 'La duración tiene que ser de 1 minuto a 24 horas.';
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(e.date || '')) return 'Elegí la fecha.';
-  if (today && e.date > today) return 'No se pueden cargar horas en una fecha futura.';
-  if (e.note && String(e.note).length > 1000) return 'La nota es demasiado larga (máximo 1000 caracteres).';
-  return null;
-}
 /** Proyectos donde se pueden cargar horas. */
 export const loggable = p => !!p && !p.archived_at && p.status !== 'cancelled';
 
@@ -119,206 +101,6 @@ export function listTotals(entries) {
   const minutes = A.sum(entries, e => e.minutes), billable = A.sum(entries.filter(e => e.billable !== false), e => e.minutes);
   return { count: entries.length, minutes, billable, billable_pct: minutes ? (billable / minutes) * 100 : null };
 }
-
-// ================================================================ datos
-const strip = e => { if (!e) return e; const { cost_rate_cents, bill_rate_cents, rate_currency, tenant_id, ...rest } = e; return rest; };
-const byDateDesc = (a, b) => b.date.localeCompare(a.date) || String(b.created_at || '').localeCompare(String(a.created_at || '')) || String(b.id).localeCompare(String(a.id));
-
-const realApi = {
-  async refs(tid) {
-    const [members, clients, projects, tasks] = await Promise.all([
-      db.from(app().memberTable).select('id, name, title, weekly_capacity_minutes, active, auth_user_id').eq('tenant_id', tid).eq('kind', 'human').order('name').then(check),   // sin los agentes de IA
-      db.from('client').select('id, name, is_internal, archived_at').eq('tenant_id', tid).order('name').then(check),
-      db.from('project').select('id, client_id, name, kind, status, archived_at').eq('tenant_id', tid).order('name').then(check),
-      db.from('task').select('id, project_id, title, status, assigned_to').eq('tenant_id', tid).not('project_id', 'is', null).order('title').then(check),
-    ]);
-    return { members, clients, projects, tasks };
-  },
-  async entries(tid, { from, to, member_id }) {
-    let q = db.from('time_entry').select(COLS).eq('tenant_id', tid).gte('date', from).lte('date', to);
-    if (member_id) q = q.eq('member_id', member_id);
-    return check(await q.order('date', { ascending: false }).order('created_at', { ascending: false }).limit(10000));
-  },
-  // Los snapshots de costo y tarifa los pone el trigger: no se mandan.
-  async create(row) {
-    const { member_id, project_id, task_id, date, minutes, billable, note } = row;
-    return check(await db.from('time_entry').insert({ tenant_id: app().tenant.id, member_id, project_id, task_id: task_id || null, date, minutes, billable, note: note || null }).select(COLS).single());
-  },
-  async update(id, patch) {
-    const { project_id, task_id, date, minutes, billable, note } = patch;
-    const rows = check(await db.from('time_entry').update({ project_id, task_id: task_id || null, date, minutes, billable, note: note || null }).eq('id', id).select(COLS));
-    if (!rows?.length) fail('No existe o no tenés acceso.', 'P0002');
-    return rows[0];
-  },
-  async remove(id) {
-    const rows = check(await db.from('time_entry').delete().eq('id', id).select('id'));
-    if (!rows?.length) fail('No existe o no tenés acceso.', 'P0002');
-  },
-  // ---- semanas
-  async sheets(tid, { from, to, member_id, status, id } = {}) {
-    let q = db.from('timesheet').select('*').eq('tenant_id', tid);
-    if (id) q = q.eq('id', id);
-    if (from) q = q.gte('week_start', from);
-    if (to) q = q.lte('week_start', to);
-    if (member_id) q = q.eq('member_id', member_id);
-    if (status) q = q.eq('status', status);
-    return check(await q.order('week_start').limit(2000));
-  },
-  async submitWeek(week) { return check(await db.rpc('submit_timesheet', { p_week: week })); },
-  async reopenWeek(week, member_id) { check(await db.rpc('reopen_timesheet', { p_week: week, p_member_id: member_id || null })); },
-  async reviewWeek(id, approve, note) { return check(await db.rpc('review_timesheet', { p_id: id, p_approve: approve, p_note: note || null })); },
-  // ---- calendario (la dirección la ve solo la persona: RLS)
-  async calendar() {
-    const row = check(await db.from('member_calendar').select('ics_url, updated_at').eq('member_id', app().me.id).maybeSingle());
-    return { configured: !!row, url: row?.ics_url || '' };
-  },
-  async saveCalendar(url) {
-    check(await db.from('member_calendar').upsert({ member_id: app().me.id, tenant_id: app().tenant.id, ics_url: url }, { onConflict: 'member_id' }).select('member_id').single());
-  },
-  async removeCalendar() { check(await db.from('member_calendar').delete().eq('member_id', app().me.id)); },
-  async calendarEvents(from, to) {
-    const { data, error } = await db.functions.invoke('calendar-events', { body: { from, to } });
-    if (error) {
-      fail((await functionError(error, 'calendar-events')).message || 'No se pudo leer tu calendario. Probá de nuevo en un rato.');
-    }
-    return data || { configured: false, events: [] };
-  },
-};
-
-// Demo: las mismas reglas y mensajes que la base (RLS + triggers).
-const demoCtx = row => {
-  const project = table('project').get(row.project_id), client = project && table('client').get(project.client_id);
-  const task = row.task_id ? table('task').get(row.task_id) : null;
-  return { project, task, internal: !!client?.is_internal };
-};
-const demoCanWrite = memberId => { requirePerm(P.OWN, MSG.noPerm); if (memberId !== demoMeId() && !demoHas(P.MANAGE)) deny(MSG.own); };
-/** Semana bloqueada (disparador c_time_entry_week_lock): sin horas:manage_all no se toca una semana enviada, aprobada o cerrada. */
-const demoLock = (memberId, date) => {
-  if (demoHas(P.MANAGE) || !memberId || !date) return;
-  const week = A.weekStart(date), sheet = demoDb.timesheet.find(s => s.member_id === memberId && s.week_start === week);
-  const reason = weekLock({ status: sheet?.status, week, today: app().today, lockDays: demoDb.settings.timesheet_lock_days ?? null });
-  if (reason) fail(weekLockMessage(reason, week));
-};
-const demoSheetVisible = s => s.member_id === demoMeId() || demoHas(P.ALL) || demoHas(P.MANAGE);
-/** Eventos ficticios del calendario de la demo (lo que devolvería calendar-events). */
-export function demoCalendarEvents(from, to) {
-  const slots = [   // [día de la semana 1–5 (0 = todos los hábiles), inicio, fin, título]
-    [0, '09:30', '09:45', 'Daily del equipo'], [1, '15:00', '16:00', 'Reunión de planificación semanal'], [2, '11:00', '12:00', 'Reunión con Panadería López'],
-    [3, '10:00', '10:30', 'Llamada con Clínica Sonrisa'], [3, '16:00', '16:50', 'Revisión de campaña FitBox'], [4, '12:00', '13:00', 'Kickoff de canales con TechNova'],
-    [5, '11:30', '12:15', 'Resultados del mes: Vinos del Sur'],
-  ];
-  const out = [];
-  for (let d = from; d <= to; d = A.addDays(d, 1)) {
-    const dow = new Date(A.dayNum(d) * 864e5).getUTCDay(); if (!dow || dow === 6) continue;
-    for (const [w, a, b, title] of slots) {
-      if (w && w !== dow) continue;
-      const start = new Date(`${d}T${a}:00-03:00`), end = new Date(`${d}T${b}:00-03:00`);
-      out.push({ uid: `demo-${title}-${d}`, title, date: d, start: start.toISOString(), end: end.toISOString(), minutes: Math.round((end - start) / 60000) });
-    }
-  }
-  return out;
-}
-const demoApi = {
-  async refs() {
-    await delay(160);
-    return {
-      members: table('member').list(m => m.kind !== 'ai').map(({ id, name, title, weekly_capacity_minutes, active, auth_user_id }) => ({ id, name, title, weekly_capacity_minutes, active, auth_user_id })),
-      clients: table('client').list().map(({ id, name, is_internal, archived_at }) => ({ id, name, is_internal, archived_at })),
-      projects: table('project').list().map(({ id, client_id, name, kind, status, archived_at }) => ({ id, client_id, name, kind, status, archived_at })),
-      tasks: table('task').list(t => t.project_id).map(({ id, project_id, title, status, assigned_to }) => ({ id, project_id, title, status, assigned_to })),
-    };
-  },
-  async entries(_, { from, to, member_id }) {
-    await delay(200);
-    if (!demoHas(P.OWN) && !demoHas(P.ALL)) deny('No tenés permiso para ver horas.');
-    const me = demoMeId(), all = demoHas(P.ALL);
-    return table('time_entry').list(e => e.date >= from && e.date <= to && (!member_id || e.member_id === member_id) && (all || e.member_id === me)).map(strip).sort(byDateDesc);
-  },
-  async create(row) {
-    await delay();
-    const member_id = row.member_id || demoMeId();
-    demoCanWrite(member_id);
-    const c = demoCtx(row), r = { ...row, member_id, task_id: row.task_id || null, note: (row.note || '').trim() || null, billable: c.internal ? false : row.billable !== false };
-    const err = validateEntry(r, { today: app().today, project: c.project, task: c.task }); if (err) fail(err);
-    const mem = demoDb.members.find(m => m.id === member_id); if (!mem) fail('Esa persona no existe.', 'P0002');
-    demoLock(member_id, r.date);
-    return strip(table('time_entry').insert({ member_id, project_id: r.project_id, task_id: r.task_id, date: r.date, minutes: r.minutes, billable: r.billable, note: r.note,
-      cost_rate_cents: mem.cost_rate_cents, bill_rate_cents: mem.bill_rate_cents, rate_currency: mem.rate_currency, invoice_id: null }));
-  },
-  async update(id, patch) {
-    await delay();
-    const cur = table('time_entry').get(id); if (!cur) fail('No existe o no tenés acceso.', 'P0002');
-    if (!demoHas(P.ALL) && cur.member_id !== demoMeId()) fail('No existe o no tenés acceso.', 'P0002');
-    demoCanWrite(cur.member_id);
-    if (cur.invoice_id) fail(MSG.invoiced);
-    const next = { ...cur, ...patch, member_id: cur.member_id };
-    next.task_id = next.task_id || null; next.note = (next.note || '').trim() || null;
-    const c = demoCtx(next); if (c.internal) next.billable = false;
-    const err = validateEntry(next, { today: app().today, project: c.project, task: c.task, checkProject: next.project_id !== cur.project_id }); if (err) fail(err);
-    demoLock(cur.member_id, cur.date); demoLock(next.member_id, next.date);
-    return strip(table('time_entry').update(id, { project_id: next.project_id, task_id: next.task_id, date: next.date, minutes: next.minutes, billable: next.billable !== false, note: next.note }));
-  },
-  async remove(id) {
-    await delay();
-    const cur = table('time_entry').get(id); if (!cur || (!demoHas(P.ALL) && cur.member_id !== demoMeId())) fail('No existe o no tenés acceso.', 'P0002');
-    demoCanWrite(cur.member_id);
-    if (cur.invoice_id) fail(MSG.invoiced);
-    demoLock(cur.member_id, cur.date);
-    table('time_entry').remove(id);
-  },
-  // ---- semanas (submit_timesheet, reopen_timesheet, review_timesheet: mismas reglas y mensajes)
-  async sheets(_, { from, to, member_id, status, id } = {}) {
-    await delay(120);
-    return table('timesheet').list(s => demoSheetVisible(s) && (!id || s.id === id) && (!from || s.week_start >= from) && (!to || s.week_start <= to)
-      && (!member_id || s.member_id === member_id) && (!status || s.status === status)).sort((a, b) => a.week_start.localeCompare(b.week_start));
-  },
-  async submitWeek(week) {
-    await delay();
-    requirePerm(P.OWN, MSG.noPerm);
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(week || '') || A.weekStart(week) !== week) fail('La semana tiene que empezar un lunes.', '22023');
-    if (week > A.weekStart(app().today)) fail('No se puede enviar una semana que todavía no empezó.');
-    const me = demoMeId(), cur = table('timesheet').find(s => s.member_id === me && s.week_start === week);
-    if (cur?.status === 'submitted') fail('Esta semana ya está enviada.');
-    if (cur?.status === 'approved') fail('Esta semana ya está aprobada.');
-    const v = { status: 'submitted', submitted_at: nowIso(), reviewed_by: null, reviewed_at: null, review_note: null };
-    return cur ? table('timesheet').update(cur.id, v) : table('timesheet').insert({ member_id: me, week_start: week, ...v });
-  },
-  async reopenWeek(week, member_id) {
-    await delay();
-    const me = demoMeId(), mid = member_id || me, cur = table('timesheet').find(s => s.member_id === mid && s.week_start === week);
-    if (!demoHas(P.MANAGE)) {
-      if (mid !== me) deny('No tenés permiso para reabrir la semana de otra persona.');
-      if (cur?.status === 'approved') deny('La semana ya está aprobada. Si hace falta corregirla, pedile a quien aprueba las horas que la reabra.');
-    }
-    if (!cur) fail('Esta semana no está enviada.', 'P0002');
-    table('timesheet').remove(cur.id);
-  },
-  async reviewWeek(id, approve, note) {
-    await delay();
-    requirePerm(P.MANAGE, 'No tenés permiso para aprobar horas.');
-    const cur = table('timesheet').get(id); if (!cur) fail('No existe o no tenés acceso.', 'P0002');
-    if (cur.status !== 'submitted') fail('Esta semana no está esperando aprobación.');
-    const n = String(note ?? '').trim() || null;
-    if (!approve && (n || '').length < 3) fail('Escribí por qué la rechazás (al menos 3 caracteres).', '22023');
-    if (n && n.length > 1000) fail('La nota puede tener hasta 1000 caracteres.', '22023');
-    return table('timesheet').update(id, { status: approve ? 'approved' : 'rejected', reviewed_by: demoMeId(), reviewed_at: nowIso(), review_note: n });
-  },
-  // ---- calendario: en la demo, eventos ficticios
-  async calendar() { await delay(80); const r = demoDb.member_calendar.find(c => c.member_id === demoMeId()); return { configured: !!r, url: r?.ics_url || '' }; },
-  async saveCalendar(url) {
-    await delay();
-    const u = String(url || '').trim().replace(/^webcals?:\/\//i, 'https://');
-    if (!/^https:\/\/[^\s/]+\.[^\s/]+\/\S*$/.test(u) || u.length > 2000) fail('La dirección tiene que empezar con https:// (o webcal://).', '22023');
-    const r = demoDb.member_calendar.find(c => c.member_id === demoMeId());
-    if (r) Object.assign(r, { ics_url: u, updated_at: nowIso() }); else demoDb.member_calendar.push({ tenant_id: 'demo', member_id: demoMeId(), ics_url: u, updated_at: nowIso(), created_at: nowIso() });
-  },
-  async removeCalendar() { await delay(); demoDb.member_calendar = demoDb.member_calendar.filter(c => c.member_id !== demoMeId()); },
-  async calendarEvents(from, to) {
-    await delay(350);
-    return demoDb.member_calendar.some(c => c.member_id === demoMeId()) ? { configured: true, events: demoCalendarEvents(from, to) } : { configured: false, events: [] };
-  },
-};
-const api = () => (demo ? demoApi : realApi);
 
 const TABS = ['week', 'list', 'team'];
 const RANGES = [['week', 'Esta semana'], ['month', 'Este mes'], ['last_month', 'Mes pasado'], ['custom', 'Personalizado…']];

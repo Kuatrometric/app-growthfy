@@ -2,17 +2,12 @@
 // con lo cargado de verdad (time_entry) para las semanas pasadas y la actual.
 // Reglas (las mismas que la base, docs/DATA-MODEL.md → allocation): week_start siempre lunes, minutes 0–10080,
 // único (member_id, project_id, week_start) → upsert. Ver con equipo:view (o la propia), editar con capacidad:manage.
-import { app, emitChange, demo, db, check, helpers, register, instanceOf, store, guardDialog, closeGuarded, focusFirstError, shortcutBlocked } from '../../js/core.js';
-import { demoDb, table, requirePerm, delay, fail, demoMeId, demoHas } from '../../../../packages/client/src/demo/db.js';
+import { app, emitChange, helpers, register, instanceOf, store, guardDialog, closeGuarded, focusFirstError, shortcutBlocked } from '../../js/core.js';
 import * as A from '../../../../packages/core/src/agency.js';
-
-const P = { VIEW: 'equipo:view', MANAGE: 'capacidad:manage', H_ALL: 'horas:view_all', H_OWN: 'horas:own' };
-export const MAX_WEEK_MIN = 10080;
-const COLS = 'id, member_id, project_id, week_start, minutes, note';
-const MSG = { noPerm: 'No tenés permiso para planificar.' };
-
-// ================================================================ funciones puras (apps/app/features/capacity/capacity.test.mjs)
-export const akey = (member_id, project_id, week_start) => member_id + '|' + project_id + '|' + week_start;
+import { api } from '../../../../packages/client/src/capacity/index.js';
+import { MAX_WEEK_MIN, MSG, P, akey } from '../../../../packages/client/src/capacity/model.js';
+export { validateAllocation } from '../../../../packages/client/src/capacity/demo.js';
+export { MAX_WEEK_MIN, akey } from '../../../../packages/client/src/capacity/model.js';
 
 /** Estado de una celda persona × semana: free (< 70 %), ok (70–94 %), full (95–100 %), over (> capacidad). */
 export function cellState(planned, capacity) {
@@ -21,16 +16,6 @@ export function cellState(planned, capacity) {
   if (!c || !p) return 'free';
   const pct = (p / c) * 100;
   return pct >= 95 ? 'full' : pct >= 70 ? 'ok' : 'free';
-}
-
-/** Valida una fila como la base. Devuelve el mensaje de error o null. */
-export function validateAllocation(a) {
-  if (!a?.member_id) return 'Elegí una persona.';
-  if (!a.project_id) return 'Elegí un proyecto.';
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(a.week_start || '')) return 'Elegí la semana.';
-  if (A.weekStart(a.week_start) !== a.week_start) return 'La semana tiene que empezar un lunes.';
-  if (!Number.isInteger(a.minutes) || a.minutes < 0 || a.minutes > MAX_WEEK_MIN) return 'Las horas de una semana van de 0 a 168.';
-  return null;
 }
 
 /** Qué hacer al escribir en una celda: minutes 0 / vacío = borrar. → 'none' | 'upsert' | 'delete' */
@@ -92,78 +77,6 @@ export const plannable = (p, week) => !!p && !p.archived_at && p.status === 'act
 
 /** Texto de horas para planificar (decimal, como se planifica): «32» o «28,5». Sin la «h»: el que lo usa la agrega. */
 export const hText = min => helpers.num((Math.round(Number(min) || 0)) / 60, 2);
-
-// ================================================================ datos
-const realApi = {
-  async refs(tid) {
-    const [members, clients, projects] = await Promise.all([
-      db.from(app().memberTable).select('id, name, title, weekly_capacity_minutes, active, auth_user_id').eq('tenant_id', tid).eq('kind', 'human').order('name').then(check),   // sin los agentes de IA
-      db.from('client').select('id, name, is_internal').eq('tenant_id', tid).order('name').then(check),
-      db.from('project').select('id, client_id, name, kind, status, archived_at, hours_budget_minutes, start_on, end_on').eq('tenant_id', tid).order('name').then(check),
-    ]);
-    return { members, clients, projects };
-  },
-  async allocations(tid, from, to) {
-    return check(await db.from('allocation').select(COLS).eq('tenant_id', tid).gte('week_start', from).lte('week_start', to).limit(10000));
-  },
-  /** Horas reales: solo columnas explícitas (las de tarifa no se pueden leer). La RLS deja ver todas con horas:view_all o las propias. */
-  async entries(tid, from, to) {
-    if (!app().has(P.H_ALL) && !app().has(P.H_OWN)) return null;
-    return check(await db.from('time_entry').select('member_id, project_id, date, minutes').eq('tenant_id', tid).gte('date', from).lte('date', to).limit(20000));
-  },
-  async apply(ops) {
-    const tid = app().tenant.id, up = ops.filter(o => o.minutes > 0), del = ops.filter(o => !(o.minutes > 0));
-    let saved = [];
-    if (up.length) saved = check(await db.from('allocation').upsert(up.map(o => ({ tenant_id: tid, member_id: o.member_id, project_id: o.project_id, week_start: o.week_start, minutes: o.minutes })),
-      { onConflict: 'member_id,project_id,week_start' }).select(COLS));
-    for (const o of del) check(await db.from('allocation').delete().eq('tenant_id', tid).eq('member_id', o.member_id).eq('project_id', o.project_id).eq('week_start', o.week_start).select('id'));
-    return { saved, deleted: del.map(o => akey(o.member_id, o.project_id, o.week_start)) };
-  },
-};
-
-const demoCanSee = memberId => demoHas(P.VIEW) || memberId === demoMeId();
-const demoApi = {
-  async refs() {
-    await delay(160);
-    return {
-      members: table('member').list(m => m.kind !== 'ai').map(({ id, name, title, weekly_capacity_minutes, active, auth_user_id }) => ({ id, name, title, weekly_capacity_minutes, active, auth_user_id })),
-      clients: table('client').list().map(({ id, name, is_internal }) => ({ id, name, is_internal })),
-      projects: table('project').list().map(({ id, client_id, name, kind, status, archived_at, hours_budget_minutes, start_on, end_on }) =>
-        ({ id, client_id, name, kind, status, archived_at, hours_budget_minutes, start_on, end_on })),
-    };
-  },
-  async allocations(_, from, to) {
-    await delay(180);
-    return table('allocation').list(a => a.week_start >= from && a.week_start <= to && demoCanSee(a.member_id)).map(({ id, member_id, project_id, week_start, minutes, note }) => ({ id, member_id, project_id, week_start, minutes, note }));
-  },
-  async entries(_, from, to) {
-    await delay(120);
-    const all = demoHas(P.H_ALL); if (!all && !demoHas(P.H_OWN)) return null;
-    const me = demoMeId();
-    return demoDb.time_entry.filter(e => e.date >= from && e.date <= to && (all || e.member_id === me)).map(({ member_id, project_id, date, minutes }) => ({ member_id, project_id, date, minutes }));
-  },
-  /** Todo o nada: se valida todo antes de tocar la tabla. */
-  async apply(ops) {
-    await delay();
-    requirePerm(P.MANAGE, MSG.noPerm);
-    for (const o of ops) {
-      const err = validateAllocation({ ...o, minutes: o.minutes || 0 }); if (err) fail(err);
-      if (!table('member').get(o.member_id)) fail('La persona no existe o no tenés acceso.', 'P0002');
-      const p = table('project').get(o.project_id); if (!p) fail('El proyecto no existe o no tenés acceso.', 'P0002');
-      if (o.minutes > 0 && (p.archived_at || p.status === 'cancelled')) fail('No se puede planificar en un proyecto archivado o cancelado.');
-    }
-    const rows = table('allocation').rows(), saved = [], deleted = [];
-    for (const o of ops) {
-      const i = rows.findIndex(a => a.member_id === o.member_id && a.project_id === o.project_id && a.week_start === o.week_start);
-      if (o.minutes > 0) {
-        if (i >= 0) { rows[i].minutes = o.minutes; saved.push({ ...rows[i] }); }
-        else saved.push(table('allocation').insert({ member_id: o.member_id, project_id: o.project_id, week_start: o.week_start, minutes: o.minutes, note: null }));
-      } else if (i >= 0) { rows.splice(i, 1); deleted.push(akey(o.member_id, o.project_id, o.week_start)); }
-    }
-    return { saved: saved.map(({ id, member_id, project_id, week_start, minutes, note }) => ({ id, member_id, project_id, week_start, minutes, note })), deleted };
-  },
-};
-const api = () => (demo ? demoApi : realApi);
 
 // ================================================================ componente
 const SPANS = [4, 6, 8];
