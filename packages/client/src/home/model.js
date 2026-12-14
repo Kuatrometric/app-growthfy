@@ -1,6 +1,6 @@
 // home: reglas, textos y datos que comparten la pantalla (apps/app/features/home/) y la demo. Sin red.
 import * as A from '../../../core/src/agency.js';
-import { app } from '../../../ui/src/core.js';
+import { app } from '../runtime.js';
 
 // ================================================================ cálculos puros (sin DOM)
 /** Porcentaje con un decimal; null si no hay base (∞, NaN o null). */

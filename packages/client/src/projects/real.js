@@ -2,7 +2,7 @@
 import * as A from '../../../core/src/agency.js';
 import { FEES, PROJECT_COLS, withMoney } from './model.js';
 import { agencyProfitability, fetchAll, usage } from '../queries.js';
-import { app, check, db, tid } from '../../../ui/src/core.js';
+import { app, check, db, tid } from '../runtime.js';
 
 // ================================================================ API real (Supabase)
 export const realApi = {

@@ -1,7 +1,7 @@
 // tasks: implementación real (Supabase: tablas, RPC y Edge Functions). Misma interfaz que ./demo.js (lo vigila tests/client-contract.test.mjs).
 import * as A from '../../../core/src/agency.js';
 import { VIEW, WRITABLE, doneAtFor } from './model.js';
-import { addDays, app, check, db, pick } from '../../../ui/src/core.js';
+import { addDays, app, check, db, pick } from '../runtime.js';
 import { fail } from '../demo/db.js';
 import { usage } from '../queries.js';
 

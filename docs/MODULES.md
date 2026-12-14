@@ -36,7 +36,7 @@ Mientras tanto, resolvelo dentro de tu módulo (por ejemplo, datos extra de demo
 
 ```js
 // packages/client/src/clients/real.js
-import { db, check } from '../../../ui/src/core.js';
+import { db, check } from '../runtime.js';   // nunca de packages/ui: lo inyecta la app (configureClient)
 export const realApi = { async list(tid) { return check(await db.from('client').select('*').eq('tenant_id', tid).order('name')); }, /* … */ };
 
 // packages/client/src/clients/demo.js
@@ -44,7 +44,7 @@ import { table, delay } from '../demo/db.js';
 export const demoApi = { async list() { await delay(); return table('client').list(); }, /* misma interfaz y mismos errores */ };
 
 // packages/client/src/clients/index.js
-import { demo } from '../../../ui/src/core.js';
+import { demo } from '../runtime.js';
 import { realApi } from './real.js';
 import { demoApi } from './demo.js';
 export const api = () => (demo ? demoApi : realApi);

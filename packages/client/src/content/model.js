@@ -1,5 +1,5 @@
 // content: reglas, textos y datos que comparten la pantalla (apps/app/features/content/) y la demo. Sin red.
-import { LABELS, cfg, dayNum } from '../../../ui/src/core.js';
+import { LABELS, cfg, dayNum } from '../runtime.js';
 
 export const VIEW = 'contenidos:view', MANAGE = 'contenidos:manage';
 

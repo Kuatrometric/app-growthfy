@@ -3,7 +3,10 @@
 // se envía y se muestran los mensajes de error de la base. En la demo (?demo) no hay base: cada pantalla usa la demo de su dominio en packages/client/src/<id>/demo.js.
 import { PERM } from '../../core/src/rbac.js';
 import { fmtDuration, dayNum, addDays, toCents } from '../../core/src/agency.js';
-import { MISSING_CODES, isMissing } from '../../core/src/errors.js';
+import { MISSING_CODES, isMissing, check, functionError } from '../../core/src/errors.js';
+import { LABELS } from '../../core/src/labels.js';
+import { pick, pickCols } from '../../core/src/objects.js';
+import { configureClient } from '../../client/src/runtime.js';
 export { PERM };
 
 export const cfg = window.APP_CONFIG || {};
@@ -17,32 +20,25 @@ export const db = demo || !cfg.SUPABASE_URL || !cfg.SUPABASE_ANON_KEY
   ? null : window.supabase.createClient(cfg.SUPABASE_URL, cfg.SUPABASE_ANON_KEY);
 export const configured = demo || !!db;
 
-export { MISSING_CODES, isMissing };   // «falta la migración» (packages/core/src/errors.js)
-/** Devuelve `data` o lanza el error de Supabase, para encadenar con await. */
-export const check = ({ data, error }) => { if (error) throw error; return data; };
+// packages/client no lee window: acá la app de Alpine (y el backoffice) le pasan la sesión, la base y cómo avisar cambios.
+configureClient({
+  db, demo, cfg,
+  origin: location.origin,
+  appUrl: location.origin + location.pathname,
+  supabase: window.supabase ?? null,
+  session: () => window.Alpine.store('app'),
+  onChange: detail => window.dispatchEvent(new CustomEvent('gf:data-changed', { detail })),
+});
+
+export { MISSING_CODES, isMissing, check, functionError, pick, pickCols };   // «falta la migración» (packages/core/src/errors.js)
 
 // ---- utilidades
 /** El store del shell (sesión, agencia, permisos, navegación): `app().has('clientes:view')`, `app().go('tareas')`. */
 export const app = () => window.Alpine.store('app');
 /** Id de la agencia con sesión (todas las consultas filtran por tenant_id). */
 export const tid = () => app().tenant.id;
-/** Copia de `o` solo con las claves que tiene de `keys` (para armar un patch). */
-export const pick = (o, keys) => Object.fromEntries(keys.filter(k => k in o).map(k => [k, o[k]]));
-/** Fila con exactamente las columnas `cols` (las que faltan, en null): para insertar en una tabla. */
-export const pickCols = (o, cols) => Object.fromEntries(cols.map(k => [k, o[k] ?? null]));
 /** Error de permisos de la base (RLS o 42501). */
 export const isDenied = e => e?.code === '42501' || /row-level security|permission denied/i.test(e?.message || '');
-/**
- * Error de una Edge Function (`db.functions.invoke`) → { message, status }. message es lo que respondió la función; si no respondió nada
- * y da 404, cómo desplegarla; si no, null (el llamador elige su texto). Async: el cuerpo de la respuesta se lee una sola vez.
- */
-export async function functionError(error, name) {
-  const status = error?.context?.status;
-  let body = null; try { body = (await error?.context?.json?.())?.error || null; } catch (_) { /* sin detalle */ }
-  if (body) return { message: body, status };
-  if (status === 404) return { message: `Falta desplegar la función ${name} en Supabase (ver apps/api/supabase/functions/README.md).`, status };
-  return { message: null, status };
-}
 /** Descarga `content` como archivo `name` (CSV, CSR…). La URL se libera después: si se libera en el acto, algunos navegadores cortan la descarga. */
 export function downloadFile(name, content, type = 'text/csv;charset=utf-8') {
   const url = URL.createObjectURL(content instanceof Blob ? content : new Blob([content], { type }));
@@ -68,40 +64,7 @@ export const todayIn = tz => { try { return new Intl.DateTimeFormat('en-CA', { t
 /** Día calendario (AAAA-MM-DD) de un instante, en la zona horaria de la agencia: así un registro de las 22:00 no cae en el día siguiente (UTC). */
 export const dayIn = (ts, tz) => { if (!ts) return ''; try { return new Intl.DateTimeFormat('en-CA', { timeZone: tz }).format(new Date(ts)); } catch (_) { return String(ts).slice(0, 10); } };
 
-/** Textos de los valores de la base (docs/DATA-MODEL.md). Un solo lugar para que todas las pantallas digan lo mismo. */
-export const LABELS = {
-  clientStatus: { onboarding: 'Onboarding', active: 'Activo', paused: 'En pausa', churned: 'Perdido' },
-  health: { good: 'Bien', watch: 'Atención', risk: 'En riesgo' },
-  taxCondition: { RI: 'Responsable inscripto', MONO: 'Monotributo', EXENTO: 'Exento', CF: 'Consumidor final', EXTERIOR: 'Cliente del exterior' },
-  projectKind: { retainer: 'Mensual', one_off: 'Puntual' },
-  projectStatus: { active: 'Activo', paused: 'En pausa', done: 'Terminado', cancelled: 'Cancelado' },
-  pricing: { fixed: 'Precio fijo', hourly: 'Por hora', capped: 'Por hora con tope' },
-  rollover: { none: 'Las horas no usadas se pierden', next_month: 'Pasan al mes siguiente', capped: 'Pasan al mes siguiente, con tope' },
-  adjustIndex: { none: 'Sin ajuste', ipc: 'IPC (inflación)', usd: 'Dólar', fixed_pct: 'Porcentaje fijo' },
-  taskStatus: { pending: 'Pendiente', approved: 'Aprobada', in_progress: 'En curso', review: 'En revisión', done: 'Terminada' },
-  priority: { urgent: 'Urgente', high: 'Alta', normal: 'Normal', low: 'Baja' },
-  accessPlatform: { meta_bm: 'Meta Business Manager', meta_ads: 'Meta Ads', google_ads: 'Google Ads', ga4: 'Google Analytics 4', gtm: 'Google Tag Manager',
-    search_console: 'Search Console', tiktok_ads: 'TikTok Ads', linkedin_ads: 'LinkedIn Ads', cms: 'Web / CMS', other: 'Otro' },
-  accessStatus: { requested: 'Pedido', granted: 'Otorgado', revoked: 'Revocado' },
-  activityKind: { note: 'Nota', call: 'Llamada', meeting: 'Reunión', email: 'Email', whatsapp: 'WhatsApp' },
-  expenseKind: { freelancer: 'Freelancer', tool: 'Herramienta', ad_spend: 'Pauta', other: 'Otro' },
-  invoiceStatus: { draft: 'Borrador', issued: 'Emitida', partial: 'Cobro parcial', overdue: 'Vencida', paid: 'Cobrada', void: 'Anulada' },
-  fiscalType: { A: 'Factura A', B: 'Factura B', C: 'Factura C', E: 'Factura E (exportación)', none: 'Sin comprobante fiscal' },
-  payMethod: { transfer: 'Transferencia', cash: 'Efectivo', card: 'Tarjeta', mercadopago: 'Mercado Pago', check: 'Cheque', other: 'Otro' },
-  // Fase 2
-  dealStage: { lead: 'Lead', qualified: 'Calificado', proposal: 'Propuesta', negotiation: 'Negociación', won: 'Ganado', lost: 'Perdido' },
-  dealSource: { referral: 'Referido', web: 'Web', ads: 'Anuncios', outbound: 'Prospección', event: 'Evento', partner: 'Partner', other: 'Otro' },
-  valueKind: { monthly: 'Mensual', one_off: 'Puntual' },
-  lostReason: { precio: 'Precio', timing: 'No es el momento', competencia: 'Eligió a otra agencia', 'sin respuesta': 'Dejó de responder', alcance: 'Alcance', otro: 'Otro' },
-  proposalStatus: { draft: 'Borrador', sent: 'Enviada', viewed: 'Vista por el cliente', accepted: 'Aceptada', rejected: 'Rechazada', expired: 'Vencida' },
-  proposalItemKind: { retainer: 'Mensual', one_off: 'Puntual' },
-  contentChannel: { instagram: 'Instagram', facebook: 'Facebook', tiktok: 'TikTok', linkedin: 'LinkedIn', x: 'X', youtube: 'YouTube', blog: 'Blog', email: 'Email', ads: 'Anuncios', other: 'Otro' },
-  contentFormat: { post: 'Post', carousel: 'Carrusel', reel: 'Reel', story: 'Historia', video: 'Video', article: 'Artículo', newsletter: 'Newsletter', ad: 'Anuncio', other: 'Otro' },
-  contentStatus: { idea: 'Idea', in_progress: 'En producción', internal_review: 'Revisión interna', client_review: 'Esperando al cliente', changes_requested: 'Cambios pedidos',
-    approved: 'Aprobado', scheduled: 'Programado', published: 'Publicado' },
-  shareKind: { proposal: 'Propuesta', content: 'Aprobación de contenidos', portal: 'Portal del cliente' },
-  kpiChannel: { meta: 'Meta Ads', google: 'Google Ads', tiktok: 'TikTok Ads', linkedin: 'LinkedIn Ads', seo: 'SEO', email: 'Email', web: 'Sitio web', other: 'Otro' },
-};
+export { LABELS };   // los textos de los valores de la base viven en packages/core/src/labels.js
 /** Texto del ritmo de consumo de horas (un solo vocabulario en toda la app). */
 export const PACE_TEXT = { ok: 'Va bien', warn: 'Consume rápido', over: 'Se pasó' };
 /** Semáforo de utilización (horas cargadas ÷ capacidad): una sola definición para Equipo e Inicio. */

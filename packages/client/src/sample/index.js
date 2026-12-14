@@ -2,14 +2,15 @@
 // Lo usan Inicio (aviso y primeros pasos), Clientes (marca «Ejemplo») y Configuración. En producción, las RPC load_sample_data /
 // remove_sample_data y la tabla sample_record; en la demo, lo mismo en memoria con las mismas reglas y mensajes (packages/core/src/sample.js).
 // La demo está en ./demo.js y la base en ./real.js; acá va lo que comparten (caché e invalidación).
-import { demo, emitChange } from '../../../ui/src/core.js';
+import { app, demo, emitChange } from '../runtime.js';
 import { realApi } from './real.js';
 import { demoApi } from './demo.js';
 
 export const api = () => (demo ? demoApi : realApi);
 export { realApi, demoApi };
 
-const tid = () => window.Alpine?.store('app')?.tenant?.id;
+// Sin sesión todavía (pantalla de login) no hay agencia: la caché queda sin dueño.
+const tid = () => { try { return app()?.tenant?.id; } catch { return undefined; } };
 
 // ---------------------------------------------------------------- interfaz común
 let cache = null;   // { tenant, promise }

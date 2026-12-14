@@ -35,8 +35,9 @@ test('cada regla falla ante una violación a propósito', { skip: !existsSync(BI
     put('apps/app/features/b/b.test.mjs', "import '../a/a.js';\n");                                      // un test sí puede cruzar
     put('apps/api/supabase/functions/f/crypto.js', "import '../../../../../packages/core/src/a.js';\n"); // edge-functions-con-shared
     put('packages/react/src/q.ts', "import '../../core/src/a.js';\nexport const q: number = 1;\n");     // react-agnostico
-    put('packages/client/src/x.js', 'export const x = 1;\n');
-    put('apps/web/src/main.tsx', "import '../../../packages/client/src/x.js';\n");                      // web-sin-alpine
+    put('packages/client/src/x.js', "import '../../ui/src/x.js';\nexport const x = 1;\n");               // client-sin-ui
+    put('packages/ui/src/core.js', 'export const core = 1;\n');
+    put('apps/web/src/main.tsx', "import '../../../packages/ui/src/core.js';\n");                      // web-sin-alpine
     put('apps/web/src/lib/q.ts', "import '../app/index.tsx';\n");                                       // web-capas
     put('apps/web/src/app/index.tsx', "import '../features/a/api/get.ts';\n");                          // web-features-por-index
     put('apps/web/src/features/a/api/get.ts', "import '../../b/index.ts';\n");                          // web-features-separadas
@@ -44,10 +45,23 @@ test('cada regla falla ante una violación a propósito', { skip: !existsSync(BI
     const r = cruise(dir), out = r.stdout + r.stderr;
     assert.notEqual(r.status, 0, 'tiene que fallar');
     for (const rule of ['core-es-puro', 'paquetes-sin-apps', 'apps-separadas', 'pantallas-separadas', 'edge-functions-con-shared', 'sin-ciclos-en-paquetes', 'sin-modulos-inexistentes',
-      'react-agnostico', 'web-sin-alpine', 'web-capas', 'web-features-separadas', 'web-features-por-index'])
+      'react-agnostico', 'client-sin-ui', 'web-sin-alpine', 'web-capas', 'web-features-separadas', 'web-features-por-index'])
       assert.match(out, new RegExp(`\\b${rule}\\b`), `${rule} no se disparó:\n${out}`);
     assert.doesNotMatch(out, /b\.test\.mjs/, 'los tests pueden cruzar pantallas');
   } finally { rmSync(dir, { recursive: true, force: true }); }
+});
+
+test('packages/client no lee el entorno del navegador: lo recibe con configureClient', () => {
+  const CLIENT = path.join(ROOT, 'packages/client/src');
+  const walk = d => readdirSync(d, { withFileTypes: true }).flatMap(e => (e.isDirectory() ? walk(path.join(d, e.name)) : /\.js$/.test(e.name) ? [path.join(d, e.name)] : []));
+  const bad = [];
+  for (const f of walk(CLIENT)) {
+    read(f).split('\n').forEach((line, i) => {
+      const code = line.replace(/\/\/.*$/, '');
+      if (/\b(window|location|Alpine)\b/.test(code)) bad.push(`${path.relative(ROOT, f)}:${i + 1}: ${line.trim()}`);
+    });
+  }
+  assert.deepEqual(bad, [], 'usá runtime.js (configureClient) en vez de leer el navegador');
 });
 
 test('las Edge Functions (TypeScript) importan _shared/, nunca packages/ ni otra app', () => {

@@ -1,5 +1,5 @@
 // Lecturas que comparten varias pantallas. Cada página necesita un orden estable.
-import { db, check } from '../../ui/src/core.js';
+import { db, check } from './runtime.js';
 import { addDays, addMonths, profitWindow, usageToEntries } from '../../core/src/agency.js';
 
 /** Los costos de una ficha salen de la misma consulta por registro que Inicio y Reportes. */

@@ -2,7 +2,7 @@
 import * as A from '../../../core/src/agency.js';
 import * as AI from '../../../core/src/task-ai.js';
 import { EMPTY_TASK, MANAGE, NO_APPROVE, NO_EDIT, RANK, VIEW, WRITABLE, approves, doneAtFor } from './model.js';
-import { LABELS, emitChange, pick } from '../../../ui/src/core.js';
+import { LABELS, emitChange, pick } from '../runtime.js';
 import { delay, demoDb, demoHas, demoMeId, demoToday, deny, fail, nowIso, requirePerm, table } from '../demo/db.js';
 import { ensureDemoBots, finishTaskBotRun, recordTaskBotRun } from '../../../core/src/bots.js';
 

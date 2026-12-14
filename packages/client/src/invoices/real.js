@@ -1,7 +1,7 @@
 // invoices: implementación real (Supabase: tablas, RPC y Edge Functions). Misma interfaz que ./demo.js (lo vigila tests/client-contract.test.mjs).
 import * as A from '../../../core/src/agency.js';
 import { LINE_COLS, headOf, isMissingColumn } from './model.js';
-import { app, check, db, functionError, pickCols, tid } from '../../../ui/src/core.js';
+import { app, check, db, functionError, pickCols, tid } from '../runtime.js';
 import { fetchAll } from '../queries.js';
 
 // ---------------------------------------------------------------- acceso a datos

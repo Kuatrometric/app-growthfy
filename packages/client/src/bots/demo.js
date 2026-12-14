@@ -1,6 +1,6 @@
 // bots: implementación de la demo (?demo) sobre la base en memoria. Devuelve y falla igual que ./real.js.
 import { FLOW_TRIGGERS, GATEWAY_MODELS, createCustomAgencyBot, ensureDemoBots, executeDemoChatTurn, saveDemoBotsState, syncBotMembers } from '../../../core/src/bots.js';
-import { app } from '../../../ui/src/core.js';
+import { app } from '../runtime.js';
 import { delay, demoDb, demoHas, demoToday, deny, fail, table } from '../demo/db.js';
 
 // El prototipo solo existe en la demo. Las cuentas reales administran agentes desde Equipo.

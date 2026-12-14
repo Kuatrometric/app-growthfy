@@ -1,5 +1,5 @@
 // time: implementación real (Supabase: tablas, RPC y Edge Functions). Misma interfaz que ./demo.js (lo vigila tests/client-contract.test.mjs).
-import { app, check, db, functionError } from '../../../ui/src/core.js';
+import { app, check, db, functionError } from '../runtime.js';
 import { fail } from '../demo/db.js';
 
 const COLS = 'id, member_id, project_id, task_id, date, minutes, billable, note, invoice_id, created_at';

@@ -1,7 +1,7 @@
 // expenses: implementación de la demo (?demo) sobre la base en memoria. Devuelve y falla igual que ./real.js.
 import { COLS, LOCKED, MANAGE, NO_PERM, expenseFieldErrors } from './model.js';
 import { delay, demoSettings, fail, requirePerm, table } from '../demo/db.js';
-import { pickCols } from '../../../ui/src/core.js';
+import { pickCols } from '../runtime.js';
 
 /** Validación de un gasto. Devuelve el primer mensaje o ''. */
 export const expenseError = (x, opts) => Object.values(expenseFieldErrors(x, opts))[0] || '';

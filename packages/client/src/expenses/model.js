@@ -1,5 +1,5 @@
 // expenses: reglas, textos y datos que comparten la pantalla (apps/app/features/expenses/) y la demo. Sin red.
-import { LABELS } from '../../../ui/src/core.js';
+import { LABELS } from '../runtime.js';
 
 export const VIEW = 'gastos:view', MANAGE = 'gastos:manage';
 

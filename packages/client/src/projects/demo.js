@@ -1,7 +1,7 @@
 // projects: implementación de la demo (?demo) sobre la base en memoria. Devuelve y falla igual que ./real.js.
 import * as A from '../../../core/src/agency.js';
 import { EDIT, FEES, MANAGE, VIEW, editFeeOptional, monthName, nextAdjustAfter, normalizeProject, stripMoney, validateDeliverable, validateProject } from './model.js';
-import { app, cfg } from '../../../ui/src/core.js';
+import { app, cfg } from '../runtime.js';
 import { clone, delay, demoHas, demoMeId, demoSettings, demoToday, deny, fail, requirePerm, table } from '../demo/db.js';
 
 /** ¿El patch solo cambia el estado o el archivo del proyecto? (entonces no se revalidan rollover ni ajuste). */

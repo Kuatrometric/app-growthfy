@@ -1,5 +1,5 @@
 // agency: implementación real (Supabase: tablas, RPC y Edge Functions). Misma interfaz que ./demo.js (lo vigila tests/client-contract.test.mjs).
-import { check, db } from '../../../ui/src/core.js';
+import { check, db } from '../runtime.js';
 
 // ---------------------------------------------------------------- datos
 export const realApi = {

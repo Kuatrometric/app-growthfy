@@ -49,11 +49,18 @@ module.exports = {
       to: { pathNot: '^(packages/react/|node_modules/)' },
     },
     {
+      name: 'client-sin-ui',
+      comment: 'packages/client es la API de cualquier interfaz (Alpine o React): importa de sí mismo, de core, de connectors y de npm, nunca de packages/ui. Lo que necesita del entorno se lo inyecta la app con configureClient (runtime.js).',
+      severity: 'error',
+      from: { path: '^packages/client/' },
+      to: { pathNot: '^(packages/(client|core|connectors)/|node_modules/)' },
+    },
+    {
       name: 'web-sin-alpine',
-      comment: 'apps/web no carga código que depende de Alpine o de window.supabase (packages/client y el núcleo de packages/ui). Los estilos y theme.js sí.',
+      comment: 'apps/web no carga el núcleo de Alpine de packages/ui (core.js, alpine.js y lo que lo usa). packages/client, los estilos y theme.js sí.',
       severity: 'error',
       from: { path: '^apps/web/' },
-      to: { path: '^packages/(client/|ui/src/(core|alpine|charts|motion|scroll-fade)\\.js$)' },
+      to: { path: '^packages/ui/src/(core|alpine|charts|motion|scroll-fade)\\.js$' },
     },
     {
       name: 'web-capas',

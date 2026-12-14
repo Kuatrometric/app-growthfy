@@ -1,7 +1,7 @@
 // home: implementación real (Supabase: tablas, RPC y Edge Functions). Misma interfaz que ./demo.js (lo vigila tests/client-contract.test.mjs).
 import * as A from '../../../core/src/agency.js';
 import { alertConfig, buildRetainers, weekOf } from './model.js';
-import { app, check, db, tid } from '../../../ui/src/core.js';
+import { app, check, db, tid } from '../runtime.js';
 import { table } from '../demo/db.js';
 import { usage } from '../queries.js';
 

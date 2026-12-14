@@ -1,7 +1,7 @@
 // home: implementación de la demo (?demo) sobre la base en memoria. Devuelve y falla igual que ./real.js.
 import * as A from '../../../core/src/agency.js';
 import { buildRetainers, r1, weekOf } from './model.js';
-import { cfg } from '../../../ui/src/core.js';
+import { cfg } from '../runtime.js';
 import { clone, delay, demoDb, demoMeId, demoToday, fail, requirePerm, table } from '../demo/db.js';
 
 /** Ventana de la utilización: el mes completo si `month` ya pasó; si no, los últimos 30 días hasta hoy. */
