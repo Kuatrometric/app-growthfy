@@ -14,10 +14,16 @@ Supabase con RLS y un modo demo (`?demo`) que funciona sin backend. Antes de esc
 | archivo | qué va |
 |---|---|
 | `apps/app/js/routes.js` | catálogo de rutas, permisos, orden, etiquetas, insignias y nombre de Alpine si difiere del id |
-| `apps/app/features/<id>/<id>.js` | `realApi`, `demoApi`, el componente de Alpine y `register({...})` |
+| `apps/app/features/<id>/<id>.js` | el componente de Alpine y `register({...})`; le habla a la base con `api()` de `packages/client/src/<id>/index.js` |
 | `apps/app/features/<id>/<id>.html` | la vista (se monta dentro de `<div data-module="<id>" x-data="<id>">`) |
 | `apps/app/features/<id>/<id>.css` | estilos propios (se enlaza en `apps/app/index.html`) |
 | `apps/app/features/<id>/*.test.mjs` | tests de funciones puras del módulo (opcional, recomendado; `npm test` los corre y el build no los publica) |
+| `packages/client/src/<id>/real.js` | `realApi`: las llamadas a Supabase (tablas, RPC y Edge Functions) |
+| `packages/client/src/<id>/demo.js` | `demoApi`: la misma interfaz sobre la base en memoria de la demo |
+| `packages/client/src/<id>/model.js` | reglas, textos y constantes que usan la pantalla y la demo (si hace falta) |
+| `packages/client/src/<id>/index.js` | `api()`: `demoApi` en `?demo`, si no `realApi` |
+
+`tests/client-contract.test.mjs` vigila el contrato: `realApi` y `demoApi` tienen las mismas funciones, la demo solo falla con códigos de error que la base también usa, y la pantalla no llama a `db.rpc` ni a `db.from`. Las pantallas que todavía tienen `realApi` y `demoApi` adentro se mudan en la fase 7 (#8).
 
 Todo lo de una pantalla vive en su carpeta. Una pantalla no importa de la carpeta de otra: lo compartido va a `apps/app/js/` o a un paquete. Hojas de estilo ya enlazadas: las de `apps/app/features/*/` (la de `invoices` cubre facturación y gastos; la de `team`, equipo y configuración). El portal público (`apps/portal/portal.html`) usa `apps/portal/ui/portal.css`.
 
@@ -29,13 +35,24 @@ Mientras tanto, resolvelo dentro de tu módulo (por ejemplo, datos extra de demo
 ## Patrón
 
 ```js
-import { app, emitChange, cfg, demo, db, check, helpers, register, instanceOf, PERM } from '../core.js';
-import { demoDb, table, requirePerm, delay, clone, fail, uid, demoMeId, demoToday } from '../demo/db.js';
-import * as A from '../data/agency.js';
+// packages/client/src/clients/real.js
+import { db, check } from '../../../ui/src/core.js';
+export const realApi = { async list(tid) { return check(await db.from('client').select('*').eq('tenant_id', tid).order('name')); }, /* … */ };
 
-const realApi = { async list(tid) { return check(await db.from('client').select('*').eq('tenant_id', tid).order('name')); }, /* … */ };
-const demoApi = { async list() { await delay(); return table('client').list(); }, /* misma interfaz y mismos errores */ };
-const api = () => (demo ? demoApi : realApi);
+// packages/client/src/clients/demo.js
+import { table, delay } from '../demo/db.js';
+export const demoApi = { async list() { await delay(); return table('client').list(); }, /* misma interfaz y mismos errores */ };
+
+// packages/client/src/clients/index.js
+import { demo } from '../../../ui/src/core.js';
+import { realApi } from './real.js';
+import { demoApi } from './demo.js';
+export const api = () => (demo ? demoApi : realApi);
+
+// apps/app/features/clients/clients.js
+import { app, emitChange, helpers, register, instanceOf } from '../../js/core.js';
+import * as A from '../../../../packages/core/src/agency.js';
+import { api } from '../../../../packages/client/src/clients/index.js';
 
 function clientsPage() {
   return {

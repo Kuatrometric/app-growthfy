@@ -7,7 +7,7 @@ Regla: `apps/` = se despliega, `packages/` = se importa. Un paquete se justifica
 - `core/`: reglas de negocio puras y permisos (`src/rbac.js`).
 - `connectors/`: GA4, Google Ads, Meta Ads, Search Console, cliente MCP y reglas de conexiones.
 - `ui/`: estilos compartidos (tokens, base, components, shell, patterns, states, responsive, motion), `icons.svg`, `assets/` (logos), Alpine, motion, scroll-fade, theme, charts y `core.js` (configuración, cliente de Supabase y utilidades que usan la app, el portal y el backoffice; el registro de pantallas es de la app: `apps/app/js/core.js`).
-- `client/`: por ahora solo la base de la demo (`src/demo/`: db, seed, convert) que usan las tres apps; la interfaz completa llega en la fase 7.
+- `client/`: cómo las apps le hablan a la API. Un dominio por pantalla (`src/<id>/`: `real.js` con Supabase, `demo.js` sobre la base en memoria, `model.js` con lo que comparten pantalla y demo, e `index.js` con `api()`), las lecturas compartidas (`src/queries.js`) y la base de la demo (`src/demo/`: db, seed, convert). `tests/client-contract.test.mjs` vigila que real y demo tengan la misma interfaz.
 - `mcp/`: la lógica del servidor MCP (protocolo, herramientas, validaciones), sin I/O propio: la base y la red se inyectan. Solo la usa la Edge Function `mcp`; el navegador no la necesita.
 
 El navegador publica `packages/{core,connectors,ui,client}/src/` (`BROWSER_PACKAGES` en `tools/site.mjs`); `mcp` es de servidor y nunca se publica. Las Edge Functions no importan de acá: usan la copia generada en `apps/api/supabase/functions/_shared/` (`node tools/sync-shared.mjs`). El resto llega en las fases siguientes de la épica #2.

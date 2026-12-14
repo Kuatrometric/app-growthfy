@@ -2,87 +2,14 @@
 // de Growthfy (Edge Function `mcp`, solo lectura). Acá se crean y revocan los tokens y se ve qué hizo el asistente (ai_audit).
 // El token en claro se muestra UNA vez, en el cuadro de «copialo ahora»: vive solo en el estado del componente y se borra al cerrar.
 // Contrato de la base: docs/DATA-MODEL.md → «Asistente con IA». Funciones puras: packages/core/src/assistant.js.
-import { app, cfg, demo, db, check, helpers, register, instanceOf, guardDialog, closeGuarded, focusFirstError } from '../../js/core.js';
-import { delay, fail, clone, table, demoMeId, demoHas, requirePerm, uid, minutesAgo } from '../../../../packages/client/src/demo/db.js';
+import { app, cfg, demo, helpers, register, instanceOf, guardDialog, closeGuarded, focusFirstError } from '../../js/core.js';
 import {
   EXPIRY_OPTIONS, DEFAULT_EXPIRY_DAYS, EXAMPLES, MAX_ACTIVE_TOKENS, LABEL_MAX, TOOL_LABELS, STATUS_TEXT, STATUS_TONE,
   toolLabel, errorLabel, maskToken, scopeText, canWrite, grokBotSteps, tokenStatus, activeCount, tokenErrors, daysLeft, mcpUrl, grokCurl, connectorFields, inspectorCommand, listToolsCurl,
 } from '../../../../packages/core/src/assistant.js';
+import { api } from '../../../../packages/client/src/assistant/index.js';
 
 const MIGRATION = '(migración del asistente con IA: tablas assistant_token y ai_audit)';
-const TOKEN_COLS = 'id, member_id, kind, label, token_prefix, scopes, expires_at, revoked_at, last_used_at, use_count, created_at';
-const AUDIT_COLS = 'id, member_id, token_id, tool, ok, error_code, duration_ms, rows, created_at';
-const AUDIT_LIMIT = 50;
-
-// ---------------------------------------------------------------- datos reales
-const realApi = {
-  async tokens(meId, all) {
-    let q = db.from('assistant_token_public').select(TOKEN_COLS).order('created_at', { ascending: false });
-    if (!all) q = q.eq('member_id', meId);
-    return check(await q);
-  },
-  async audit(meId, all) {
-    let q = db.from('ai_audit').select(AUDIT_COLS).order('created_at', { ascending: false }).limit(AUDIT_LIMIT);
-    if (!all) q = q.eq('member_id', meId);
-    return check(await q);
-  },
-  async people(tid) { return check(await db.from('member_public').select('id, name').eq('tenant_id', tid)); },
-  async create(label, days, write = false) { return check(await db.rpc('create_assistant_token', { p_label: label, p_expires_in_days: days, p_write: !!write })); },
-  async revoke(id) { check(await db.rpc('revoke_assistant_token', { p_id: id })); },
-};
-
-// ---------------------------------------------------------------- demo (tablas en memoria de este módulo; no hay servidor MCP real)
-const inDays = d => new Date(Date.now() + d * 864e5).toISOString();
-let dm = null;
-const demoState = () => dm ||= {
-  tokens: [
-    { id: 'at1', member_id: 'm1', kind: 'personal', label: 'Grok del equipo', token_prefix: 'gf_pat_k3R', scopes: ['read'], expires_at: inDays(61), revoked_at: null, last_used_at: minutesAgo(42), use_count: 38, created_at: minutesAgo(60 * 24 * 29) },
-    { id: 'at2', member_id: 'm1', kind: 'personal', label: 'Claude de Sofía', token_prefix: 'gf_pat_x9T', scopes: ['read'], expires_at: inDays(-12), revoked_at: null, last_used_at: minutesAgo(60 * 24 * 20), use_count: 112, created_at: minutesAgo(60 * 24 * 102) },
-    { id: 'at3', member_id: 'm1', kind: 'personal', label: 'ChatGPT de prueba', token_prefix: 'gf_pat_Qw2', scopes: ['read'], expires_at: inDays(40), revoked_at: minutesAgo(60 * 24 * 3), last_used_at: minutesAgo(60 * 24 * 4), use_count: 6, created_at: minutesAgo(60 * 24 * 50) },
-    { id: 'at4', member_id: 'm3', kind: 'personal', label: 'Claude de Valentina', token_prefix: 'gf_pat_m7B', scopes: ['read'], expires_at: inDays(200), revoked_at: null, last_used_at: minutesAgo(60 * 5), use_count: 21, created_at: minutesAgo(60 * 24 * 12) },
-    { id: 'at5', member_id: 'm2', kind: 'personal', label: 'Grok de Tomás', token_prefix: 'gf_pat_c4L', scopes: ['read'], expires_at: inDays(75), revoked_at: null, last_used_at: null, use_count: 0, created_at: minutesAgo(60 * 24 * 2) },
-  ],
-  audit: [
-    ['m1', 'at1', 'list_retainers_at_risk', true, null, 412, 7, 42], ['m1', 'at1', 'list_overdue_invoices', true, null, 188, 4, 44], ['m1', 'at1', 'get_agency_summary', true, null, 530, 1, 49],
-    ['m3', 'at4', 'get_my_day', true, null, 241, 1, 300], ['m3', 'at4', 'get_agency_summary', false, 'forbidden', 35, null, 304], ['m1', 'at1', 'search_clients', true, null, 97, 3, 60 * 26],
-    ['m2', 'at5', 'get_client_overview', true, null, 366, 1, 60 * 27], ['m1', 'at2', 'get_hours', true, null, 204, 9, 60 * 24 * 20], ['m1', 'at1', 'list_content_waiting_client', true, null, 150, 5, 60 * 24 * 21],
-    ['m1', 'at2', 'list_alerts', false, 'invalid_token', 12, null, 60 * 24 * 11],
-  ].map(([member_id, token_id, tool, ok, error_code, duration_ms, rows, min], i) => ({ id: 'au' + i, member_id, token_id, tool, ok, error_code, duration_ms, rows, created_at: minutesAgo(min) })),
-};
-const demoAll = () => demoHas('equipo:manage');
-const rand = n => Array.from({ length: n }, () => 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghjkmnpqrstuvwxyz23456789'[Math.floor(Math.random() * 55)]).join('');
-
-const demoApi = {
-  async tokens(meId, all) {
-    await delay(); const mine = demoMeId();
-    return clone(demoState().tokens.filter(t => (all && demoAll()) || t.member_id === mine).sort((a, b) => b.created_at.localeCompare(a.created_at)));
-  },
-  async audit(meId, all) {
-    await delay(); const mine = demoMeId();
-    return clone(demoState().audit.filter(a => (all && demoAll()) || a.member_id === mine).sort((a, b) => b.created_at.localeCompare(a.created_at)).slice(0, AUDIT_LIMIT));
-  },
-  async people() { await delay(60); return table('member').list().map(m => ({ id: m.id, name: m.name })); },
-  async create(label, days, write = false) {
-    await delay(); const mine = demoMeId(), s = demoState();
-    const m = table('member').get(mine);
-    if (!m || m.auth_user_id === null || m.active === false) fail('Tu invitación todavía está pendiente: aceptala para crear tokens.');
-    const l = String(label || '').trim();
-    if (l.length < 1 || l.length > LABEL_MAX) fail(`El nombre del token va de 1 a ${LABEL_MAX} caracteres.`);
-    if (!EXPIRY_OPTIONS.some(o => o.days === days)) fail('El vencimiento puede ser de 30, 90 o 365 días.');
-    if (activeCount(s.tokens.filter(t => t.member_id === mine)) >= MAX_ACTIVE_TOKENS) fail(`Ya tenés ${MAX_ACTIVE_TOKENS} tokens vigentes. Revocá alguno para crear otro.`);
-    const token = 'gf_pat_DEMO' + rand(39), id = uid('at');
-    const row = { id, member_id: mine, kind: 'personal', label: l, token_prefix: token.slice(0, 10), scopes: write ? ['read', 'write'] : ['read'], expires_at: inDays(days), revoked_at: null, last_used_at: null, use_count: 0, created_at: new Date().toISOString() };
-    s.tokens.push(row);
-    return { id, token, prefix: row.token_prefix, expires_at: row.expires_at, scopes: row.scopes };
-  },
-  async revoke(id) {
-    await delay(); const s = demoState(), t = s.tokens.find(x => x.id === id);
-    if (!t) fail('No existe o no tenés acceso.', 'P0002');
-    if (t.member_id !== demoMeId()) requirePerm('equipo:manage', 'Solo podés revocar tus propios tokens.');
-    if (!t.revoked_at) t.revoked_at = new Date().toISOString();
-  },
-};
-const api = () => (demo ? demoApi : realApi);
 
 // ---------------------------------------------------------------- componente
 

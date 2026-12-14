@@ -2,6 +2,6 @@
   "name": "@growthfy/client",
   "version": "0.2.0",
   "private": true,
-  "description": "Base de la demo (db, seed, convert) que usan las tres apps. La interfaz completa llega en la fase 7 de la épica #2.",
+  "description": "Cómo las apps le hablan a la API: por dominio, implementación real (Supabase) y demo (base en memoria) detrás de la misma interfaz.",
   "type": "module"
 }

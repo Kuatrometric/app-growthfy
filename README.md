@@ -83,7 +83,8 @@ apps/app/ui/                  legal.css
 apps/app/js/shell.js           session, current_context, create_agency, navigation, theme, command palette
 apps/app/js/alerts.js          bell store (rules in packages/core/src/alerts.js)
 packages/client/src/demo/              in-memory demo database (seed.js: "Impulso Digital" agency)
-apps/app/features/<id>/        one folder per screen: <id>.js (realApi + demoApi + component), <id>.html (view), <id>.css and its *.test.mjs
+apps/app/features/<id>/        one folder per screen: <id>.js (component), <id>.html (view), <id>.css and its *.test.mjs
+packages/client/src/<id>/      API per screen: real.js (Supabase), demo.js (in-memory), model.js (shared rules) and index.js (api())
 tools/                local server, build, inventory and smoke scripts; tools/site.mjs holds the public config and CSP
 packages/core/src/    pure business rules, no DOM or network (agency.js: consumption, rollover, margin, MRR, invoices, CUIT) and rbac.js (module:action permissions, matching the database)
 packages/connectors/src/  GA4, Google Ads, Meta Ads, Search Console, MCP client and connection rules

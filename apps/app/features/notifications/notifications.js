@@ -5,85 +5,11 @@
 //    horas de los recordatorios y del resumen semanal. Escribe agencia:manage.
 // Contrato: docs/DATA-MODEL.md → «Notificaciones fuera de la app». Reglas puras: packages/core/src/notify.js. Envío: apps/api/supabase/functions/notify.
 // En la demo todo vive en memoria y no sale ningún mensaje.
-import { app, demo, db, check, helpers, register, instanceOf, guardDialog, closeGuarded, focusFirstError, pageGuards, registerPageGuard, functionError, isDenied } from '../../js/core.js';
-import { delay, fail, clone, demoMeId, demoDb, requirePerm, uid, minutesAgo } from '../../../../packages/client/src/demo/db.js';
+import { app, demo, helpers, register, instanceOf, guardDialog, closeGuarded, focusFirstError, pageGuards, registerPageGuard, isDenied } from '../../js/core.js';
 import * as N from '../../../../packages/core/src/notify.js';
+import { api } from '../../../../packages/client/src/notifications/index.js';
 
-const OUTBOX_COLS = 'id, kind, channel, status, attempts, last_error, sent_at, created_at';
 const SETTINGS_KEYS = ['email_enabled', 'whatsapp_enabled', 'reminders_enabled', 'reminder_slots', 'digest_enabled', 'digest_dow', 'digest_time'];
-const NO_CHANNEL = 'No tenés ningún canal activo: la agencia tiene que activar el email o WhatsApp, y para WhatsApp hace falta tu número con el consentimiento.';
-const TOO_MANY = 'Ya mandaste 5 pruebas en la última hora: esperá un rato y probá de nuevo.';
-
-// ---------------------------------------------------------------- datos reales
-const realApi = {
-  async load(meId, tid) {
-    const [pref, settings, outbox] = await Promise.all([
-      db.from('notify_pref').select('member_id, email_kinds, whatsapp_kinds, whatsapp_number, whatsapp_opt_in, whatsapp_opt_in_at').eq('member_id', meId).maybeSingle().then(check),
-      db.from('notify_settings').select('*').eq('tenant_id', tid).maybeSingle().then(check),
-      db.from('notify_outbox').select(OUTBOX_COLS).eq('member_id', meId).order('created_at', { ascending: false }).limit(6).then(check),
-    ]);
-    return { pref, settings, outbox };
-  },
-  async savePref(meId, row) {
-    return check(await db.from('notify_pref').upsert({ member_id: meId, ...row }, { onConflict: 'member_id' }).select('member_id, email_kinds, whatsapp_kinds, whatsapp_number, whatsapp_opt_in, whatsapp_opt_in_at').single());
-  },
-  /** Encola la prueba y la manda en el momento (Edge Function notify con la sesión de la persona). */
-  async sendTest() {
-    const { data, error } = await db.functions.invoke('notify', { body: { test: true } });
-    if (error) {
-      throw new Error((await functionError(error, 'notify')).message || error.message);
-    }
-    return data || {};
-  },
-  async loadSettings(tid) { return check(await db.from('notify_settings').select('*').eq('tenant_id', tid).maybeSingle()); },
-  async saveSettings(tid, row) { return check(await db.from('notify_settings').upsert({ tenant_id: tid, ...row }, { onConflict: 'tenant_id' }).select().single()); },
-};
-
-// ---------------------------------------------------------------- demo (en memoria; nunca sale un mensaje)
-let dm = null;
-const demoState = () => dm ||= {
-  settings: { ...N.settingsWithDefaults(null), whatsapp_enabled: true },   // la demo muestra WhatsApp activado
-  prefs: { m2: { email_kinds: ['weekly_digest', 'client_reply', 'mention', 'timesheet'], whatsapp_kinds: ['client_reply'], whatsapp_number: '+5491155556666', whatsapp_opt_in: true, whatsapp_opt_in_at: minutesAgo(60 * 24 * 9) } },
-  outbox: [
-    { id: 'no1', member_id: 'm1', kind: 'weekly_digest', channel: 'email', status: 'sent', attempts: 1, last_error: null, sent_at: minutesAgo(60 * 24 * 3 + 30), created_at: minutesAgo(60 * 24 * 3 + 31) },
-    { id: 'no2', member_id: 'm1', kind: 'client_reply', channel: 'email', status: 'sent', attempts: 1, last_error: null, sent_at: minutesAgo(60 * 26), created_at: minutesAgo(60 * 26) },
-    { id: 'no3', member_id: 'm2', kind: 'client_reply', channel: 'whatsapp', status: 'sent', attempts: 1, last_error: null, sent_at: minutesAgo(60 * 5), created_at: minutesAgo(60 * 5) },
-    { id: 'no4', member_id: 'm3', kind: 'timesheet_reminder', channel: 'email', status: 'sent', attempts: 1, last_error: null, sent_at: minutesAgo(60 * 24 * 6), created_at: minutesAgo(60 * 24 * 6) },
-  ],
-};
-const demoApi = {
-  async load(meId) {
-    await delay(); const s = demoState();
-    return { pref: s.prefs[meId] ? clone({ member_id: meId, ...s.prefs[meId] }) : null, settings: clone(s.settings),
-      outbox: clone(s.outbox.filter(o => o.member_id === meId).sort((a, b) => b.created_at.localeCompare(a.created_at)).slice(0, 6)) };
-  },
-  async savePref(meId, row) {
-    await delay(); const p = N.prefErrors(row); const first = Object.values(p)[0]; if (first) fail(first, '22023');
-    const prev = demoState().prefs[meId];
-    const number = N.normalizeWhatsapp(row.whatsapp_number) || null;
-    const optAt = !row.whatsapp_opt_in ? null : (prev?.whatsapp_opt_in && prev.whatsapp_number === number ? prev.whatsapp_opt_in_at : new Date().toISOString());
-    demoState().prefs[meId] = { email_kinds: [...new Set(row.email_kinds)].sort(), whatsapp_kinds: [...new Set(row.whatsapp_kinds)].sort(), whatsapp_number: number, whatsapp_opt_in: !!row.whatsapp_opt_in, whatsapp_opt_in_at: optAt };
-    return clone({ member_id: meId, ...demoState().prefs[meId] });
-  },
-  async sendTest() {
-    await delay(); const s = demoState(), me = demoMeId();
-    const recent = s.outbox.filter(o => o.member_id === me && o.kind === 'test' && Date.now() - Date.parse(o.created_at) < 3600_000);
-    if (new Set(recent.map(o => o.created_at)).size >= N.TEST_PER_HOUR) fail(TOO_MANY);
-    const member = demoDb.members.find(m => m.id === me);
-    const chans = N.channelsFor('test', s.settings, s.prefs[me], member?.email);
-    if (!chans.length) fail(NO_CHANNEL);
-    const now = new Date().toISOString();
-    for (const channel of chans) s.outbox.push({ id: uid('no'), member_id: me, kind: 'test', channel, status: 'skipped', attempts: 1, last_error: 'En la demo no se envían mensajes.', sent_at: null, created_at: now });
-    return { demo: true, sent: 0, skipped: chans.length, failed: 0, results: [] };
-  },
-  async loadSettings() { await delay(); return clone(demoState().settings); },
-  async saveSettings(_, row) {
-    await delay(); requirePerm('agencia:manage', 'No tenés permiso para cambiar la configuración de la agencia.');
-    const p = Object.values(N.settingsErrors(row))[0]; if (p) fail(p, '22023');
-    demoState().settings = clone(row); return clone(row);
-  },
-};
-const api = () => (demo ? demoApi : realApi);
 
 /** Error para mostrar: falta la migración, sin permiso o el mensaje de la base. */
 function explain(e) {

@@ -6,7 +6,7 @@
 import { app, emitChange, cfg, demo, db, check, helpers, register, instanceOf, LABELS, guardDialog, closeGuarded, focusFirstError, tid, pickCols, shortcutBlocked, downloadFile, functionError, isDenied } from '../../js/core.js';
 import { table, requirePerm, delay, fail, demoToday, demoSettings } from '../../../../packages/client/src/demo/db.js';
 import * as A from '../../../../packages/core/src/agency.js';
-import { fetchAll } from '../../js/queries.js';
+import { fetchAll } from '../../../../packages/client/src/queries.js';
 import { docAgency, pageFooterCss, preloadImage } from '../../../../packages/core/src/proposals.js';
 import { brandMark, contactLines, clientLineText } from '../../../../packages/core/src/brand.js';
 import * as ARCA from '../../../../packages/core/src/arca.js';
