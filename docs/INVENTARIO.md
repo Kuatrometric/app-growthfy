@@ -263,6 +263,6 @@ Se aplican en orden de nombre. Última versión: `20261224001400`; una migració
 | `docs/STYLE-GUIDE.md` | Guía de estilo de Growthfy |
 | `docs/WEBHOOKS.md` | Webhooks salientes → «Growthfy Watch» |
 
-## Skills (17, `skills/`)
+## Skills (18, `skills/`)
 
-`analizar-antes-de-codear`, `arreglar-de-raiz`, `cerrar-el-ciclo`, `convenciones-de-codigo`, `cuidar-datos-sensibles`, `diagnosticar-reclamos`, `escribir-copy`, `hablar-claro`, `mostrar-datos`, `nueva-migracion`, `probar-antes-de-entregar`, `ramas-y-releases`, `responder-desde-el-codigo`, `revisar-cambio-de-interfaz`, `sincronizar-docs`, `traspasar-a-otro-agente`, `ui-para-gente-que-no-lee`
+`analizar-antes-de-codear`, `arreglar-de-raiz`, `cerrar-el-ciclo`, `convenciones-de-codigo`, `cuidar-datos-sensibles`, `diagnosticar-reclamos`, `escribir-copy`, `hablar-claro`, `mostrar-datos`, `nueva-migracion`, `nueva-pantalla`, `probar-antes-de-entregar`, `ramas-y-releases`, `responder-desde-el-codigo`, `revisar-cambio-de-interfaz`, `sincronizar-docs`, `traspasar-a-otro-agente`, `ui-para-gente-que-no-lee`
