@@ -1,12 +1,12 @@
 // Portal público del cliente (apps/portal/portal.html): propuesta, aprobación de contenidos o portal completo según el link (#t=<token>).
-// Real: RPC portal_get / portal_act con la clave pública (anon), sin sesión. Demo (?demo): apps/portal/js/demo.js sobre la base en memoria.
+// Real: RPC portal_get / portal_act con la clave pública (anon), sin sesión. Demo (?demo): la base en memoria. La API está en packages/client/src/portal/.
 import { tokenFromHash } from '../../../packages/core/src/share.js';
 import * as A from '../../../packages/core/src/agency.js';
 import { inkOn, lines } from '../../../packages/core/src/strategy.js';
 import { brandMark, whatsappUrl, clientLineText } from '../../../packages/core/src/brand.js';
 import { esc } from '../../../packages/core/src/text.js';
 import { serviceDetails, taxBreakdown } from '../../../packages/core/src/proposals.js';
-import { simpleMarkdown, groupContent, kpiByChannel, nameKey, safeUrl, portalAssetUrls, isPortalImageUrl, GENERIC_ERROR, MAX_NAME, MAX_COMMENT } from './model.js';
+import { simpleMarkdown, groupContent, kpiByChannel, nameKey, safeUrl, portalAssetUrls, isPortalImageUrl, GENERIC_ERROR, MAX_NAME, MAX_COMMENT } from '../../../packages/client/src/portal/model.js';
 import { startMotion } from '../../../packages/ui/src/motion.js';
 import { startScrollFade } from '../../../packages/ui/src/scroll-fade.js';
 import { loadAlpine } from '../../../packages/ui/src/alpine.js';
@@ -21,24 +21,10 @@ const loadScript = (src, integrity) => new Promise((res, rej) => { const s = doc
 // supabase-js solo si hay backend configurado (y antes de core.js, que crea su cliente al importarse)
 if (!demo && configured && !window.supabase) await loadScript(SUPABASE_UMD, SUPABASE_SRI).catch(() => {});
 const { helpers, LABELS } = await import('../../../packages/ui/src/core.js');
-const demoApi = demo ? await import('./demo.js') : null;
+const { api: portalApi } = await import('../../../packages/client/src/portal/index.js');
+const api = await portalApi();
 
 const NETWORK = 'No pudimos conectarnos. Revisá tu conexión y volvé a intentar.';
-let client = null;
-const rpc = async (fn, args) => {
-  if (!client) {
-    if (!configured || !window.supabase) throw new Error('Este portal todavía no está disponible. Avisale a la agencia.');
-    // Cliente propio, sin sesión: el portal siempre llama como anon aunque en este navegador haya alguien de la agencia logueado.
-    client = window.supabase.createClient(cfg.SUPABASE_URL, cfg.SUPABASE_ANON_KEY, { auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false, storageKey: 'gf-portal' } });
-  }
-  const { data, error } = await client.rpc(fn, args);
-  if (error) { const e = new Error(error.message || GENERIC_ERROR); e.code = error.code; throw e; }
-  return data;
-};
-const api = {
-  get: token => (demo ? demoApi.demoPortalGet(token) : rpc('portal_get', { p_token: token })),
-  act: (token, action, payload) => (demo ? demoApi.demoPortalAct(token, action, payload) : rpc('portal_act', { p_token: token, p_action: action, p_payload: payload })),
-};
 const friendly = e => { const m = e?.message || String(e); return /fetch|network|Failed to load/i.test(m) ? NETWORK : m; };
 const store = { get(k) { try { return localStorage.getItem(k) || ''; } catch { return ''; } }, set(k, v) { try { localStorage.setItem(k, v); } catch {} } };
 const KPI_HINT = { ctr_pct: 'CTR (porcentaje de clics): de cada 100 veces que se mostró el anuncio, cuántas personas hicieron clic.', cpc_cents: 'CPC (costo por clic): lo que costó cada clic.',

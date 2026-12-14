@@ -47,7 +47,7 @@ try {
       assert.equal(r.status, 200, p); assert.match(html, /<title>Backoffice · Growthfy<\/title>/); assert.match(html, /name="robots" content="noindex, nofollow"/);
       assert.match(r.headers.get('content-security-policy') || '', /script-src 'self'/); assert.equal(r.headers.get('x-frame-options'), 'DENY');
     }
-    for (const p of ['/apps/admin/js/main.js', '/apps/admin/js/model.js', '/apps/admin/js/demo.js', '/packages/ui/src/theme.js', '/apps/app/js/track.js', '/apps/admin/ui/admin.css']) assert.equal((await fetch(base + p)).status, 200, p);
+    for (const p of ['/apps/admin/js/main.js', '/apps/admin/js/model.js', '/packages/client/src/admin/demo.js', '/packages/ui/src/theme.js', '/apps/app/js/track.js', '/apps/admin/ui/admin.css']) assert.equal((await fetch(base + p)).status, 200, p);
   });
   await check('/config.js con la configuración pública', async () => {
     const r = await fetch(base + '/config.js'), t = await r.text();

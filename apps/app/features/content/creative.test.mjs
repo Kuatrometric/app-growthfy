@@ -10,8 +10,8 @@ const CR = await import('../../../../packages/core/src/creative.js');
 const MA = await import('../../../../packages/connectors/src/meta-ads.js');
 const ST = await import('../../../../apps/app/features/strategy/strategy.js');
 const CC = await import('../../../../apps/app/features/content/content.js');
-const PM = await import('../../../../apps/portal/js/model.js');
-const PD = await import('../../../../apps/portal/js/demo.js');
+const PM = await import('../../../../packages/client/src/portal/model.js');
+const PD = await import('../../../../packages/client/src/portal/demo.js');
 const { CHANNELS, FORMATS } = await import('../../../../packages/core/src/strategy.js');
 const { setDemoPersona, table } = await import('../../../../packages/client/src/demo/db.js');
 

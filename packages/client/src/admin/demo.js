@@ -85,6 +85,7 @@ const lastLogins = () => AGENCIES.flatMap(membersOf).map(m => m.last_sign_in_at)
 const activeWithin = d => lastLogins().filter(ms => ms < d * DAY).length;
 
 export const demoApi = {
+  async isDeveloper() { await delay(); return true; },
   async overview(days = 30) {
     await delay();
     const n = Math.max(7, Math.min(days, 365));

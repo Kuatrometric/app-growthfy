@@ -52,6 +52,6 @@ apps/admin/admin.html              la página (menú, secciones, paneles lateral
 apps/admin/ui/admin.css            marco, KPIs y gráficos (el resto sale de las capas compartidas de ui/ y Basecoat)
 apps/admin/js/main.js        componente de Alpine: sesión, carga por sección, filtros, exportaciones
 apps/admin/js/model.js       funciones puras: estado de agencia, filtros, orden, geometría de gráficos, CSV
-apps/admin/js/demo.js        datos ficticios con la forma de las funciones bo_* (?demo)
+packages/client/src/admin/demo.js        datos ficticios con la forma de las funciones bo_* (?demo)
 apps/app/js/track.js             registro de visitas (lo engancha apps/app/js/main.js)
 ```
