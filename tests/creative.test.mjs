@@ -8,12 +8,12 @@ globalThis.location ??= { search: '?demo', hash: '', pathname: '/' };
 
 const CR = await import('../packages/core/src/creative.js');
 const MA = await import('../packages/connectors/src/meta-ads.js');
-const ST = await import('../js/modules/strategy.js');
-const CC = await import('../js/modules/content.js');
-const PM = await import('../js/portal/model.js');
-const PD = await import('../js/portal/demo.js');
+const ST = await import('../apps/app/js/modules/strategy.js');
+const CC = await import('../apps/app/js/modules/content.js');
+const PM = await import('../apps/portal/js/model.js');
+const PD = await import('../apps/portal/js/demo.js');
 const { CHANNELS, FORMATS } = await import('../packages/core/src/strategy.js');
-const { setDemoPersona, table } = await import('../js/demo/db.js');
+const { setDemoPersona, table } = await import('../packages/client/src/demo/db.js');
 
 test('isSafePublicUrl: permite https público y bloquea http, localhost, IPs privadas y credenciales', () => {
   assert.equal(CR.isSafePublicUrl('https://panaderialopez.com.ar/productos'), true);

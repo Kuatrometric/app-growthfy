@@ -33,13 +33,13 @@ function summary(rel, marker) {
 const DOCS = ['README.md', 'apps/api/supabase/README.md', 'apps/api/supabase/functions/README.md', ...list('docs', f => f.endsWith('.md') && f !== 'INVENTARIO.md').map(f => 'docs/' + f)];
 
 export async function collect() {
-  const { routes } = await import(pathToFileURL(path.join(ROOT, 'js/routes.js')).href);
+  const { routes } = await import(pathToFileURL(path.join(ROOT, 'apps/app/js/routes.js')).href);
   const { CATALOG } = await import(pathToFileURL(path.join(ROOT, 'packages/core/src/rbac.js')).href);
 
   const screens = routes.map(r => ({
     ...r,
-    module: `js/modules/${r.id}.js`, view: `views/${r.id}.html`,
-    hasModule: exists(`js/modules/${r.id}.js`), hasView: exists(`views/${r.id}.html`),
+    module: `apps/app/js/modules/${r.id}.js`, view: `apps/app/views/${r.id}.html`,
+    hasModule: exists(`apps/app/js/modules/${r.id}.js`), hasView: exists(`apps/app/views/${r.id}.html`),
   }));
 
   const migrations = list('apps/api/supabase/migrations', f => f.endsWith('.sql')).map(f => {
@@ -140,9 +140,9 @@ export function render(d) {
   p(`- Edge Functions que no figuran en \`apps/api/supabase/functions/README.md\`: **${noFnReadme.length} de ${d.functions.length}**${noFnReadme.length ? ': ' + noFnReadme.map(f => '`' + f.name + '`').join(', ') : ''}.`);
   p('');
 
-  p(`## Pantallas (${d.screens.length}, \`js/routes.js\`)`, '', '| id | Ruta | Nombre | Grupo | Permiso para verla | Notas |', '|---|---|---|---|---|---|');
+  p(`## Pantallas (${d.screens.length}, \`apps/app/js/routes.js\`)`, '', '| id | Ruta | Nombre | Grupo | Permiso para verla | Notas |', '|---|---|---|---|---|---|');
   for (const s of d.screens) p(`| \`${s.id}\` | ${s.path ? '`#/' + s.path + '`' : '—'} | ${cell(s.label)} | ${typeof s.group === 'function' ? 'según permisos' : cell(s.group)} | ${perm(s)} | ${cell(flags(s))} |`);
-  p('', 'Cada pantalla es `js/modules/<id>.js` (realApi + demoApi + componente) y `views/<id>.html`. Páginas aparte: `portal.html` (`js/portal/`), `admin.html` (`js/admin/`), `privacidad.html`.', '');
+  p('', 'Cada pantalla es `apps/app/js/modules/<id>.js` (realApi + demoApi + componente) y `apps/app/views/<id>.html`. Páginas aparte: `apps/portal/portal.html` (`apps/portal/js/`), `apps/admin/admin.html` (`apps/admin/js/`), `apps/app/privacidad.html`.', '');
 
   p(`## Lógica pura (${d.dataFiles.length}, \`packages/core/src/\`)`, '', '| Archivo | Qué dice su encabezado |', '|---|---|');
   for (const f of d.dataFiles) p(`| \`${f.file}\` | ${cell(f.summary) || '—'} |`);

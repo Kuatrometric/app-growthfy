@@ -8,10 +8,10 @@ const app = { tenant: { id: 'A' }, me: { id: 'ana' }, today: '2026-12-11', hours
 globalThis.window = { APP_CONFIG: { SUPABASE_URL: 'https://example.invalid', SUPABASE_ANON_KEY: 'test' },
   supabase: { createClient: () => db }, Alpine: { store: () => app } };
 globalThis.location = { search: '', hash: '', pathname: '/' };
-const { fetchAll, usageRanges } = await import('../js/queries.js');
-const { realApi } = await import('../js/modules/invoices.js');
-await import('../js/modules/tasks.js');
-const { modules } = await import('../js/core.js');
+const { fetchAll, usageRanges } = await import('../apps/app/js/queries.js');
+const { realApi } = await import('../apps/app/js/modules/invoices.js');
+await import('../apps/app/js/modules/tasks.js');
+const { modules } = await import('../apps/app/js/core.js');
 
 test('el editor y la impresión respetan el orden guardado y conservan el de los documentos antiguos', () => {
   const page = modules.find(m => m.id === 'invoices').component();
@@ -93,7 +93,7 @@ test('Tareas muestra todas las horas y pregunta solo si la persona asignada no r
 });
 
 test('Clientes usa el costo diario de la RPC y conserva las horas si no puede leer la rentabilidad', async () => {
-  await import('../js/modules/clients.js');
+  await import('../apps/app/js/modules/clients.js');
   const page = modules.find(m => m.id === 'clients').component();
   page.cid = 'cliente';
   page.projects = [{ id: 'proyecto', client_id: page.cid, kind: 'retainer' }];

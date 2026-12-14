@@ -51,20 +51,20 @@ test('sin alertas especiales de la IA (20261215000100): avisa la @mención del a
 });
 
 test('la app no muestra a los agentes como personas (selectores, capacidad, horas, equipo)', () => {
-  for (const f of ['js/modules/crm.js', 'js/modules/content.js', 'js/modules/clients.js', 'js/modules/projects.js', 'js/modules/strategy.js', 'js/modules/time.js',
-    'js/modules/capacity.js', 'js/modules/import.js']) {
+  for (const f of ['apps/app/js/modules/crm.js', 'apps/app/js/modules/content.js', 'apps/app/js/modules/clients.js', 'apps/app/js/modules/projects.js', 'apps/app/js/modules/strategy.js', 'apps/app/js/modules/time.js',
+    'apps/app/js/modules/capacity.js', 'apps/app/js/modules/import.js']) {
     const s = read(f);
     assert.match(s, /\.eq\('kind', 'human'\)/, f + ': la consulta real sin agentes');
     assert.match(s, /m\.kind !== 'ai'/, f + ': la demo sin agentes');
   }
-  assert.match(read('js/modules/team.js'), /members\.filter\(m => m\.kind !== 'ai'\)/, 'en Equipo las IA no cuentan como personas (capacidad, utilización, último admin): van aparte en la misma lista');
-  assert.match(read('js/modules/tasks.js'), /get assignable\(\) \{ return this\.members\.filter\(m => m\.active \|\| m\.id === this\.draft\.assigned_to\); \},   \/\/ con los agentes de IA/, 'en tareas sí: asignársela es dársela');
+  assert.match(read('apps/app/js/modules/team.js'), /members\.filter\(m => m\.kind !== 'ai'\)/, 'en Equipo las IA no cuentan como personas (capacidad, utilización, último admin): van aparte en la misma lista');
+  assert.match(read('apps/app/js/modules/tasks.js'), /get assignable\(\) \{ return this\.members\.filter\(m => m\.active \|\| m\.id === this\.draft\.assigned_to\); \},   \/\/ con los agentes de IA/, 'en tareas sí: asignársela es dársela');
   assert.match(SQL, /m\.kind = 'human'\s+AND \(m\.auth_user_id IS NULL/, 'no son invitaciones pendientes');
 });
 
 test('Bots queda en la demo y Equipo mantiene la administración real de agentes', () => {
-  const v = read('views/team.html'), t = read('views/tasks.html'), b = read('views/bots.html');
-  const mod = read('js/modules/bots.js');
+  const v = read('apps/app/views/team.html'), t = read('apps/app/views/tasks.html'), b = read('apps/app/views/bots.html');
+  const mod = read('apps/app/js/modules/bots.js');
   assert.match(mod, /if \(demo\) register/);
   assert.doesNotMatch(mod, /db\.rpc|\/api\/bots/);
   assert.match(v, /setInvKind\('ai'\)/);
@@ -72,12 +72,12 @@ test('Bots queda en la demo y Equipo mantiene la administración real de agentes
   assert.match(v, /Acceso por MCP/);
   assert.match(v, /revokeAgentTokens/);
   assert.match(v, /testAgent\(\)/);
-  assert.match(read('js/modules/team.js'), /agentsApi\(\)\.createToken\(a\.id\)/);
+  assert.match(read('apps/app/js/modules/team.js'), /agentsApi\(\)\.createToken\(a\.id\)/);
   assert.match(b, /Prendidos · /);
   assert.match(b, /Todavía apagados · /);
   assert.match(b, /Máquina virtual de la agencia/);
-  assert.doesNotMatch(read('index.html'), />Conectar con IA</, 'sin «Conectar con IA» en el menú');
-  assert.match(read('js/routes.js'), /id: 'bots'.*demoOnly: true/);
+  assert.doesNotMatch(read('apps/app/index.html'), />Conectar con IA</, 'sin «Conectar con IA» en el menú');
+  assert.match(read('apps/app/js/routes.js'), /id: 'bots'.*demoOnly: true/);
   assert.doesNotMatch(t, /id="task-ai-agent"|id="task-ai-msg"/);
   assert.match(t, /replyAi\(\)/); assert.match(t, /isAgent\(c\.author_id\)/); assert.match(t, /u\.kind === 'ai' \? ' · IA'/);
 });
@@ -89,13 +89,13 @@ test('authValue: helpers y funciones de servidor limpian «Authorization:» igua
 });
 
 test('cerrar el circuito (20261217000100): aprobar / pedir cambios, «terminó: revisala» e instrucciones que preguntan todo junto', async () => {
-  const t = read('views/tasks.html'), j = read('js/modules/tasks.js');
+  const t = read('apps/app/views/tasks.html'), j = read('apps/app/js/modules/tasks.js');
   assert.match(t, /@click="approveTask\(\)"/); assert.match(t, /@click="requestChanges\(\)"/);
   assert.match(j, /const status = this\.isAgent\(prev\.assigned_to\) \? 'pending' : 'in_progress';/, 'a la IA se la devuelve a Pendiente (la retoma ella)');
   assert.match(j, /db\.rpc\('request_task_changes'/);
   assert.match(t, /id="task-review-error" role="alert"/);
-  assert.match(read('js/modules/agents.js'), /db\.rpc\('test_ai_agent'/);
-  assert.match(read('js/alerts.js'), /member: \{ module: 'team', method: 'openPerson'/);
+  assert.match(read('apps/app/js/modules/agents.js'), /db\.rpc\('test_ai_agent'/);
+  assert.match(read('apps/app/js/alerts.js'), /member: \{ module: 'team', method: 'openPerson'/);
   const ins = G.routineInstructions('Grok de Ana');
   for (const k of ['preguntá TODO JUNTO', 'mencionando a quien te la dio (qué hiciste y los links)', '«Pendiente» o «En revisión», retomala', 'agent.test'])
     assert.ok(ins.includes(k), k);
@@ -116,5 +116,5 @@ test('plantillas de brief: se agregan a la descripción sin repetirse', async ()
   const d1 = AIm.withBrief('Video para Priam', 'video');
   assert.match(d1, /^Video para Priam\n\nObjetivo \(anuncio, institucional, redes\):/);
   assert.equal(AIm.withBrief(d1, 'video'), d1, 'no se repite');
-  assert.match(read('views/tasks.html'), /@click="addBrief\(b\.key\)"/);
+  assert.match(read('apps/app/views/tasks.html'), /@click="addBrief\(b\.key\)"/);
 });

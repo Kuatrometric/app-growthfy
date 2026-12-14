@@ -1,12 +1,12 @@
-// node --test tests/  — reglas puras de Equipo (js/modules/team.js) y Configuración (js/modules/agency.js)
+// node --test tests/  — reglas puras de Equipo (apps/app/js/modules/team.js) y Configuración (apps/app/js/modules/agency.js)
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 
 // core.js lee window/location al importarse: se simula un navegador mínimo en modo demo (sin Supabase).
 globalThis.window ??= globalThis;
 globalThis.location ??= { search: '?demo', hash: '', origin: 'http://localhost' };
-const { teamProblem, withMember, withRole, memberFieldsProblem, permsProblem, togglePerm } = await import('../js/modules/team.js');
-const { settingsProblem, settingsErrors, issuerDataErrors, alertProblem, fxProblem, parseRate, latestRates, ALERT_DEFAULTS } = await import('../js/modules/agency.js');
+const { teamProblem, withMember, withRole, memberFieldsProblem, permsProblem, togglePerm } = await import('../apps/app/js/modules/team.js');
+const { settingsProblem, settingsErrors, issuerDataErrors, alertProblem, fxProblem, parseRate, latestRates, ALERT_DEFAULTS } = await import('../apps/app/js/modules/agency.js');
 const { CODES } = await import('../packages/core/src/rbac.js');
 
 const roles = [
@@ -93,7 +93,7 @@ test('configuración: tipos de cambio', () => {
 });
 
 test('equipo sin el módulo Horas: el grupo de permisos de horas no se ofrece ni se cuenta', async () => {
-  const { permGroups, countShown } = await import('../js/modules/team.js');
+  const { permGroups, countShown } = await import('../apps/app/js/modules/team.js');
   const { GROUPS } = await import('../packages/core/src/rbac.js');
   assert.equal(permGroups(GROUPS), GROUPS);
   assert.equal(permGroups(GROUPS, { hours: true }).length, GROUPS.length);

@@ -1,13 +1,13 @@
 // node --test tests/  — Reportes: la demo arma la misma forma que agency_reports(p_from, p_to) (docs/DATA-MODEL.md → «Reportes»).
-// js/modules/reports.js importa core.js, que lee window/location al cargar: se simulan antes del import (modo demo, sin Supabase).
+// apps/app/js/modules/reports.js importa core.js, que lee window/location al cargar: se simulan antes del import (modo demo, sin Supabase).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 
 globalThis.window ??= globalThis;
 globalThis.location ??= { search: '?demo', hash: '' };
-const R = await import('../js/modules/reports.js');
+const R = await import('../apps/app/js/modules/reports.js');
 const X = await import('../packages/core/src/text.js');
-const { demoDb, demoToday } = await import('../js/demo/db.js');
+const { demoDb, demoToday } = await import('../packages/client/src/demo/db.js');
 const A = await import('../packages/core/src/agency.js');
 
 const today = demoToday(), cur = A.periodOf(today);
@@ -279,7 +279,7 @@ test('sin el módulo Horas: no se ofrece «Equipo» y el CSV de clientes no llev
 });
 
 test('totales que mezclan canales: del sitio (GA4) solo suman las sesiones', async () => {
-  const { forTotal } = await import('../js/modules/reports.js');
+  const { forTotal } = await import('../apps/app/js/modules/reports.js');
   const A2 = await import('../packages/core/src/agency.js');
   const meta = { channel: 'meta', spend_cents: 100000, conversions: 10, revenue_cents: 300000 }, web = { channel: 'web', sessions: 5000, conversions: 80, revenue_cents: 900000 };
   const mixed = A2.kpiSum(forTotal([meta, web]));

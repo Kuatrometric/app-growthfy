@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { parseFigure, formatFigure } from '../js/motion.js';
+import { parseFigure, formatFigure } from '../packages/ui/src/motion.js';
 
 test('cifras: el valor final queda exactamente como lo escribió la vista', () => {
   for (const s of ['$ 1.234.567', '39,4 %', '≈ US$ 3.400', '12,5 h', '-1.200', '5', '+ $ 980']) assert.equal(formatFigure(parseFigure(s), 1), s);

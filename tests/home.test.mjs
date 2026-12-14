@@ -1,12 +1,12 @@
 // node --test tests/  — Inicio: la demo arma la misma forma que agency_metrics(p_month) (docs/DATA-MODEL.md).
-// js/modules/home.js importa core.js, que lee window/location al cargar: se simulan antes del import (modo demo, sin Supabase).
+// apps/app/js/modules/home.js importa core.js, que lee window/location al cargar: se simulan antes del import (modo demo, sin Supabase).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 
 globalThis.window ??= globalThis;
 globalThis.location ??= { search: '?demo', hash: '' };
-const { buildAgencyMetrics, invoiceBalancesAsOf, asOfFor, buildRetainers, groupMyTasks, weekOf, expectedByToday, utilizationWindow, byRisk, setupSteps } = await import('../js/modules/home.js');
-const { demoDb, demoToday } = await import('../js/demo/db.js');
+const { buildAgencyMetrics, invoiceBalancesAsOf, asOfFor, buildRetainers, groupMyTasks, weekOf, expectedByToday, utilizationWindow, byRisk, setupSteps } = await import('../apps/app/js/modules/home.js');
+const { demoDb, demoToday } = await import('../packages/client/src/demo/db.js');
 const A = await import('../packages/core/src/agency.js');
 
 const today = demoToday(), month = A.periodOf(today);
@@ -208,7 +208,7 @@ test('primeros pasos: qué falta según lo cargado y los permisos', () => {
 });
 
 test('Primeros pasos solo cuenta los destinos disponibles en la navegación', async t => {
-  const { modules } = await import('../js/core.js');
+  const { modules } = await import('../apps/app/js/core.js');
   const enabled = new Set(['home', 'clients', 'projects', 'team']);
   const destinations = [];
   const app = { hoursOn: false, has: () => true, canGo: id => enabled.has(id), go(id) { destinations.push(id); return false; } };
@@ -256,7 +256,7 @@ test('setupSteps: datos de ejemplo e importación son opcionales y no cuentan pa
 });
 
 // ---------------------------------------------------------------- sin Horas (módulo apagado): entregables y textos
-const { withDeliveries, byDelivery, kpiHints, DELIVERY_TEXT } = await import('../js/modules/home.js');
+const { withDeliveries, byDelivery, kpiHints, DELIVERY_TEXT } = await import('../apps/app/js/modules/home.js');
 
 test('withDeliveries: avance de entregables del mes, atrasados primero y sin entregables al final', () => {
   const rows = [{ project_id: 'a', client_name: 'A', name: 'Al día' }, { project_id: 'b', client_name: 'B', name: 'Atrasado' },

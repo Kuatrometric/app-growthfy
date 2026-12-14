@@ -1,10 +1,10 @@
-// node --test tests/  — funciones puras del módulo Oportunidades (js/modules/crm.js)
+// node --test tests/  — funciones puras del módulo Oportunidades (apps/app/js/modules/crm.js)
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 
 globalThis.window ??= {};
 globalThis.location ??= { search: '?demo', hash: '' };
-const C = await import('../js/modules/crm.js');
+const C = await import('../apps/app/js/modules/crm.js');
 const X = await import('../packages/core/src/text.js');
 
 const TODAY = '2026-11-03';

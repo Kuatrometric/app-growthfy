@@ -1,5 +1,5 @@
 // node --test tests/connections.test.mjs — Conexiones: reglas y MCP (packages/connectors/src/connections.js), cifrado del token (apps/api/supabase/functions/connections/crypto.js)
-// y funciones puras y demo del módulo (js/modules/connections.js).
+// y funciones puras y demo del módulo (apps/app/js/modules/connections.js).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -14,8 +14,8 @@ import * as META from '../packages/connectors/src/meta-ads.js';
 // core.js lee window/location al importarse: se simula un navegador mínimo en modo demo.
 globalThis.window ??= globalThis;
 globalThis.location ??= { search: '?demo', hash: '', pathname: '/' };
-const M = await import('../js/modules/connections.js');
-const { table } = await import('../js/demo/db.js');
+const M = await import('../apps/app/js/modules/connections.js');
+const { table } = await import('../packages/client/src/demo/db.js');
 // Los escenarios de una sola conexión requieren clientes sin otras cuentas del mismo proveedor.
 const unassigned = (client, provider) => !table('connection_account').rows().some(a =>
   a.client_id === client && table('connection').get(a.connection_id)?.provider === provider);
@@ -163,7 +163,7 @@ test('el token se cifra con AES-GCM (la base nunca lo guarda en claro)', async (
   await assert.rejects(K.encrypt('x', 'corta'), /CONNECTIONS_SECRET_KEY/);
 });
 
-// ---------------------------------------------------------------- js/modules/connections.js
+// ---------------------------------------------------------------- apps/app/js/modules/connections.js
 test('hostOf', () => {
   assert.equal(M.hostOf('https://mcp.windsor.ai/mcp?x=1'), 'mcp.windsor.ai');
   assert.equal(M.hostOf(' https://api.ejemplo.com:8443/a '), 'api.ejemplo.com:8443');
@@ -700,7 +700,7 @@ test('demo: Google Analytics 4 se conecta iniciando sesión, lee sus propiedades
 
 test('demo: sincronizar GA4 guarda sesiones, eventos clave e ingresos en el canal Sitio web y no pisa lo cargado a mano', async () => {
   const api = M.demoApi, kpi = table('kpi_snapshot'), of = (id, channel = 'web') => kpi.rows().filter(k => k.channel === channel && k.client_id === id);
-  const { demoSettings } = await import('../js/demo/db.js'), currency = demoSettings().currency;
+  const { demoSettings } = await import('../packages/client/src/demo/db.js'), currency = demoSettings().currency;
   const c = (await api.oauthStart('ga4')).connection, kpisBefore = kpi.rows().length;
 
   const none = await api.sync(c.id);
@@ -791,7 +791,7 @@ test('demo: los mensajes de sincronizar son los de syncConnection con el driver 
 });
 
 test('demo: Google Ads se conecta iniciando sesión y guarda inversión, clics y conversiones en el canal Google Ads sin pisar lo cargado a mano', async () => {
-  const api = M.demoApi, rows = () => table('kpi_snapshot').rows(), R = await import('../js/modules/reports.js');
+  const api = M.demoApi, rows = () => table('kpi_snapshot').rows(), R = await import('../apps/app/js/modules/reports.js');
   const c = (await api.oauthStart('google_ads')).connection;
   assert.deepEqual([c.provider, c.name, c.last_check_message], ['google_ads', 'Google Ads · ' + M.DEMO_GOOGLE.account, 'Conectó con Google: 3 cuentas.']);
   const accounts = (await api.load()).accounts.filter(a => a.connection_id === c.id);
@@ -835,7 +835,7 @@ test('Meta Ads en la pantalla: textos con Meta, vuelta del inicio de sesión y v
 });
 
 test('demo: Meta Ads se conecta, vence a los 60 días y guarda inversión, clics, leads y compras en el canal Meta Ads sin pisar lo cargado a mano', async () => {
-  const api = M.demoApi, rows = () => table('kpi_snapshot').rows(), R = await import('../js/modules/reports.js');
+  const api = M.demoApi, rows = () => table('kpi_snapshot').rows(), R = await import('../apps/app/js/modules/reports.js');
   const c = (await api.oauthStart('meta_ads')).connection;
   assert.deepEqual([c.provider, c.name, c.account_label, c.last_check_message], ['meta_ads', 'Meta Ads · ' + M.DEMO_META.account, M.DEMO_META.account, 'Conectó con Meta: 3 cuentas publicitarias.']);
   assert.ok(M.accessExpiry(c) && !M.accessExpiry(c).soon && /vence en (59|60) días/.test(M.accessExpiry(c).text));

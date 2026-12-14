@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 
 globalThis.window ??= globalThis;
 globalThis.location ??= { search: '?demo', hash: '', pathname: '/' };
-const C = await import('../js/modules/content.js');
+const C = await import('../apps/app/js/modules/content.js');
 
 const item = (status, extra = {}) => ({ id: 'ci1', status, assigned_to: 'm5', publish_on: '2026-11-05', ...extra });
 const mgr = { canManage: true, meId: 'm1' }, mine = { canManage: false, meId: 'm5' }, other = { canManage: false, meId: 'm3' };
@@ -135,8 +135,8 @@ test('botones de estado: todos con verbo (Marcar programada / Marcar publicada)'
 
 test('tablero: encabezado de carril en una línea de alto fijo, contadores con su significado y filtros agrupados', async () => {
   const { readFileSync } = await import('node:fs');
-  const view = readFileSync(new URL('../views/content.html', import.meta.url), 'utf8');
-  const css = readFileSync(new URL('../ui/modules/content.css', import.meta.url), 'utf8');
+  const view = readFileSync(new URL('../apps/app/views/content.html', import.meta.url), 'utf8');
+  const css = readFileSync(new URL('../apps/app/ui/modules/content.css', import.meta.url), 'utf8');
   const head = view.slice(view.indexOf('<header class="column-head"'), view.indexOf('</header>', view.indexOf('<header class="column-head"')));
   // título, total y contadores dentro del grupo que se oculta entero; el «+» afuera, en la misma línea
   assert.match(head, /class="cc-lane-main">.*cc-lane-title.*class="count".*cc-lane-sub/s);

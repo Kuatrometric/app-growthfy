@@ -1,12 +1,12 @@
-// node --test tests/  — funciones puras de Facturación y Gastos (js/modules/invoices.js, js/modules/expenses.js).
+// node --test tests/  — funciones puras de Facturación y Gastos (apps/app/js/modules/invoices.js, apps/app/js/modules/expenses.js).
 // Los módulos importan core.js, que lee window/location al cargar: se simula lo mínimo de un navegador en modo demo.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 
 globalThis.window ??= { APP_CONFIG: {} };
 globalThis.location ??= { search: '?demo', hash: '', pathname: '/' };
-const I = await import('../js/modules/invoices.js');
-const X = await import('../js/modules/expenses.js');
+const I = await import('../apps/app/js/modules/invoices.js');
+const X = await import('../apps/app/js/modules/expenses.js');
 const A = await import('../packages/core/src/agency.js');
 const ARCA = await import('../packages/core/src/arca.js');
 
@@ -239,7 +239,7 @@ test('datos del emisor (RG 1415): Ingresos Brutos e inicio de actividades en la 
 
 test('tipo de cambio impreso: 1 unidad de la moneda de la factura en moneda base, sin invertir', async t => {
   // los formateadores de core.js usan el idioma y la moneda base de la agencia: acá, los de una agencia argentina
-  const C = await import('../js/core.js'), before = { LOCALE: C.cfg.LOCALE, CURRENCY: C.cfg.CURRENCY };
+  const C = await import('../packages/ui/src/core.js'), before = { LOCALE: C.cfg.LOCALE, CURRENCY: C.cfg.CURRENCY };
   Object.assign(C.cfg, { LOCALE: 'es-AR', CURRENCY: 'ARS' }); C.applyLocale();
   t.after(() => { Object.assign(C.cfg, before); C.applyLocale(); });
   const sp = s => s.replace(/\s/g, ' ');   // Intl separa el símbolo con un espacio duro
@@ -288,7 +288,7 @@ test('hoja impresa: domicilio del cliente en todas las facturas; del exterior, i
 });
 
 test('demo: emitir la Factura E (tipo 19, punto de venta de exportación) y anularla con nota de crédito (tipo 21)', async () => {
-  const { table } = await import('../js/demo/db.js');
+  const { table } = await import('../packages/client/src/demo/db.js');
   const api = I.demoApi, d = await api.load(), cfg = d.arcaConfigs.find(c => !c.billing_entity_id);
   assert.equal(cfg.point_of_sale, 3); assert.equal(cfg.export_point_of_sale, 4, 'la demo trae el punto de venta de exportación');
   const cl = d.clients.find(c => c.id === 'c3');
@@ -296,7 +296,7 @@ test('demo: emitir la Factura E (tipo 19, punto de venta de exportación) y anul
   const pending = d.invoices.filter(i => i.fiscal_type === 'E' && i.status === 'issued' && !i.cae && !i.fiscal_number);
   assert.equal(pending.length, 1, 'una Factura E emitida en Growthfy y sin CAE');
   const inv = pending[0], docOf = kind => table('arca_document').find(x => x.invoice_id === inv.id && x.kind === kind);
-  assert.equal(inv.client_id, 'c3'); assert.equal(inv.tax_cents, 0); assert.equal(inv.issue_date, (await import('../js/demo/db.js')).demoToday());
+  assert.equal(inv.client_id, 'c3'); assert.equal(inv.tax_cents, 0); assert.equal(inv.issue_date, (await import('../packages/client/src/demo/db.js')).demoToday());
   const client = table('client'), config = table('arca_config'), saved = { address: cl.address, foreign_tax_id: cl.foreign_tax_id };
 
   // sin punto de venta de exportación no se empieza (mismo texto que arca_service en la base) y no queda ningún comprobante
@@ -347,7 +347,7 @@ test('demo: emitir la Factura E (tipo 19, punto de venta de exportación) y anul
 });
 
 test('demo: guardar el punto de venta de exportación aplica las mismas reglas que la base', async () => {
-  const { table } = await import('../js/demo/db.js');
+  const { table } = await import('../packages/client/src/demo/db.js');
   const api = I.demoApi, cfg = table('arca_config').find(c => !c.billing_entity_id), before = { ...cfg };
   await assert.rejects(api.saveArcaConfig(cfg.id, { export_point_of_sale: 3 }), /distinto/);
   await assert.rejects(api.saveArcaConfig(cfg.id, { export_point_of_sale: 99999 }), /entre 1 y 99998/);
@@ -366,7 +366,7 @@ test('demo: guardar el punto de venta de exportación aplica las mismas reglas q
 });
 
 test('el borrador de la demo conserva el detalle y el gasto ante un error y los libera al eliminar', async t => {
-  const { table } = await import('../js/demo/db.js');
+  const { table } = await import('../packages/client/src/demo/db.js');
   const api = I.demoApi;
   const x = table('expense').insert({ client_id: 'c1', description: 'Diseño', currency: 'ARS', amount_cents: 4000, rebillable: true });
   t.after(() => table('expense').remove(x.id));

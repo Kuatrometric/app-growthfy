@@ -60,8 +60,8 @@ test('se registran los meses incompletos, la mezcla de divisas y los conflictos 
 test('la demo suma dos conexiones, deduplica la misma cuenta y detecta una asignación incompatible', async () => {
   globalThis.window ??= globalThis;
   globalThis.location ??= { search: '?demo', hash: '', pathname: '/' };
-  const { demoApi, demoAdsTotals } = await import('../js/modules/connections.js');
-  const { table, demoSettings } = await import('../js/demo/db.js');
+  const { demoApi, demoAdsTotals } = await import('../apps/app/js/modules/connections.js');
+  const { table, demoSettings } = await import('../packages/client/src/demo/db.js');
   const connections = table('connection'), accounts = table('connection_account'), kpis = table('kpi_snapshot');
   const [c1, c2] = table('client').list(c => !c.archived_at && !c.is_internal);
   const a = connections.insert({ provider: 'google_ads', secret_set_at: 'ok' });

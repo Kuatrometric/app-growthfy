@@ -5,7 +5,7 @@ import { createServer, request as httpRequest } from 'node:http';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import assert from 'node:assert/strict';
-import { routes } from '../js/routes.js';
+import { routes } from '../apps/app/js/routes.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const freePort = () => new Promise((resolve, reject) => {
@@ -47,18 +47,18 @@ try {
       assert.equal(r.status, 200, p); assert.match(html, /<title>Backoffice · Growthfy<\/title>/); assert.match(html, /name="robots" content="noindex, nofollow"/);
       assert.match(r.headers.get('content-security-policy') || '', /script-src 'self'/); assert.equal(r.headers.get('x-frame-options'), 'DENY');
     }
-    for (const p of ['/js/admin/main.js', '/js/admin/model.js', '/js/admin/demo.js', '/js/theme.js', '/js/track.js', '/ui/admin.css']) assert.equal((await fetch(base + p)).status, 200, p);
+    for (const p of ['/apps/admin/js/main.js', '/apps/admin/js/model.js', '/apps/admin/js/demo.js', '/packages/ui/src/theme.js', '/apps/app/js/track.js', '/apps/admin/ui/admin.css']) assert.equal((await fetch(base + p)).status, 200, p);
   });
   await check('/config.js con la configuración pública', async () => {
     const r = await fetch(base + '/config.js'), t = await r.text();
     assert.equal(r.status, 200); assert.match(t, /window\.APP_CONFIG = /); assert.match(t, /"APP_NAME":"Growthfy"/);
     assert.ok(!/service_role/.test(t));
   });
-  await check('rutas de la app → index.html', async () => {
+  await check('rutas de la app → apps/app/index.html', async () => {
     for (const p of ['/clientes', '/?demo', '/algo/mas']) { const r = await fetch(base + p); assert.equal(r.status, 200, p); assert.match(await r.text(), /<title>Growthfy<\/title>/); }
   });
   await check('estáticos con su tipo', async () => {
-    for (const [p, t] of [['/js/main.js', /javascript/], ['/packages/core/src/agency.js', /javascript/], ['/packages/connectors/src/ga4.js', /javascript/], ['/ui/components.css', /text\/css/], ['/ui/icons.svg', /image\/svg/], ['/views/home.html', /text\/html/], ['/assets/manifest.webmanifest', /manifest/]]) {
+    for (const [p, t] of [['/apps/app/js/main.js', /javascript/], ['/packages/core/src/agency.js', /javascript/], ['/packages/connectors/src/ga4.js', /javascript/], ['/packages/ui/src/components.css', /text\/css/], ['/packages/ui/src/icons.svg', /image\/svg/], ['/apps/app/views/home.html', /text\/html/], ['/apps/app/assets/manifest.webmanifest', /manifest/]]) {
       const r = await fetch(base + p); assert.equal(r.status, 200, p); assert.match(r.headers.get('content-type'), t, p);
     }
   });
@@ -72,8 +72,8 @@ try {
   await check('cada ruta tiene un controlador y una vista', async () => {
     assert.equal(new Set(routes.map(m => m.id)).size, routes.length);
     for (const { id: mod } of routes) {
-      assert.equal((await fetch(`${base}/js/modules/${mod}.js`)).status, 200, mod);
-      assert.equal((await fetch(`${base}/views/${mod}.html`)).status, 200, mod + '.html');
+      assert.equal((await fetch(`${base}/apps/app/js/modules/${mod}.js`)).status, 200, mod);
+      assert.equal((await fetch(`${base}/apps/app/views/${mod}.html`)).status, 200, mod + '.html');
     }
   });
 } finally {

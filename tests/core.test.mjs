@@ -1,10 +1,10 @@
-// node --test tests/  — utilidades compartidas de js/core.js (errores de la base y de las Edge Functions).
+// node --test tests/  — utilidades compartidas de packages/ui/src/core.js (errores de la base y de las Edge Functions).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 
 globalThis.window ??= {};
 globalThis.location ??= { search: '?demo', hash: '' };
-const C = await import('../js/core.js');
+const C = await import('../packages/ui/src/core.js');
 
 const fnErr = (status, body) => ({ message: 'Edge Function returned a non-2xx status code', context: { status, json: async () => { if (body === undefined) throw new Error('sin cuerpo'); return body; } } });
 
@@ -28,12 +28,13 @@ test('pick y pickCols', () => {
   assert.deepEqual(C.pickCols({ a: 1 }, ['a', 'c']), { a: 1, c: null });
 });
 
-test('la versión de Alpine se fija en un solo lugar (js/alpine.js)', async () => {
-  const { readdirSync, readFileSync, statSync } = await import('node:fs');
+test('la versión de Alpine se fija en un solo lugar (packages/ui/src/alpine.js)', async () => {
+  const { readdirSync, readFileSync, statSync, existsSync } = await import('node:fs');
   const walk = d => readdirSync(d).flatMap(f => { const p = d + '/' + f; return statSync(p).isDirectory() ? walk(p) : p.endsWith('.js') ? [p] : []; });
-  const root = new URL('../js', import.meta.url).pathname;
-  const pinned = walk(root).filter(p => readFileSync(p, 'utf8').includes('alpinejs@')).map(p => p.slice(root.length + 1));
-  assert.deepEqual(pinned, ['alpine.js']);
+  const base = new URL('..', import.meta.url).pathname;
+  const roots = ['apps/app', 'apps/portal', 'apps/admin', ...readdirSync(new URL('../packages', import.meta.url).pathname).map(p => 'packages/' + p + '/src')].map(d => new URL('../' + d, import.meta.url).pathname).filter(d => existsSync(d));
+  const pinned = roots.flatMap(walk).filter(p => readFileSync(p, 'utf8').includes('alpinejs@')).map(p => p.slice(base.length));
+  assert.deepEqual(pinned, ['packages/ui/src/alpine.js']);
 });
 
 test('tabFromKey: flechas con vuelta, Inicio y Fin', () => {
@@ -60,10 +61,10 @@ test('toCents: parseo decimal exacto sin error binario IEEE-754 (1.005 → 101) 
 });
 
 test('functionError: ningún módulo lanza new Error(await functionError(...)) con [object Object]', async () => {
-  const { readdirSync, readFileSync, statSync } = await import('node:fs');
+  const { readdirSync, readFileSync, statSync, existsSync } = await import('node:fs');
   const walk = d => readdirSync(d).flatMap(f => { const p = d + '/' + f; return statSync(p).isDirectory() ? walk(p) : p.endsWith('.js') ? [p] : []; });
-  const root = new URL('../js', import.meta.url).pathname;
-  for (const file of walk(root)) {
+  const roots = ['apps/app', 'apps/portal', 'apps/admin', ...readdirSync(new URL('../packages', import.meta.url).pathname).map(p => 'packages/' + p + '/src')].map(d => new URL('../' + d, import.meta.url).pathname).filter(d => existsSync(d));
+  for (const file of roots.flatMap(walk)) {
     const src = readFileSync(file, 'utf8');
     assert.doesNotMatch(src, /new\s+Error\(\s*await\s+functionError\b/, `${file} no debe pasar el objeto de functionError directo a Error()`);
   }

@@ -1,5 +1,5 @@
 // Capturas de todas las pantallas (estado principal) en claro y oscuro a 1280 px y en claro a 390 px, con un solo servidor y un solo Chrome headless.
-// Sirve para revisar regresiones visuales cuando se toca CSS compartido (ui/tokens.css y las capas compartidas de ui/).
+// Sirve para revisar regresiones visuales cuando se toca CSS compartido (packages/ui/src/tokens.css y las capas compartidas de packages/ui/src/).
 //
 //   node tests/capture-all.mjs /tmp/capturas                 → todas las pantallas
 //   node tests/capture-all.mjs /tmp/capturas inicio clientes → solo esas

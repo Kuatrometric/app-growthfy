@@ -268,11 +268,11 @@ test('chunks: tandas del tamaño pedido', () => {
   assert.deepEqual(I.chunks([], 2), []);
 });
 
-// ---------------------------------------------------------------- sin Horas (js/modules/import.js; importa core.js, que lee window/location)
+// ---------------------------------------------------------------- sin Horas (apps/app/js/modules/import.js; importa core.js, que lee window/location)
 test('importKinds: sin el módulo Horas no se ofrece importar horas', async () => {
   globalThis.window ??= globalThis;
   globalThis.location ??= { search: '?demo', hash: '' };
-  const { importKinds, kindsText } = await import('../js/modules/import.js');
+  const { importKinds, kindsText } = await import('../apps/app/js/modules/import.js');
   assert.deepEqual(importKinds(true), I.KINDS); assert.deepEqual(importKinds(), I.KINDS);
   assert.notEqual(importKinds(true), I.KINDS, 'devuelve una copia');
   assert.deepEqual(importKinds(false), I.KINDS.filter(k => k !== 'time'));

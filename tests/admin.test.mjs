@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { agencyStatus, pctDelta, filterAgencies, filterUsers, sortRows, chartGeom, toCsv, total, attentionItems, daysSince, norm } from '../js/admin/model.js';
+import { agencyStatus, pctDelta, filterAgencies, filterUsers, sortRows, chartGeom, toCsv, total, attentionItems, daysSince, norm } from '../apps/admin/js/model.js';
 
 const NOW = Date.parse('2026-11-13T12:00:00Z');
 const ago = d => new Date(NOW - d * 864e5).toISOString();
@@ -80,7 +80,7 @@ test('qué mirar hoy', () => {
   assert.equal(daysSince(null, NOW), null);
 });
 test('SVG del gráfico: escapa los textos y trae un título por punto', async () => {
-  const { chartSvg } = await import('../js/admin/model.js');
+  const { chartSvg } = await import('../apps/admin/js/model.js');
   const s = [{ d: '2026-11-01', n: 3 }, { d: '2026-11-02', n: 0 }];
   const bars = chartSvg(s, { fmtDay: d => '<' + d + '>' });
   assert.equal((bars.match(/<rect/g) || []).length, 2);

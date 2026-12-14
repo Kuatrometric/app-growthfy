@@ -7,7 +7,7 @@
 // Solo claves públicas: la service_role nunca va acá.
 import { cpSync, rmSync, mkdirSync, writeFileSync, copyFileSync, readdirSync, statSync } from 'node:fs';
 import path from 'node:path';
-import { ROOT, PUBLIC_DIRS, PUBLIC_FILES, isPublicPath, loadEnvFile, configJs, securityHeaders, looksSecret } from './site.mjs';
+import { ROOT, PUBLIC_DIRS, ENTRY_PAGES, isPublicPath, isPublicDir, loadEnvFile, configJs, securityHeaders, looksSecret } from './site.mjs';
 
 const DIST = path.join(ROOT, 'dist');
 const args = new Set(process.argv.slice(2));
@@ -27,7 +27,7 @@ function vercelConfig() {
     headers: [
       { source: '/(.*)', headers: hdrs },
       { source: '/config.js', headers: [{ key: 'Cache-Control', value: 'no-store' }] },
-      ...['/index.html', '/js/:path*', '/packages/:path*', '/views/:path*', '/ui/:path*'].map(source => ({ source, headers: revalidate })),
+      ...['/index.html', '/apps/:path*', '/packages/:path*'].map(source => ({ source, headers: revalidate })),
     ],
   };
 }
@@ -51,8 +51,8 @@ if (looksSecret(process.env.SUPABASE_ANON_KEY)) {
 
 rmSync(DIST, { recursive: true, force: true });
 mkdirSync(DIST);
-for (const f of PUBLIC_FILES) copyFileSync(path.join(ROOT, f), path.join(DIST, f));
-for (const d of PUBLIC_DIRS) cpSync(path.join(ROOT, d), path.join(DIST, d), { recursive: true, filter: src => !/\.map$|\.DS_Store$/.test(src) && (statSync(src).isDirectory() || isPublicPath(path.relative(ROOT, src))) });
+for (const [url, file] of Object.entries(ENTRY_PAGES)) copyFileSync(path.join(ROOT, file), path.join(DIST, url));   // las páginas salen en la raíz: /, /portal.html, /admin, /privacidad.html
+for (const d of PUBLIC_DIRS) cpSync(path.join(ROOT, d), path.join(DIST, d), { recursive: true, filter: src => !/\.map$|\.DS_Store$/.test(src) && (statSync(src).isDirectory() ? isPublicDir(path.relative(ROOT, src)) : isPublicPath(path.relative(ROOT, src))) });
 writeFileSync(path.join(DIST, 'config.js'), configJs(demoOnly ? { ...process.env, SUPABASE_URL: '', SUPABASE_ANON_KEY: '' } : process.env));
 const hdr = '/*\n' + Object.entries(securityHeaders()).map(([k, v]) => `  ${k}: ${v}\n`).join('') + '/config.js\n  Cache-Control: no-store\n';
 writeFileSync(path.join(DIST, '_headers'), hdr);

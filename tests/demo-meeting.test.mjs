@@ -6,7 +6,7 @@ globalThis.location = { search: '?demo', hash: '#/clientes' };
 globalThis.navigator ??= { platform: '' };
 globalThis.innerWidth = 1280;
 globalThis.addEventListener = () => {};
-const { createShell } = await import('../js/shell.js');
+const { createShell } = await import('../apps/app/js/shell.js');
 
 test('la demo invita una sola vez, al terminar el clic 11', () => {
   globalThis.document = new EventTarget();
