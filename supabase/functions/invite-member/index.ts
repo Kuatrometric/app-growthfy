@@ -8,7 +8,7 @@
 // las mismas reglas de rbac.js) y que el rol sea de esa agencia.
 // Respuestas: 200 { member, invited: true } · reenvío: 200 { resent: true, email } · 400/401/403/409/500 { error } (textos en español para mostrar tal cual).
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
-import { returnAllowed } from '../connections/search-console.js';
+import { returnAllowed } from '../_shared/search-console.js';
 
 const cors = {
     'Access-Control-Allow-Origin': '*',

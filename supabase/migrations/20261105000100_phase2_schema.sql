@@ -2,7 +2,7 @@
 -- tablas deal, proposal, proposal_item, content_item, content_comment, share_link, kpi_snapshot, allocation, el cambio de activity
 -- (client_id o deal_id), disparadores de reglas de negocio y RLS.
 --
---  * El catálogo se vuelve a numerar para que el orden sea el de CATALOG en js/rbac.js (tests/rbac.test.mjs lee el último INSERT).
+--  * El catálogo se vuelve a numerar para que el orden sea el de CATALOG en packages/core/src/rbac.js (tests/rbac.test.mjs lee el último INSERT).
 --  * Cada rol con `preset` suma los permisos nuevos que trae su preset en PRESETS (no se quita nada: si la agencia editó el rol, se respeta).
 --  * Columnas que calcula la base: deal.probability (por etapa si no se tocó), won_at/lost_at, last_activity_at; proposal.number, totales,
 --    estado y fechas (solo RPC); proposal_item.amount_cents; content_item estado y aprobación (solo set_content_status / portal);
@@ -13,7 +13,7 @@
 BEGIN;
 
 -- ============================================================================================================ catálogo de permisos
--- Mismos códigos y mismo orden que CATALOG en js/rbac.js (lo verifica tests/rbac.test.mjs: gana el último INSERT de las migraciones).
+-- Mismos códigos y mismo orden que CATALOG en packages/core/src/rbac.js (lo verifica tests/rbac.test.mjs: gana el último INSERT de las migraciones).
 UPDATE public.rbac_permission SET sort = sort + 1000;
 INSERT INTO public.rbac_permission (code, module, label, sort) VALUES
     ('crm:view', 'crm', 'Ver oportunidades comerciales y propuestas', 1),
@@ -40,7 +40,7 @@ INSERT INTO public.rbac_permission (code, module, label, sort) VALUES
     ('agencia:manage', 'agencia', 'Configurar la agencia (datos fiscales, moneda, alertas, módulos)', 22)
 ON CONFLICT (code) DO UPDATE SET module = EXCLUDED.module, label = EXCLUDED.label, sort = EXCLUDED.sort;
 
--- Roles existentes con preset: suman lo nuevo de su preset (PRESETS de js/rbac.js), sin quitar nada.
+-- Roles existentes con preset: suman lo nuevo de su preset (PRESETS de packages/core/src/rbac.js), sin quitar nada.
 UPDATE public.role r
    SET perms = r.perms || ARRAY(SELECT p FROM unnest(x.added) WITH ORDINALITY AS a(p, o) WHERE NOT p = ANY (r.perms) ORDER BY o)
   FROM (VALUES ('ACCOUNT', ARRAY['crm:*', 'contenidos:*', 'capacidad:manage']),
@@ -71,7 +71,7 @@ BEGIN
     INSERT INTO public.tenant (name) VALUES (v_name) RETURNING id INTO v_tenant;
     INSERT INTO public.tenant_settings (tenant_id) VALUES (v_tenant);
     v_today := private.tenant_today(v_tenant);
-    -- Roles de fábrica: los mismos nombres y permisos que PRESETS en js/rbac.js (lo verifica tests/rbac.test.mjs).
+    -- Roles de fábrica: los mismos nombres y permisos que PRESETS en packages/core/src/rbac.js (lo verifica tests/rbac.test.mjs).
     INSERT INTO public.role (tenant_id, name, preset, perms) VALUES
         (v_tenant, 'Dueño / Dirección', 'OWNER', ARRAY['*']),
         (v_tenant, 'Account manager', 'ACCOUNT', ARRAY['crm:*', 'clientes:*', 'proyectos:*', 'tareas:*', 'contenidos:*', 'horas:view_all', 'capacidad:manage', 'gastos:view', 'facturacion:view', 'equipo:view']),

@@ -1,4 +1,4 @@
--- Growthfy · agency_metrics(p_month): lo que muestra Inicio, con las mismas reglas que js/data/agency.js
+-- Growthfy · agency_metrics(p_month): lo que muestra Inicio, con las mismas reglas que packages/core/src/agency.js
 -- (retainerPeriod, rolloverIn, feeFor, revenueFor, profitability, mrr, utilization, churn). Forma: docs/DATA-MODEL.md → «Forma de agency_metrics».
 --
 -- SECURITY DEFINER: suma horas, gastos y facturas de toda la agencia aunque quien llama no vea cada fila (p. ej. finanzas:view sin horas:view_all);

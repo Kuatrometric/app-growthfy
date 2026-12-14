@@ -9,19 +9,19 @@
 //    webhook task.approved (docs/WEBHOOKS.md).
 //  * Grok como compañero (20261215000100_ai_teammates): los agentes de IA son integrantes; se la das asignándosela («Dársela a mi Grok»),
 //    la pasa a «En curso» / «En revisión» como una persona, le hablás con @ y el cronómetro (task_ai_run) sale del tablero. Reglas y
-//    cronómetro en js/data/task-ai.js.
+//    cronómetro en packages/core/src/task-ai.js.
 // Comentarios (task_comment): los ve y escribe quien ve la tarea; edita quien lo escribió y borra quien lo escribió o tareas:manage.
 // Las @menciones generan un aviso en la campana (alerta task_mention). Al terminar una tarea sin horas de la persona asignada,
 // pregunta «¿Cuánto te llevó?» (tenant_settings.ask_hours_on_done) y carga la hora con Horas (instanceOf('time').quickLog).
 import { app, emitChange, cfg, demo, db, check, store, dayNum, dayIn, addDays, helpers, register, instanceOf, LABELS, guardDialog, closeGuarded, focusFirstError, pick, shortcutBlocked } from '../core.js';
 import { table, requirePerm, delay, fail, deny, demoMeId, demoHas, demoToday, nowIso, demoDb } from '../demo/db.js';
-import * as A from '../data/agency.js';
+import * as A from '../../packages/core/src/agency.js';
 import { usage } from '../queries.js';
 import { dragCard, trackPointer } from '../drag.js';
-import { mentionQuery, mentionMatches, insertMention, mentionsIn, splitMentions } from '../data/timesheets.js';
-import { cap } from '../data/text.js';
-import * as AI from '../data/task-ai.js';
-import { ensureDemoBots, recordTaskBotRun, finishTaskBotRun } from '../data/bots.js';
+import { mentionQuery, mentionMatches, insertMention, mentionsIn, splitMentions } from '../../packages/core/src/timesheets.js';
+import { cap } from '../../packages/core/src/text.js';
+import * as AI from '../../packages/core/src/task-ai.js';
+import { ensureDemoBots, recordTaskBotRun, finishTaskBotRun } from '../../packages/core/src/bots.js';
 
 const VIEW = 'tareas:view', MANAGE = 'tareas:manage';
 const NO_EDIT = 'No tenés permiso para editar esta tarea.';

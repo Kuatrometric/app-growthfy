@@ -1,8 +1,8 @@
-// Horas con menos fricción (js/data/timesheets.js): semanas bloqueadas, sugerencia de proyecto, «Proponer mi semana» y menciones.
+// Horas con menos fricción (packages/core/src/timesheets.js): semanas bloqueadas, sugerencia de proyecto, «Proponer mi semana» y menciones.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { mondayOf, dayMonth, ddmm, weekLock, weekLockMessage, sheetState, alertSnippet, norm, suggestProject, roundTo, ceilTo, proposeWeek,
-  mentionQuery, mentionMatches, insertMention, mentionsIn, splitMentions } from '../js/data/timesheets.js';
+  mentionQuery, mentionMatches, insertMention, mentionsIn, splitMentions } from '../packages/core/src/timesheets.js';
 
 test('lunes de la semana y formatos de fecha', () => {
   assert.equal(mondayOf('2026-11-12'), '2026-11-09');
@@ -122,7 +122,7 @@ test('menciones: qué se escribe después de @, insertar y leer', () => {
 });
 
 test('alertas nuevas (mismas claves, textos y orden que current_alerts: 32_timesheets y 33_task_comments)', async () => {
-  const { computeAlerts } = await import('../js/data/alerts.js');
+  const { computeAlerts } = await import('../packages/core/src/alerts.js');
   const today = '2026-11-12';
   const data = {
     settings: { timesheet_approval: true },

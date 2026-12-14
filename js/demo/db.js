@@ -6,7 +6,7 @@
 //  * Validar permisos con `requirePerm('clientes:manage')` y los mismos mensajes de error que la base.
 //  * Simular la red con `await delay()`.
 import { buildSeed, TENANT_ID, ONBOARDING_TEMPLATE, rng } from './seed.js';
-import { effective } from '../rbac.js';
+import { effective } from '../../packages/core/src/rbac.js';
 
 export { TENANT_ID, ONBOARDING_TEMPLATE, rng };
 export const delay = (ms = 220) => new Promise(r => setTimeout(r, ms));

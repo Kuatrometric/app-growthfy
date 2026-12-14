@@ -3,19 +3,19 @@
 // share_link y las RPC send_proposal, accept_proposal, reject_proposal, duplicate_proposal, create_share_link, revoke_share_link).
 import { app, emitChange, cfg, demo, db, check, helpers, register, instanceOf, LABELS, CURRENCIES, guardDialog, closeGuarded, focusFirstError, tid, pickCols, shortcutBlocked, isDenied } from '../core.js';
 import { table, requirePerm, delay, fail, demoToday, demoMeId, demoSettings, nowIso, ONBOARDING_TEMPLATE } from '../demo/db.js';
-import { shareUrl, newToken } from '../data/share.js';
-import * as A from '../data/agency.js';
+import { shareUrl, newToken } from '../../packages/core/src/share.js';
+import * as A from '../../packages/core/src/agency.js';
 import { applyConversion } from '../demo/convert.js';
-import { proposalDeleteImpact, proposalDeleteText, proposalBlockedText, proposalConfirmText, canDeleteProposal, confirmsName, NO_PROPOSAL_ADMIN, MIGRATION as DELETE_MIGRATION } from '../data/delete.js';
+import { proposalDeleteImpact, proposalDeleteText, proposalBlockedText, proposalConfirmText, canDeleteProposal, confirmsName, NO_PROPOSAL_ADMIN, MIGRATION as DELETE_MIGRATION } from '../../packages/core/src/delete.js';
 
 const VIEW = 'crm:view', MANAGE = 'crm:manage';
 const NO_PERM = 'No tenés permiso para gestionar propuestas.';
 
 // ---------------------------------------------------------------- funciones puras (tests/proposals.test.mjs)
-// MSG, startOnFor, endOnFor, acceptError, rejectError y buildConversion viven en js/data/proposals.js (los usan también el portal y Oportunidades).
-export { MSG, startOnFor, endOnFor, acceptError, rejectError, buildConversion, REJECT_CODES, rejectInputError, rejectDealEffect, buildRejection } from '../data/proposals.js';
-import { MSG, acceptError, rejectError, buildConversion, REJECT_CODES, rejectInputError, rejectDealEffect, buildRejection, serviceDetails, taxBreakdown, docAgency, pageFooterCss, preloadImage } from '../data/proposals.js';
-import { brandMark, contactLines } from '../data/brand.js';
+// MSG, startOnFor, endOnFor, acceptError, rejectError y buildConversion viven en packages/core/src/proposals.js (los usan también el portal y Oportunidades).
+export { MSG, startOnFor, endOnFor, acceptError, rejectError, buildConversion, REJECT_CODES, rejectInputError, rejectDealEffect, buildRejection } from '../../packages/core/src/proposals.js';
+import { MSG, acceptError, rejectError, buildConversion, REJECT_CODES, rejectInputError, rejectDealEffect, buildRejection, serviceDetails, taxBreakdown, docAgency, pageFooterCss, preloadImage } from '../../packages/core/src/proposals.js';
+import { brandMark, contactLines } from '../../packages/core/src/brand.js';
 
 /** Problema de un ítem (ya parseado: quantity/unit_cents/hours_minutes son número, null = vacío, NaN = no se entiende): { field, message } o null. */
 export function itemIssue(it, i) {
@@ -769,7 +769,7 @@ function proposalsPage() {
       setTimeout(() => { document.body.classList.remove('gf-printing-prop'); if (reopen && !drawer.open) drawer.showModal(); }, 0);
     },
     mdBlocks, cuitText(v) { return v ? A.fmtCuit(v) : ''; },
-    /** Qué incluye un servicio: la misma lista que ve el cliente en el portal (js/data/proposals.js → serviceDetails). */
+    /** Qué incluye un servicio: la misma lista que ve el cliente en el portal (packages/core/src/proposals.js → serviceDetails). */
     serviceDetails,
     /**
      * Filas de totales con IVA: las usan la vista previa del editor y la hoja impresa, con las mismas palabras que el portal.

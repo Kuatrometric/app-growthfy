@@ -161,7 +161,7 @@ BEGIN
         ORDER BY CASE x.j ->> 'severity' WHEN 'critical' THEN 0 WHEN 'warning' THEN 1 ELSE 2 END, x.src, x.ord;
 END $$;
 
--- Misma regla que modulesForProfile (js/data/onboarding.js): Horas pasa a ser opcional y ningún perfil lo enciende.
+-- Misma regla que modulesForProfile (packages/core/src/onboarding.js): Horas pasa a ser opcional y ningún perfil lo enciende.
 CREATE OR REPLACE FUNCTION private.modules_for_profile(p jsonb) RETURNS text[]
 LANGUAGE plpgsql IMMUTABLE SET search_path = '' AS $$
 DECLARE

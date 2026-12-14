@@ -4,11 +4,11 @@
 // alguien activo que administre el equipo. Acá se aplican las mismas reglas (teamProblem) para avisar antes de guardar.
 import { app, cfg, emitChange, demo, db, check, helpers, register, instanceOf, CURRENCIES, guardDialog, closeGuarded, focusFirstError, shortcutBlocked, functionError, isDenied } from '../core.js';
 import { demoDb, table, requirePerm, demoHas, demoMeId, delay, clone, fail } from '../demo/db.js';
-import { CATALOG, GROUPS, PRESETS, CODES, IMPLIED, AI_ADMIN_PERMS, effective, matches, validPattern, sortPerms } from '../rbac.js';
-import * as A from '../data/agency.js';
+import { CATALOG, GROUPS, PRESETS, CODES, IMPLIED, AI_ADMIN_PERMS, effective, matches, validPattern, sortPerms } from '../../packages/core/src/rbac.js';
+import * as A from '../../packages/core/src/agency.js';
 import { agentsApi } from './agents.js';
-import { agentProblem, endpointProblem, routineInstructions, authValue } from '../data/agents.js';
-import { mcpUrl, grokBotPrompt } from '../data/assistant.js';
+import { agentProblem, endpointProblem, routineInstructions, authValue } from '../../packages/core/src/agents.js';
+import { mcpUrl, grokBotPrompt } from '../../packages/core/src/assistant.js';
 
 const MANAGE = 'equipo:manage';
 const LABEL = Object.fromEntries(CATALOG.map(c => [c.code, c.label]));

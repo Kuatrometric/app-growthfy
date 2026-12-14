@@ -1,11 +1,11 @@
-// Alta según el tipo de agencia: regla perfil → módulos (js/data/onboarding.js) y paridad con la misma regla en SQL.
+// Alta según el tipo de agencia: regla perfil → módulos (packages/core/src/onboarding.js) y paridad con la misma regla en SQL.
 // La tabla de casos vive en supabase/tests/30_onboarding.test.sql (entre CASOS-INICIO y CASOS-FIN): allá se verifica contra
 // private.modules_for_profile / private.normalize_agency_profile, acá contra modulesForProfile / normalizeProfile.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { SERVICES, TEAM_SIZES, BASE_MODULES, PHASE2_MODULES, MODULE_INFO, normalizeProfile, modulesForProfile, recommendedModules, profileText }
-  from '../js/data/onboarding.js';
+  from '../packages/core/src/onboarding.js';
 
 const sqlTest = fs.readFileSync(new URL('../supabase/tests/30_onboarding.test.sql', import.meta.url), 'utf8');
 const migration = fs.readFileSync(new URL('../supabase/migrations/20261117000100_onboarding.sql', import.meta.url), 'utf8');

@@ -1,4 +1,4 @@
-// node --test tests/  — eliminar oportunidades y propuestas (js/data/delete.js): las mismas reglas y conteos que
+// node --test tests/  — eliminar oportunidades y propuestas (packages/core/src/delete.js): las mismas reglas y conteos que
 // deal_delete_preview / proposal_delete_preview (supabase/migrations/20261223000200_deal_proposal_delete.sql) y la demo de Oportunidades.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -6,7 +6,7 @@ import { readFileSync } from 'node:fs';
 
 globalThis.window ??= {};
 globalThis.location ??= { search: '?demo', hash: '' };
-const D = await import('../js/data/delete.js');
+const D = await import('../packages/core/src/delete.js');
 const DEMO = await import('../js/demo/db.js');
 const CRM = await import('../js/modules/crm.js');
 const PROPS = await import('../js/modules/proposals.js');

@@ -9,7 +9,7 @@ Esta skill hace UNA cosa: que un cambio en la base entre completo y en orden. No
 
 ## Postura
 
-En Growthfy la base decide: permisos, RLS, cálculos y validaciones viven en Postgres, y el navegador y la demo los replican. Una migración sola es un cambio a medias: sin rollback no se puede volver atrás, sin test SQL nadie sabe si la RLS aísla a las agencias, y sin la copia en `js/data/` y en la demo la pantalla muestra otra cosa que la base.
+En Growthfy la base decide: permisos, RLS, cálculos y validaciones viven en Postgres, y el navegador y la demo los replican. Una migración sola es un cambio a medias: sin rollback no se puede volver atrás, sin test SQL nadie sabe si la RLS aísla a las agencias, y sin la copia en `packages/core/` (el navegador) y en la demo la pantalla muestra otra cosa que la base.
 
 ## Reglas duras
 
@@ -25,7 +25,7 @@ En Growthfy la base decide: permisos, RLS, cálculos y validaciones viven en Pos
 6. **Funciones seguras.** `SET search_path = ''` y nombres calificados (`public.`, `private.`). `SECURITY DEFINER` solo si hace falta, validando sesión, agencia y permiso adentro. `REVOKE ALL … FROM PUBLIC, anon` y después el `GRANT EXECUTE … TO authenticated` explícito. Nada nuevo para `anon` sin decirlo en la entrega.
 7. **El rollback deja la base como estaba** y se puede correr dos veces (`IF EXISTS`). Si borra datos, la fila del README lo dice en negrita.
 8. **El test prueba el aislamiento y los permisos**, no solo el caso feliz: otra agencia no ve ni toca (`t.as_m('b1')`), una persona sin permiso recibe el error, y los mensajes de error son los que muestra la app. Helpers en `supabase/tests/_setup.sql` (`t.as_m`, `t.eq`, `t.fails`, `t.id`).
-9. **Las copias del navegador y de la demo cambian en el mismo commit.** Si la regla tiene su par en `js/data/`, `js/rbac.js` o `js/demo/`, se actualiza y se prueba con `tests/*.test.mjs`. Si la pantalla llama a una RPC nueva, maneja «falta la migración» con `isMissing` (`js/data/errors.js`).
+9. **Las copias del navegador y de la demo cambian en el mismo commit.** Si la regla tiene su par en `packages/core/src/` (incluido `rbac.js`) o `js/demo/`, se actualiza y se prueba con `tests/*.test.mjs`. Si la pantalla llama a una RPC nueva, maneja «falta la migración» con `isMissing` (`packages/core/src/errors.js`).
 10. **Se corre todo antes de entregar:** `cd supabase/tests/local && npm install && npm test` (aplica, revierte y vuelve a aplicar todas las migraciones y corre los tests SQL), `npm test`, y `node tools/inventario.mjs`.
 11. **Aplicar en producción no es parte de la tarea**, salvo pedido explícito. La entrega dice qué migración falta aplicar y si hay que desplegar alguna Edge Function.
 
@@ -37,6 +37,6 @@ En Growthfy la base decide: permisos, RLS, cálculos y validaciones viven en Pos
 | Edita una migración ya mergeada | Migración nueva que redefine |
 | Migración sin rollback ni test | Los cuatro archivos juntos |
 | Test SQL solo con el caso feliz | Otra agencia, sin permiso y mensajes de error |
-| Cambia la regla en SQL y no en `js/data/` ni en la demo | Las copias en el mismo commit |
+| Cambia la regla en SQL y no en `packages/core/` ni en la demo | Las copias en el mismo commit |
 | Función `SECURITY DEFINER` sin validar adentro | INVOKER, o validar sesión, agencia y permiso |
 | «Lo apliqué en producción» sin pedido | Decir qué falta aplicar |

@@ -6,13 +6,13 @@ import assert from 'node:assert/strict';
 globalThis.window ??= globalThis;
 globalThis.location ??= { search: '?demo', hash: '', pathname: '/' };
 
-const CR = await import('../js/data/creative.js');
-const MA = await import('../js/data/meta-ads.js');
+const CR = await import('../packages/core/src/creative.js');
+const MA = await import('../packages/connectors/src/meta-ads.js');
 const ST = await import('../js/modules/strategy.js');
 const CC = await import('../js/modules/content.js');
 const PM = await import('../js/portal/model.js');
 const PD = await import('../js/portal/demo.js');
-const { CHANNELS, FORMATS } = await import('../js/data/strategy.js');
+const { CHANNELS, FORMATS } = await import('../packages/core/src/strategy.js');
 const { setDemoPersona, table } = await import('../js/demo/db.js');
 
 test('isSafePublicUrl: permite https público y bloquea http, localhost, IPs privadas y credenciales', () => {
@@ -425,7 +425,7 @@ test('una imagen tardía conserva las correcciones y se descarta si existe una g
   await assert.rejects(older, /más reciente/);
   const latest = await newer;
   assert.equal(latest.pack.items[0].image_committed, 3);
-  const { applyGeneratedImage, acceptEdits } = await import('../js/data/creative-images.js');
+  const { applyGeneratedImage, acceptEdits } = await import('../packages/core/src/creative-images.js');
   const draft = structuredClone(latest.pack);
   draft.items[0].headline = 'Texto todavía sin guardar';
   applyGeneratedImage(draft, result.pack, it.item_id);

@@ -2,7 +2,7 @@
 -- disparadores de reglas de negocio y RLS en todas las tablas. Es la implementación de docs/DATA-MODEL.md (el contrato).
 --
 --  * Multi-agencia: cada fila tiene tenant_id y se ve solo si tenant_id = private.current_tenant() y la persona tiene el permiso del módulo.
---  * Permisos: private.has_perm(code) replica js/rbac.js (comodines `módulo:*` y `*`, grants/denies por persona, gana deny,
+--  * Permisos: private.has_perm(code) replica packages/core/src/rbac.js (comodines `módulo:*` y `*`, grants/denies por persona, gana deny,
 --    `horas:view_all` incluye `horas:own`). El catálogo vive en public.rbac_permission (tests/rbac.test.mjs verifica que sea igual a rbac.js).
 --  * FKs del mismo tenant: disparador private.same_tenant() en cada tabla con referencias.
 --  * Las columnas derivadas (totales de factura, cobrado, snapshots de tarifas, client_id de tareas) las calcula la base, nunca el navegador.
@@ -42,7 +42,7 @@ BEGIN
 END $$;
 
 -- ============================================================================================================ catálogo de permisos
--- Mismos códigos y mismo orden que CATALOG en js/rbac.js (lo verifica tests/rbac.test.mjs).
+-- Mismos códigos y mismo orden que CATALOG en packages/core/src/rbac.js (lo verifica tests/rbac.test.mjs).
 CREATE TABLE public.rbac_permission (
     code   text PRIMARY KEY CHECK (code ~ '^[a-z_]+:[a-z_]+$'),
     module text NOT NULL,
@@ -108,7 +108,7 @@ CREATE TABLE public.member (
 CREATE UNIQUE INDEX member_tenant_email_uniq ON public.member (tenant_id, lower(email));
 CREATE INDEX member_role_idx ON public.member (role_id);
 
--- ---------- ayudantes de RLS / RBAC (replican js/rbac.js) ----------
+-- ---------- ayudantes de RLS / RBAC (replican packages/core/src/rbac.js) ----------
 CREATE FUNCTION private.matches(p_pattern text, p_code text) RETURNS boolean
 LANGUAGE sql IMMUTABLE SET search_path = '' AS $$
     SELECT p_pattern = p_code OR p_pattern = '*'

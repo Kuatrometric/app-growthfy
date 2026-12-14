@@ -10,7 +10,7 @@ La verdad sobre Growthfy está en el código. La documentación (`README.md`, `d
 2. **Para ubicarse, `docs/INVENTARIO.md`.** Lo genera `node tools/inventario.mjs` desde el código (pantallas, lógica pura, migraciones, Edge Functions, tests, permisos, librerías y huecos de documentación) y `npm test` falla si quedó viejo. Es un mapa: para afirmar, se abre el archivo que cita.
 3. **Los números se cuentan con un comando**, nunca a ojo.
 4. **Si un documento contradice al código, se avisa y se corrige el documento**, no el código. Ver `skills/sincronizar-docs`.
-5. **Una regla de negocio vive en varios lugares** (la base, `js/data/`, la demo). La que decide es la base, y la definición vigente de una función SQL es la de la última migración que la toca.
+5. **Una regla de negocio vive en varios lugares** (la base, `packages/core/`, la demo). La que decide es la base, y la definición vigente de una función SQL es la de la última migración que la toca.
 
 Orden de autoridad: migraciones y código → tests → `docs/INVENTARIO.md` (generado) → documentación escrita.
 
@@ -20,8 +20,8 @@ Sistema operativo para agencias de marketing: clientes, proyectos mensuales y pu
 
 - **Navegador sin build:** HTML, Alpine y Basecoat por CDN (versiones en el inventario). `index.html` (la app), `portal.html` (portal del cliente, sin login), `admin.html` (backoffice del equipo de Growthfy), `privacidad.html`.
 - **Pantallas:** `js/routes.js` las declara; cada una es `js/modules/<id>.js` (con `realApi`, `demoApi` y el componente) y `views/<id>.html`, que se cargan al abrirla (`js/views.js`). Cómo se escribe una: `docs/MODULES.md`.
-- **Lógica pura:** `js/data/` (sin DOM ni red, probada con Node). Algunas viven copiadas, idénticas, dentro de las Edge Functions.
-- **Base:** `supabase/migrations/` (Postgres, RLS, RPC), cada una con su `supabase/rollback/*_drop.sql` y tests en `supabase/tests/`. Permisos `módulo:acción` en la base y replicados en `js/rbac.js`.
+- **Lógica pura:** `packages/core/` (reglas de negocio y permisos, sin DOM ni red, probada con Node) y `packages/connectors/` (GA4, Google Ads, Meta Ads, Search Console, cliente MCP). La app las importa por ruta relativa; las Edge Functions usan la copia **generada** `supabase/functions/_shared/` (`node tools/sync-shared.mjs`; `npm test` falla si quedó vieja, y no se edita a mano).
+- **Base:** `supabase/migrations/` (Postgres, RLS, RPC), cada una con su `supabase/rollback/*_drop.sql` y tests en `supabase/tests/`. Permisos `módulo:acción` en la base y replicados en `packages/core/src/rbac.js`.
 - **Edge Functions:** `supabase/functions/` (Deno).
 - **Demo:** `?demo` corre todo en memoria (`js/demo/`), sin backend.
 - **Servidor local y build:** `tools/server.mjs` y `tools/build.mjs`, solo Node; cabeceras y CSP en `tools/site.mjs`.

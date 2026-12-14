@@ -1,18 +1,18 @@
 // Módulo Clientes: lista (sin el cliente interno), ficha con datos fiscales, contactos, registro de accesos (nunca contraseñas),
 // checklist de onboarding, historial, proyectos con su consumo, rentabilidad y resumen de facturación.
 // Escribir exige clientes:manage (lo valida la base con RLS; la demo aplica las mismas reglas y mensajes).
-// Los cálculos (fee vigente, consumo, saldo, rentabilidad, CUIT) son los de js/data/agency.js.
+// Los cálculos (fee vigente, consumo, saldo, rentabilidad, CUIT) son los de packages/core/src/agency.js.
 import { app, emitChange, cfg, demo, db, check, helpers, register, instanceOf, LABELS, CURRENCIES, guardDialog, closeGuarded, focusFirstError, PACE_TEXT, shortcutBlocked, tabFromKey } from '../core.js';
 import { table, requirePerm, demoHas, demoSettings, delay, fail, demoMeId, nowIso, ONBOARDING_TEMPLATE, vfail } from '../demo/db.js';
-import * as A from '../data/agency.js';
+import * as A from '../../packages/core/src/agency.js';
 import { agencyProfitability, projectUsage, usageRanges } from '../queries.js';
-import { waLink, telHref, textOrNull } from '../data/text.js';
-import { shareUrl, newToken } from '../data/share.js';
+import { waLink, telHref, textOrNull } from '../../packages/core/src/text.js';
+import { shareUrl, newToken } from '../../packages/core/src/share.js';
 import { saveDemoLinks, mergeDemoLinks } from '../portal/demo-links.js';
-import { strategyCompleteness, missingSections, brandGuide } from '../data/strategy.js';
+import { strategyCompleteness, missingSections, brandGuide } from '../../packages/core/src/strategy.js';
 import { sampleInfo } from '../sample-data.js';
-import { EXPORT_COUNTRIES } from '../data/arca.js';
-import { confirmsName, countList } from '../data/delete.js';
+import { EXPORT_COUNTRIES } from '../../packages/core/src/arca.js';
+import { confirmsName, countList } from '../../packages/core/src/delete.js';
 
 const MANAGE = 'clientes:manage', PORTAL = 'clientes:portal';   // clientes:portal: el link del portal (20261223000300); clientes:manage lo incluye
 const NO_EDIT = 'No tenés permiso para editar clientes.';

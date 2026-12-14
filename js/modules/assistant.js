@@ -1,13 +1,13 @@
 // Conectar con IA: cada persona crea un token personal para que una IA (Grok, Claude, ChatGPT) lea los datos de su agencia por el servidor MCP
 // de Growthfy (Edge Function `mcp`, solo lectura). Acá se crean y revocan los tokens y se ve qué hizo el asistente (ai_audit).
 // El token en claro se muestra UNA vez, en el cuadro de «copialo ahora»: vive solo en el estado del componente y se borra al cerrar.
-// Contrato de la base: docs/DATA-MODEL.md → «Asistente con IA». Funciones puras: js/data/assistant.js.
+// Contrato de la base: docs/DATA-MODEL.md → «Asistente con IA». Funciones puras: packages/core/src/assistant.js.
 import { app, cfg, demo, db, check, helpers, register, instanceOf, guardDialog, closeGuarded, focusFirstError } from '../core.js';
 import { delay, fail, clone, table, demoMeId, demoHas, requirePerm, uid, minutesAgo } from '../demo/db.js';
 import {
   EXPIRY_OPTIONS, DEFAULT_EXPIRY_DAYS, EXAMPLES, MAX_ACTIVE_TOKENS, LABEL_MAX, TOOL_LABELS, STATUS_TEXT, STATUS_TONE,
   toolLabel, errorLabel, maskToken, scopeText, canWrite, grokBotSteps, tokenStatus, activeCount, tokenErrors, daysLeft, mcpUrl, grokCurl, connectorFields, inspectorCommand, listToolsCurl,
-} from '../data/assistant.js';
+} from '../../packages/core/src/assistant.js';
 
 const MIGRATION = '(migración del asistente con IA: tablas assistant_token y ai_audit)';
 const TOKEN_COLS = 'id, member_id, kind, label, token_prefix, scopes, expires_at, revoked_at, last_used_at, use_count, created_at';

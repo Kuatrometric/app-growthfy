@@ -5,15 +5,15 @@
 //  * crm:view → ve el pipeline, la actividad y las propuestas.
 //  * crm:manage → crea, edita, mueve (RPC move_deal), archiva y carga actividad. Crear el cliente al ganar pide además clientes:manage.
 //  * crm:manage + agencia:manage (dueño o dirección) → elimina para siempre, archivada o no (RPC delete_deal; una ganada no: se archiva).
-// Los cálculos del pipeline son los de js/data/agency.js (STAGE_PROBABILITY, isOpenDeal, pipelineStats, convert).
+// Los cálculos del pipeline son los de packages/core/src/agency.js (STAGE_PROBABILITY, isOpenDeal, pipelineStats, convert).
 import { app, emitChange, cfg, demo, db, check, store, helpers, register, instanceOf, LABELS, CURRENCIES, guardDialog, closeGuarded, focusFirstError, shortcutBlocked, tabFromKey } from '../core.js';
 import { table, requirePerm, demoHas, demoSettings, delay, fail, demoMeId, nowIso, demoToday, vfail } from '../demo/db.js';
-import * as A from '../data/agency.js';
+import * as A from '../../packages/core/src/agency.js';
 import { dragCard } from '../drag.js';
-import { waLink, telHref, textOrNull } from '../data/text.js';
-import { newClientFromDeal } from '../data/proposals.js';
+import { waLink, telHref, textOrNull } from '../../packages/core/src/text.js';
+import { newClientFromDeal } from '../../packages/core/src/proposals.js';
 import { insertClientFromDeal, linkDealActivities } from '../demo/convert.js';
-import { CRM_ADMIN, isCrmAdmin, dealDeleteImpact, dealDeleteText, dealBlockedText, dealConfirmText, confirmsName, proposalAccepted, NO_DEAL_DELETE, MIGRATION as DELETE_MIGRATION } from '../data/delete.js';
+import { CRM_ADMIN, isCrmAdmin, dealDeleteImpact, dealDeleteText, dealBlockedText, dealConfirmText, confirmsName, proposalAccepted, NO_DEAL_DELETE, MIGRATION as DELETE_MIGRATION } from '../../packages/core/src/delete.js';
 
 const VIEW = 'crm:view', MANAGE = 'crm:manage';
 const NO_VIEW = 'No tenés permiso para ver oportunidades.';

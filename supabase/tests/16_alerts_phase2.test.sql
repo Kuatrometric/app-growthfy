@@ -1,5 +1,5 @@
 -- current_alerts: reglas de Fase 2 (deal_stale, deal_close_overdue, proposal_expiring, proposal_viewed, content_waiting_client, content_changes,
--- content_due, overallocated) sobre _fixture_metrics + _fixture_phase2. Mismas claves, textos, severidad, audiencia y orden que js/data/alerts.js
+-- content_due, overallocated) sobre _fixture_metrics + _fixture_phase2. Mismas claves, textos, severidad, audiencia y orden que packages/core/src/alerts.js
 -- (verificados corriendo computeAlerts con los mismos datos). Hoy = 2026-11-12 (jueves).
 BEGIN;
 \ir _setup.sql

@@ -1,5 +1,5 @@
 -- Fixture de Fase 2 (se incluye después de _setup.sql y _fixture_metrics.sql; hoy = 2026-11-12, jueves; semana actual = lunes 2026-11-09).
--- Los valores esperados de 15_reports y 16_alerts_phase2 salen de correr js/data/agency.js y js/data/alerts.js con estos mismos datos.
+-- Los valores esperados de 15_reports y 16_alerts_phase2 salen de correr packages/core/src/agency.js y packages/core/src/alerts.js con estos mismos datos.
 --  Oportunidades (A): d1 Andes Outdoor (proposal, USD 1.800/mes, dueño a2, creada 20/10, cierre previsto 10/11, sin actividad)
 --                     d2 Inmobiliaria Norte (lead, ARS 700.000, sin dueño, creada 05/11) · d3 upsell de Cliente Uno (qualified, ARS 300.000, dueño a3,
 --                     creada 01/10, actividad 01/11) · d4 TechNova ganada el 20/10 (USD 2.500, creada 15/09) · d5 Café Sur perdida el 02/11

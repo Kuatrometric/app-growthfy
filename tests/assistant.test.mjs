@@ -1,7 +1,7 @@
-// node --test tests/  — «Conectar con IA»: funciones puras (js/data/assistant.js)
+// node --test tests/  — «Conectar con IA»: funciones puras (packages/core/src/assistant.js)
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import * as S from '../js/data/assistant.js';
+import * as S from '../packages/core/src/assistant.js';
 
 const NOW = Date.parse('2026-11-04T12:00:00Z');
 const REAL = 'gf_pat_ab12cdEFGHijklmnopqrstuvwxyz0123456789ABCDE';

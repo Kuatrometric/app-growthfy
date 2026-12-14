@@ -176,7 +176,7 @@ test('buildRejection: la oportunidad vuelve a Negociación o se pierde, salvo qu
 });
 
 test('docAgency, pageFooterCss y cssString: datos comunes de los documentos impresos', async () => {
-  const D = await import('../js/data/proposals.js');
+  const D = await import('../packages/core/src/proposals.js');
   const a = D.docAgency({ name: 'Impulso', logo_url: 'https://x/l.png' }, { legal_name: 'Impulso SRL', address: 'Calle 1', city: 'CABA', contact_email: 'a@b.c' });
   assert.equal(a.name, 'Impulso'); assert.equal(a.address, 'Calle 1, CABA'); assert.equal(a.logo_url, 'https://x/l.png'); assert.equal(a.contact_email, 'a@b.c');
   assert.equal(D.docAgency(null, null).name, '');

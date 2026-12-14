@@ -10,7 +10,7 @@
 // @ts-ignore: módulo JS sin tipos
 import { callExternal, handleMcp } from './handler.js';
 // @ts-ignore: módulo JS sin tipos
-import { createMcpClient } from './mcp-client.js';
+import { createMcpClient } from '../_shared/mcp-client.js';
 // @ts-ignore: módulo JS sin tipos
 import { decrypt } from './crypto.js';
 

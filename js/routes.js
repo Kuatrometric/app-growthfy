@@ -1,5 +1,5 @@
 // La navegación, los permisos y los contadores funcionan sin descargar las pantallas.
-import { CONNECTIONS_PERMS } from './rbac.js';
+import { CONNECTIONS_PERMS } from '../packages/core/src/rbac.js';
 
 export const routes = [
   { id: 'home', path: 'inicio', label: 'Inicio', icon: 'home', group: 'General', order: 10 },

@@ -13,8 +13,8 @@
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 import { dispatchPublish, reconcilePublish } from './dispatch.js';
 import { decrypt } from '../connections/crypto.js';
-import { endpointError } from '../connections/connections.js';
-import { appSecretProof, metaApi, metaFailure } from '../connections/meta-ads.js';
+import { endpointError } from '../_shared/connections.js';
+import { appSecretProof, metaApi, metaFailure } from '../_shared/meta-ads.js';
 
 const cors = {
   'Access-Control-Allow-Origin': '*',

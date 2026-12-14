@@ -7,10 +7,10 @@
 //                          cuentas asignadas y guarda sus datos del mes. Responde { connections, ok, failed }.
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 import { decrypt, encrypt } from './crypto.js';
-import * as G from './search-console.js';
-import { createGa4Client, GOOGLE_PROVIDERS } from './ga4.js';
-import { createAdsClient } from './google-ads.js';
-import * as M from './meta-ads.js';
+import * as G from '../_shared/search-console.js';
+import { createGa4Client, GOOGLE_PROVIDERS } from '../_shared/ga4.js';
+import { createAdsClient } from '../_shared/google-ads.js';
+import * as M from '../_shared/meta-ads.js';
 
 type Json = Record<string, any>;
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } });

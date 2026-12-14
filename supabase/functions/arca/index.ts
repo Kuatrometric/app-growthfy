@@ -10,7 +10,7 @@
 //   credit_note       { invoice_id, reason }               → { doc }                    (facturacion:manage) nota de crédito que la anula
 // Errores: 400/401/403/409/500 { error } (textos en español para mostrar tal cual). Un rechazo de ARCA no es un error HTTP: vuelve en doc.
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
-import * as R from './arca.js';
+import * as R from '../_shared/arca.js';
 import { decrypt, encrypt } from './crypto.js';
 import { checkCertificate, newCsr, wsfeProvider, wsfexProvider, type ArcaProvider, type Ticket } from './wsfe.ts';
 

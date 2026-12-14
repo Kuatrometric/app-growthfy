@@ -18,8 +18,8 @@ Growthfy no tiene build ni dependencias en el navegador: HTML, Alpine y Basecoat
    - En español rioplatense, con voseo: comentarios, documentación, skills, textos de la interfaz, mensajes de error de la base y la descripción de los commits.
    - Son contratos y se quedan como están: rutas (`#/clientes`), códigos de permiso (`clientes:view`), nombres de tablas y RPC, y eventos de webhooks. Se cambian solo con migración y plan.
 2. **Sin build y sin dependencias nuevas en el navegador.** Una librería nueva va por CDN con versión fija y con SRI si se carga con `<script>`; se acuerda antes. El servidor y los scripts usan solo Node.
-3. **Antes de crear, buscá lo que existe:** cálculos en `js/data/agency.js`, formatos y helpers en `js/core.js`, componentes en las capas compartidas de `ui/` (`docs/STYLE-GUIDE.md` §11), y credenciales e integraciones en `docs/INVENTARIO.md`.
-4. **Cada módulo se queda en sus archivos** (`docs/MODULES.md`): `js/routes.js`, `js/modules/<id>.js`, `views/<id>.html` y su hoja en `ui/modules/`. Lo compartido (`js/core.js`, `js/shell.js`, `js/data/*`, `js/demo/*`, las capas de `ui/`) se cambia como un cambio aparte y explícito.
+3. **Antes de crear, buscá lo que existe:** cálculos en `packages/core/src/agency.js`, formatos y helpers en `js/core.js`, componentes en las capas compartidas de `ui/` (`docs/STYLE-GUIDE.md` §11), y credenciales e integraciones en `docs/INVENTARIO.md`.
+4. **Cada módulo se queda en sus archivos** (`docs/MODULES.md`): `js/routes.js`, `js/modules/<id>.js`, `views/<id>.html` y su hoja en `ui/modules/`. Lo compartido (`js/core.js`, `js/shell.js`, `packages/core/src/*`, `js/demo/*`, las capas de `ui/`) se cambia como un cambio aparte y explícito.
 5. **La demo tiene la misma interfaz que la base.** `demoApi` devuelve lo mismo y falla con los mismos códigos y textos que `realApi` (`fail`, `deny` de `js/demo/db.js`).
 6. **Dinero en centavos y horas en minutos**, enteros, hasta el momento de mostrarlos.
 7. **Ninguna regla se silencia sin motivo.** Las excepciones de `tests/style.test.mjs` y `tests/visual.test.mjs` llevan su motivo escrito; no se agregan para que pase un cambio.
@@ -34,7 +34,7 @@ Growthfy no tiene build ni dependencias en el navegador: HTML, Alpine y Basecoat
 | Traduce comentarios al inglés | Comentarios en español, como el resto |
 | Renombra una ruta o un permiso «para que quede prolijo» | Son contratos: no se tocan sin migración |
 | Agrega un paquete de npm para el navegador | CDN con versión fija y SRI, acordado antes |
-| Calcula el margen en la pantalla | Usar `js/data/agency.js` |
+| Calcula el margen en la pantalla | Usar `packages/core/src/agency.js` |
 | Arma un botón o un aviso con clases sueltas | El componente compartido de `ui/` |
 | La demo devuelve otra forma de datos | La misma interfaz y los mismos errores |
 | Suma una excepción al test visual para que pase | Arreglar el estilo |

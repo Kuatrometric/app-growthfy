@@ -4,7 +4,7 @@
 
 Prototipo UI interactivo ya montado:
 - Vista: `views/bots.html` (`Ahora · Bots · Trabajo · Semana` + paneles de corrida, configuración y máquina virtual `/workspace`)
-- Lógica y API: `js/modules/bots.js` y `js/data/bots.js`
+- Lógica y API: `js/modules/bots.js` y `packages/core/src/bots.js`
 - Estilos: `ui/modules/bots.css`
 - Integración con Tareas y Equipo: `js/modules/tasks.js`, `views/tasks.html`, `js/modules/team.js`, `views/team.html`
 
@@ -123,7 +123,7 @@ growthfy/
 ```
 
 ### Paquetes en `package.json` raíz
-El front (`index.html`, `js/*`, `views/*`, `ui/*`) **sigue sin bundler ni dependencias en el navegador** (`tools/build.mjs` solo copia `PUBLIC_DIRS` y `PUBLIC_FILES` a `dist/`, así que `node_modules` nunca va al cliente). Las dependencias de `package.json` las empaqueta Vercel exclusivamente para `/api/bots/*` y `/workflows/*`:
+El front (`index.html`, `js/*`, `packages/*/src/*`, `views/*`, `ui/*`) **sigue sin bundler ni dependencias en el navegador** (`tools/build.mjs` solo copia `PUBLIC_DIRS` y `PUBLIC_FILES` a `dist/`, así que `node_modules` nunca va al cliente). Las dependencias de `package.json` las empaqueta Vercel exclusivamente para `/api/bots/*` y `/workflows/*`:
 
 ```json
 {

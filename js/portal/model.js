@@ -1,8 +1,8 @@
 // Portal público del cliente: reglas puras (sin DOM ni red). Las usan la demo (js/portal/demo.js), la vista (js/portal/main.js)
 // y los tests (tests/portal.test.mjs). La base (portal_get / portal_act, docs/DATA-MODEL.md → «Portal») aplica exactamente lo mismo.
-import * as A from '../data/agency.js';
-import { STRATEGY_TEXT_FIELDS, STRATEGY_LIST_FIELDS } from '../data/strategy.js';
-import { esc } from '../data/text.js';
+import * as A from '../../packages/core/src/agency.js';
+import { STRATEGY_TEXT_FIELDS, STRATEGY_LIST_FIELDS } from '../../packages/core/src/strategy.js';
+import { esc } from '../../packages/core/src/text.js';
 
 /** El único error para tokens desconocidos, revocados o vencidos (no revela cuál de los tres). */
 export const GENERIC_ERROR = 'Este link no existe o ya no está disponible.';

@@ -1,4 +1,4 @@
--- current_alerts y set_alert_state sobre la fixture de _fixture_metrics.sql. Mismas reglas, claves y textos que js/data/alerts.js
+-- current_alerts y set_alert_state sobre la fixture de _fixture_metrics.sql. Mismas reglas, claves y textos que packages/core/src/alerts.js
 -- (verificados corriendo computeAlerts con los mismos datos). Hoy = 2026-11-12 (jueves).
 BEGIN;
 \ir _setup.sql

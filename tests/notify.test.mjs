@@ -1,8 +1,8 @@
-// Notificaciones fuera de la app: catálogo y reglas (js/data/notify.js) y armado / envío de mensajes (supabase/functions/notify/notify.js).
+// Notificaciones fuera de la app: catálogo y reglas (packages/core/src/notify.js) y armado / envío de mensajes (supabase/functions/notify/notify.js).
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import * as N from '../js/data/notify.js';
+import * as N from '../packages/core/src/notify.js';
 import * as F from '../supabase/functions/notify/notify.js';
 
 const MIGRATION = readFileSync(new URL('../supabase/migrations/20261116000100_notifications.sql', import.meta.url), 'utf8');

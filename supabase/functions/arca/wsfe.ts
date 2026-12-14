@@ -1,7 +1,7 @@
 // Proveedor «wsfe»: habla directo con ARCA (WSAA para el ticket de acceso + WSFEv1 para los comprobantes), con el certificado X.509 de cada CUIT.
 // Cualquier otro proveedor (por ejemplo AfipSDK) implementa la misma interfaz `ArcaProvider` y se elige en arca_config.provider.
 import forge from 'https://esm.sh/node-forge@1.3.1';
-import * as R from './arca.js';
+import * as R from '../_shared/arca.js';
 
 export type Ticket = { token: string; sign: string; expires_at: string | null };
 export type Credentials = { cert: string; key: string; ticket?: Ticket | null };

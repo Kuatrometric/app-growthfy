@@ -1,8 +1,9 @@
-// node --test tests/  — factura electrónica de ARCA: armado de la solicitud, SOAP, respuestas, reintento sin duplicar y QR (js/data/arca.js).
+// node --test tests/  — factura electrónica de ARCA: armado de la solicitud, SOAP, respuestas, reintento sin duplicar y QR (packages/core/src/arca.js).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import * as R from '../js/data/arca.js';
+import * as R from '../packages/core/src/arca.js';
+import { expectedShared } from '../tools/sync-shared.mjs';
 import * as C from '../supabase/functions/arca/crypto.js';
 
 const issuer = { name: 'Agencia Norte SRL', cuit: '30712345671', tax_condition: 'RI' };
@@ -12,8 +13,8 @@ const inv = { fiscal_type: 'A', currency: 'ARS', fx_rate: 1, tax_pct: 21, subtot
 const lines = [{ kind: 'fee', period: '2026-11-01', amount_cents: 10000000 }];
 const base = { invoice: inv, lines, client, issuer, today: '2026-11-12', point_of_sale: 3, cbte_nro: 6 };
 
-test('el módulo de la app y el de la Edge Function son el mismo archivo', () => {
-  assert.equal(readFileSync(new URL('../js/data/arca.js', import.meta.url), 'utf8'), readFileSync(new URL('../supabase/functions/arca/arca.js', import.meta.url), 'utf8'));
+test('la Edge Function usa la copia generada del módulo (supabase/functions/_shared/arca.js)', () => {
+  assert.equal(readFileSync(new URL('../supabase/functions/_shared/arca.js', import.meta.url), 'utf8'), expectedShared().get('arca.js'));
 });
 
 test('Factura A de servicios en pesos: IVA discriminado, período del fee, CUIT del cliente', () => {

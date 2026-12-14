@@ -6,9 +6,9 @@ import assert from 'node:assert/strict';
 globalThis.window ??= globalThis;
 globalThis.location ??= { search: '?demo', hash: '' };
 const R = await import('../js/modules/reports.js');
-const X = await import('../js/data/text.js');
+const X = await import('../packages/core/src/text.js');
 const { demoDb, demoToday } = await import('../js/demo/db.js');
-const A = await import('../js/data/agency.js');
+const A = await import('../packages/core/src/agency.js');
 
 const today = demoToday(), cur = A.periodOf(today);
 const opts = { today, base: demoDb.settings.currency, currency: demoDb.settings.report_currency };
@@ -280,7 +280,7 @@ test('sin el módulo Horas: no se ofrece «Equipo» y el CSV de clientes no llev
 
 test('totales que mezclan canales: del sitio (GA4) solo suman las sesiones', async () => {
   const { forTotal } = await import('../js/modules/reports.js');
-  const A2 = await import('../js/data/agency.js');
+  const A2 = await import('../packages/core/src/agency.js');
   const meta = { channel: 'meta', spend_cents: 100000, conversions: 10, revenue_cents: 300000 }, web = { channel: 'web', sessions: 5000, conversions: 80, revenue_cents: 900000 };
   const mixed = A2.kpiSum(forTotal([meta, web]));
   assert.deepEqual([mixed.sessions, mixed.conversions, mixed.revenue_cents], [5000, 10, 300000]);

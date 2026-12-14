@@ -45,7 +45,7 @@ Un gráfico que se puede leer mal se va a leer mal. Si sugiere una conclusión f
 
 18. **Partes de un total: la barra mide su porcentaje del total**, aunque se muestren solo las primeras. Si no, la más grande parece el 100%.
 19. **Una card, una cifra y una frase.** La anatomía del KPI es una sola (`.stat` / `.kpi` en `ui/patterns.css`); la cifra va en el color del texto y solo pasa a rojo si es un problema (V26).
-20. **Mismo número, misma definición.** Las cifras salen de `js/data/agency.js` y de su réplica en la base (`agency_metrics`, `agency_reports`); una pantalla no recalcula una métrica a su manera.
+20. **Mismo número, misma definición.** Las cifras salen de `packages/core/src/agency.js` y de su réplica en la base (`agency_metrics`, `agency_reports`); una pantalla no recalcula una métrica a su manera.
 21. **Sin dato es «—»** en gris (`.nil`, V17), nunca un cero falso.
 22. **Monedas distintas no se suman sin avisar.** Lo convertido a la moneda de reporte lleva «≈» y, si no es obvio, la moneda original al lado (§2).
 23. **Un gráfico tiene su equivalente en tabla o texto** (§5), y un valor extremo usa la escala recortada con nota (§7).

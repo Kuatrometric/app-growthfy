@@ -1,5 +1,5 @@
 -- Estrategia de cliente: permisos (ver con clientes:view o contenidos:view; editar con clientes:manage o contenidos:manage), aislamiento, validación
--- (los textos de strategyError de js/data/strategy.js + canales/formatos válidos), versión e historial (últimas 50), aprobada → borrador al cambiar
+-- (los textos de strategyError de packages/core/src/strategy.js + canales/formatos válidos), versión e historial (últimas 50), aprobada → borrador al cambiar
 -- contenido, set_strategy_status, restore_strategy, y el portal: `strategy` en kind portal (sin updated_by / notes / historial), strategy_approve
 -- y strategy_comment con el límite y los errores de siempre.
 BEGIN;

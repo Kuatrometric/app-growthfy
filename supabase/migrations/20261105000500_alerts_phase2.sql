@@ -1,6 +1,6 @@
 -- Growthfy · current_alerts() con las reglas de Fase 2 (docs/DATA-MODEL.md → «Alertas nuevas»): deal_stale, deal_close_overdue,
 -- proposal_expiring, proposal_viewed, content_waiting_client, content_changes, content_due y overallocated, con los mismos textos y el mismo
--- orden que js/data/alerts.js (computeAlerts: primero las reglas de Fase 1, después comercial, contenidos y capacidad; más graves primero).
+-- orden que packages/core/src/alerts.js (computeAlerts: primero las reglas de Fase 1, después comercial, contenidos y capacidad; más graves primero).
 -- Las fechas de timestamps (last_activity_at, viewed_at, sent_to_client_at, created_at) se toman en UTC, como el `slice(0, 10)` de alerts.js.
 -- Vuelta atrás: rollback/20261105000500_alerts_phase2_drop.sql (vuelve a la versión de 20261104000400_alerts.sql).
 

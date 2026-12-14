@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 globalThis.window ??= globalThis;
 globalThis.location ??= { search: '?demo', hash: '', pathname: '/' };
 const P = await import('../js/modules/projects.js');
-const A = await import('../js/data/agency.js');
+const A = await import('../packages/core/src/agency.js');
 
 const retainer = (extra = {}) => ({ id: 'p1', client_id: 'c1', name: 'Social + Ads', kind: 'retainer', status: 'active', currency: 'ARS', fee_cents: 90000000, pricing: 'fixed',
   hourly_rate_cents: null, hours_budget_minutes: 1200, rollover: 'none', rollover_cap_minutes: null, adjust_index: 'none', adjust_every_months: null, adjust_pct: null,
@@ -163,7 +163,7 @@ test('ajuste de fee vencido: no lo es si ya hay un fee desde el mes del ajuste (
 });
 
 test('alerta fee_adjust_due: no se dispara si el ajuste ya está aplicado', async () => {
-  const { computeAlerts } = await import('../js/data/alerts.js');
+  const { computeAlerts } = await import('../packages/core/src/alerts.js');
   const p = retainer({ adjust_index: 'ipc', adjust_every_months: 3, next_adjust_on: '2026-10-29' });
   const run = fees => computeAlerts({ projects: [p], project_fee: fees, clients: [{ id: 'c1', name: 'X' }] }, { id: 'm2', permissions: ['proyectos:manage', 'proyectos:fees'] }, { today: '2026-11-04' })
     .filter(a => a.rule === 'fee_adjust_due');
@@ -362,7 +362,7 @@ test('demo: dos responsables al crear y editar; el segundo marca entregables y r
   await fails(() => api.setDone(d.id, '2026-11-01', 3), /No tenés permiso para marcar entregables/);
   setDemoPersona('m1');
 
-  const { computeAlerts } = await import('../js/data/alerts.js');
+  const { computeAlerts } = await import('../packages/core/src/alerts.js');
   const ret = retainer({ id: 'pz', end_on: '2026-11-30', owner_id: 'm2', co_owner_id: 'm3' });
   const data = { clients: [{ id: 'c1', name: 'Cliente' }], projects: [ret], settings: { enabled_modules: null } };
   const rules = who => computeAlerts(data, { id: who, permissions: ['proyectos:view'] }, { today: '2026-11-12' }).filter(a => a.entity_id === 'pz').map(a => a.rule);

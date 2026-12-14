@@ -1,6 +1,7 @@
+// Generado por tools/sync-shared.mjs desde packages/connectors/src/search-console.js. No editar acá: se edita el original y se corre `node tools/sync-shared.mjs`.
 // Conector de Google Search Console (docs/CONNECTORS.md, docs/DATA-MODEL.md → «Search Console»): reglas puras y un cliente de las APIs de
-// Google con la red inyectada. Sin imports de Deno ni npm: lo usan las Edge Functions `connections` y `connections-hook` (copias idénticas
-// en sus carpetas), la demo y los tests (tests/search-console.test.mjs).
+// Google con la red inyectada. Sin imports de Deno ni npm: lo usan las Edge Functions `connections` y `connections-hook` (copia generada en
+// supabase/functions/_shared/: `node tools/sync-shared.mjs`), la demo y los tests (tests/search-console.test.mjs).
 //
 // Flujo: la agencia inicia sesión en Google (OAuth 2.0 con PKCE, solo lectura) → Growthfy guarda el refresh token CIFRADO → lista las
 // propiedades (sitios) como cuentas de la conexión → la agencia asigna cada sitio a un cliente → se guardan clics e impresiones por mes en

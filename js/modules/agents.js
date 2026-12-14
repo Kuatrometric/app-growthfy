@@ -5,8 +5,8 @@
 // quien lo administra no tenga (20261218000100_no_money); el token y la rutina, lo mismo o ser su dueño.
 import { app, demo, db, check, functionError } from '../core.js';
 import { demoDb, table, demoHas, demoPerms, demoMeId, delay, fail, deny, nowIso } from '../demo/db.js';
-import { effective } from '../rbac.js';
-import { agentProblem, endpointProblem } from '../data/agents.js';
+import { effective } from '../../packages/core/src/rbac.js';
+import { agentProblem, endpointProblem } from '../../packages/core/src/agents.js';
 
 const MANAGE = 'equipo:manage', AI_MANAGE = 'ia:manage';
 /** Como private.ai_can_manage: equipo:manage, o ia:manage con un rol que no tenga permisos que la persona no tenga. */

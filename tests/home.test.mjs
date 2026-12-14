@@ -7,7 +7,7 @@ globalThis.window ??= globalThis;
 globalThis.location ??= { search: '?demo', hash: '' };
 const { buildAgencyMetrics, invoiceBalancesAsOf, asOfFor, buildRetainers, groupMyTasks, weekOf, expectedByToday, utilizationWindow, byRisk, setupSteps } = await import('../js/modules/home.js');
 const { demoDb, demoToday } = await import('../js/demo/db.js');
-const A = await import('../js/data/agency.js');
+const A = await import('../packages/core/src/agency.js');
 
 const today = demoToday(), month = A.periodOf(today);
 const opts = { today, base: demoDb.settings.currency, currency: demoDb.settings.report_currency, config: demoDb.settings.alert_config };

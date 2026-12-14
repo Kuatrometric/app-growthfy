@@ -158,7 +158,7 @@ BEGIN
     RAISE EXCEPTION 'Acción desconocida.' USING ERRCODE = '22023';
 END $$;
 
--- Misma regla que modulesForProfile (js/data/onboarding.js): Conexiones es un módulo base.
+-- Misma regla que modulesForProfile (packages/core/src/onboarding.js): Conexiones es un módulo base.
 CREATE OR REPLACE FUNCTION private.modules_for_profile(p jsonb) RETURNS text[]
 LANGUAGE plpgsql IMMUTABLE SET search_path = '' AS $$
 DECLARE

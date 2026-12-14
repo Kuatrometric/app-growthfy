@@ -1,5 +1,5 @@
 -- Fixture de métricas y alertas (se incluye después de _setup.sql; hoy = 2026-11-12, mes = 2026-11).
--- Los valores esperados están calculados a mano con las reglas de js/data/agency.js y js/data/alerts.js (ver 06_metrics y 07_alerts).
+-- Los valores esperados están calculados a mano con las reglas de packages/core/src/agency.js y packages/core/src/alerts.js (ver 06_metrics y 07_alerts).
 --  Agencia A: base ARS, reporte USD. USD = 1000 ARS desde 2026-10-01 y 1250 desde 2026-11-01. Condición fiscal RI.
 --  c1 Cliente Uno (activo desde 09-01): p1 retainer ARS, 20 h, rollover next_month, fee 100.000 → 120.000 desde noviembre.
 --  c2 Cliente Dos (USD, activo desde 06-01): p2 retainer USD 1.500, 10 h, rollover capped 1 h, fin 2026-12-01, ajuste usd el 2026-11-20, dueño a2.

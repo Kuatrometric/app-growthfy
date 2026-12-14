@@ -1,4 +1,4 @@
-// node --test tests/  — sin deriva entre js/rbac.js y la base: el catálogo public.rbac_permission (códigos, módulos, textos y orden)
+// node --test tests/  — sin deriva entre packages/core/src/rbac.js y la base: el catálogo public.rbac_permission (códigos, módulos, textos y orden)
 // y los roles de fábrica que crea public.create_agency (nombres y permisos) tienen que ser exactamente CATALOG y PRESETS.
 // Las migraciones se leen en orden y gana la última definición (una migración posterior vuelve a cargar el catálogo o a definir create_agency).
 // Además, las reglas de rbac.effective que replica private.effective_perms.
@@ -7,7 +7,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { CATALOG, PRESETS, MODULE_LABELS, effective, matches, validPattern } from '../js/rbac.js';
+import { CATALOG, PRESETS, MODULE_LABELS, effective, matches, validPattern } from '../packages/core/src/rbac.js';
 
 const MIGRATIONS = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'supabase', 'migrations');
 const sql = fs.readdirSync(MIGRATIONS).filter(f => f.endsWith('.sql')).sort().map(f => fs.readFileSync(path.join(MIGRATIONS, f), 'utf8')).join('\n');

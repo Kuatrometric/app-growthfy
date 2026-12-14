@@ -1,6 +1,7 @@
+// Generado por tools/sync-shared.mjs desde packages/connectors/src/meta-ads.js. No editar acá: se edita el original y se corre `node tools/sync-shared.mjs`.
 // Conector de Meta Ads (docs/DATA-MODEL.md → «Meta Ads»): reglas puras y cliente de la Graph API / Marketing API de Meta con la red inyectada.
 // Usa las orquestaciones de search-console.js (refreshSites / syncConnection) con su propio «driver».
-// Copias idénticas en las Edge Functions `connections` y `connections-hook`. Tests: tests/meta-ads.test.mjs.
+// Las Edge Functions `connections` y `connections-hook` usan la copia generada en supabase/functions/_shared/ (`node tools/sync-shared.mjs`). Tests: tests/meta-ads.test.mjs.
 //
 // Flujo: la agencia inicia sesión en Facebook (lectura de anuncios y, si se habilita, publicación orgánica) → Growthfy cambia el código por un acceso de larga duración
 // (unos 60 días; Meta no entrega refresh token) y lo guarda CIFRADO → lista las cuentas publicitarias → la agencia asigna cada una a un cliente →

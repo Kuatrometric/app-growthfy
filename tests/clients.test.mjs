@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 globalThis.window ??= {};
 globalThis.location ??= { search: '?demo', hash: '' };
 const C = await import('../js/modules/clients.js');
-const X = await import('../js/data/text.js');
+const X = await import('../packages/core/src/text.js');
 
 const base = { name: 'Panadería López', tax_condition: 'RI', cuit: '30712345671', country: 'AR', currency: 'ARS', status: 'active', health: 'good' };
 const norm = d => C.normalizeClient(d, '2026-11-03');
@@ -322,7 +322,7 @@ test('demo: solo la dirección archiva, restaura y elimina; con facturas u horas
 });
 
 test('withClientArchive: los proyectos de un cliente archivado salen de selectores y tableros como si estuvieran archivados', async () => {
-  const A = await import('../js/data/agency.js');
+  const A = await import('../packages/core/src/agency.js');
   const clients = [{ id: 'c1', archived_at: '2026-11-01T00:00:00Z' }, { id: 'c2', archived_at: null }];
   const projects = [{ id: 'p1', client_id: 'c1', archived_at: null }, { id: 'p2', client_id: 'c2', archived_at: null }, { id: 'p3', client_id: 'c1', archived_at: '2026-01-01T00:00:00Z' }];
   const out = A.withClientArchive(projects, clients);

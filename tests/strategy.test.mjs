@@ -7,7 +7,7 @@ import assert from 'node:assert/strict';
 globalThis.window ??= globalThis;
 globalThis.location ??= { search: '?demo', hash: '', pathname: '/' };
 const S = await import('../js/modules/strategy.js');
-const D = await import('../js/data/strategy.js');
+const D = await import('../packages/core/src/strategy.js');
 const { demoDb, setDemoPersona, table } = await import('../js/demo/db.js');
 const { demoPortalGet, demoPortalAct, _resetRate } = await import('../js/portal/demo.js');
 const { validateAction, portalStrategy } = await import('../js/portal/model.js');

@@ -1,8 +1,8 @@
-// Tests del importador de planillas (js/data/import.js): CSV, codificación, separador, fechas, números, duraciones, monedas,
+// Tests del importador de planillas (packages/core/src/import.js): CSV, codificación, separador, fechas, números, duraciones, monedas,
 // personas, «Cliente · Proyecto», mapeo de columnas, presets de Harvest y ClickUp, y armado de filas por tipo.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import * as I from '../js/data/import.js';
+import * as I from '../packages/core/src/import.js';
 
 test('parseCsv: comillas, comillas escapadas, saltos de línea dentro de comillas, CRLF y filas vacías', () => {
   const rows = I.parseCsv('a,b,c\r\n"x, y","dice ""hola""","línea 1\nlínea 2"\r\n\r\n1,2,3', ',');

@@ -7,7 +7,9 @@ import { fileURLToPath } from 'node:url';
 
 export const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 /** Carpetas y archivos que se publican. Todo lo demás (tools/, apps/, packages/, supabase/, tests/, docs/, .env…) nunca se sirve. */
-export const PUBLIC_DIRS = ['ui', 'assets', 'js', 'views'];
+export const PUBLIC_DIRS = ['ui', 'assets', 'js', 'views', 'packages'];
+/** De packages/ se publica solo lo que carga el navegador: las fuentes (src/). Nunca package.json, README ni nada fuera de src/. */
+export const isPublicPath = rel => { const p = rel.split(path.sep).join('/'); return !p.startsWith('packages/') || /^packages\/[^/]+\/src\//.test(p); };
 export const PUBLIC_FILES = ['index.html', 'portal.html', 'admin.html', 'privacidad.html'];   // portal.html: vista pública para clientes (link privado con token); admin.html: backoffice del producto (solo cuentas de app_developer; se abre en /admin); privacidad.html: política de privacidad pública (la piden Meta y Google)
 
 // Claves públicas que el navegador puede ver. Nunca agregar secretos acá: la service_role queda en Supabase.

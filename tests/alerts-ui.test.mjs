@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { groupAlerts, groupOf, missingRefs, emptyIndex, clientIdOf } from '../js/data/alert-groups.js';
+import { groupAlerts, groupOf, missingRefs, emptyIndex, clientIdOf } from '../packages/core/src/alert-groups.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const read = f => readFileSync(path.join(ROOT, f), 'utf8');

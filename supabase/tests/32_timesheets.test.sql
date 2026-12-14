@@ -1,4 +1,4 @@
--- Semanas de horas: enviar, aprobar, rechazar, reabrir, cierre automático y bloqueo de time_entry (mismos textos que js/data/timesheets.js);
+-- Semanas de horas: enviar, aprobar, rechazar, reabrir, cierre automático y bloqueo de time_entry (mismos textos que packages/core/src/timesheets.js);
 -- alertas timesheet_review / timesheet_rejected; dirección iCal de cada persona (solo la ve ella).
 BEGIN;
 \ir _setup.sql

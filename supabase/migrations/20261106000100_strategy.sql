@@ -2,7 +2,7 @@
 -- (historial: la versión anterior en cada cambio de contenido, últimas 50 por cliente) y las RPC save_strategy, set_strategy_status, restore_strategy.
 --
 --  * Permisos: ver con clientes:view o contenidos:view; editar con clientes:manage o contenidos:manage (sin permisos nuevos).
---  * Validación (private.strategy_error) con las mismas reglas y textos que strategyError de js/data/strategy.js, más canales y formatos válidos;
+--  * Validación (private.strategy_error) con las mismas reglas y textos que strategyError de packages/core/src/strategy.js, más canales y formatos válidos;
 --    corre en un disparador, así que vale también para escrituras directas.
 --  * version, updated_at, updated_by, el estado y la aprobación los maneja la base: el estado solo cambia con set_strategy_status (o el portal);
 --    si cambia el contenido de una aprobada, vuelve a borrador.
@@ -67,7 +67,7 @@ LANGUAGE sql IMMUTABLE SET search_path = '' AS $$
     SELECT CASE WHEN jsonb_typeof(v) = 'number' THEN (v #>> '{}')::numeric
                 WHEN jsonb_typeof(v) = 'string' AND btrim(v #>> '{}') ~ '^-?\d+(\.\d+)?$' THEN btrim(v #>> '{}')::numeric ELSE 0 END
 $$;
--- strategyError (js/data/strategy.js): '' o el mensaje. Además: cada canal y cada formato tienen que ser de content_item.
+-- strategyError (packages/core/src/strategy.js): '' o el mensaje. Además: cada canal y cada formato tienen que ser de content_item.
 CREATE OR REPLACE FUNCTION private.strategy_error(f jsonb) RETURNS text
 LANGUAGE plpgsql IMMUTABLE SET search_path = '' AS $$
 DECLARE k text; e jsonb; x jsonb; v_share numeric := 0;
