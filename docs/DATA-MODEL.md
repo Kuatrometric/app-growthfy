@@ -1,6 +1,6 @@
 # Modelo de datos de Growthfy (Fase 1)
 
-Este documento es **el contrato** entre la base (Supabase, `supabase/migrations/`), la demo (`js/demo/`) y los módulos (`js/modules/`).
+Este documento es **el contrato** entre la base (Supabase, `apps/api/supabase/migrations/`), la demo (`js/demo/`) y los módulos (`js/modules/`).
 Los nombres de tablas, columnas, valores de enums y funciones (RPC) tienen que coincidir exactamente en los tres lugares.
 Si algo cambia, se cambia primero acá.
 
@@ -721,7 +721,7 @@ pide fee o precio **solo al crear** (y al sacárselo a un proyecto que lo tenía
 edita en Datos, va por **Ajustes de fee**, que acepta pasar de 0 a un fee), se guarda sin pedirlo (`validateProject(…, { feeOptional })` en
 `js/modules/projects.js`). El nombre llega a 160, como en la base. Antes, esos proyectos no se podían editar: el mensual pedía «Escribí el fee mensual»
 con el campo bloqueado. Editar todo pide lo mismo que crear: `proyectos:manage` con `proyectos:fees` (RLS `module_update` de `project`; pruebas en
-`supabase/tests/61_project_edit.test.sql`). El cliente y el tipo no se cambian en un proyecto que ya existe. Lo no económico también se edita con
+`apps/api/supabase/tests/61_project_edit.test.sql`). El cliente y el tipo no se cambian en un proyecto que ya existe. Lo no económico también se edita con
 `proyectos:edit`: ver «Editar proyectos sin montos».
 El nombre también se edita en el lugar, en el título del panel (clic o lápiz; Enter o salir del campo guarda, Esc cancela): el mismo UPDATE y los mismos
 permisos que «Nombre» en Datos (`proyectos:manage` o `proyectos:edit`, sin archivar), y los dos quedan sincronizados sin perder otros cambios sin guardar de Datos.
@@ -750,7 +750,7 @@ acá editar pedía `proyectos:manage`, que incluye `proyectos:fees` (ver los fee
   `proyectos:edit` sigue sin poder. Los demás presets no cambian (Especialista, por ejemplo, marca solo si es responsable); a quien haga falta se le
   da `proyectos:edit` en Equipo. Una agencia que no lo quiera para OPS lo saca del rol.
 - **MCP**: `set_deliverable_done` dice quién puede marcar (envoltorio de `assistant.catalog_write`). No hay herramienta para editar proyectos.
-- Pruebas: `supabase/tests/66_project_edit_no_money.test.sql`, `tests/projects.test.mjs`, `tests/rbac.test.mjs`.
+- Pruebas: `apps/api/supabase/tests/66_project_edit_no_money.test.sql`, `tests/projects.test.mjs`, `tests/rbac.test.mjs`.
 
 ## Compartir el portal del cliente (migración 20261223000300)
 Pedido: que «Operaciones y contenido» le pueda mandar al cliente el link de cómo va todo (el portal). Hasta acá el link del portal (`share_link`
@@ -768,7 +768,7 @@ kind `portal`) se leía, creaba y revocaba con `clientes:manage`, y la ficha del
 - **Roles**: el preset `OPS` suma `clientes:portal`; la migración lo suma al rol `OPS` de cada agencia que ve clientes, sin tocar excepciones.
   Account manager lo tiene por `clientes:*`.
 - **Link de aprobación de Contenidos** (`share_link` kind `content`): sigue con `contenidos:manage`, que OPS ya tenía (`contenidos:*`).
-- Pruebas: `supabase/tests/66_project_edit_no_money.test.sql` (sección portal), `tests/clients.test.mjs`, `tests/rbac.test.mjs`.
+- Pruebas: `apps/api/supabase/tests/66_project_edit_no_money.test.sql` (sección portal), `tests/clients.test.mjs`, `tests/rbac.test.mjs`.
 
 ## Responsables del proyecto
 Un proyecto tiene hasta **dos** responsables (migración 20261222000100_project_owners): `owner_id` es el **principal** (el de siempre: los proyectos
@@ -787,7 +787,7 @@ se editan con el mismo UPDATE del proyecto y todo lo que leía `owner_id` sigue 
   de crear cada proyecto, en la misma tanda (todo o nada, con el error en su fila).
 - **MCP**: `create_project` acepta `co_owner` además de `owner` (quien manda uno solo no cambia nada); `create_project` y `get_client_overview`
   devuelven `owners`. No hay herramienta para editar un proyecto existente.
-- Pruebas: `supabase/tests/63_project_owners.test.sql`, `tests/projects.test.mjs` e `tests/import.test.mjs`.
+- Pruebas: `apps/api/supabase/tests/63_project_owners.test.sql`, `tests/projects.test.mjs` e `tests/import.test.mjs`.
 
 ## Corregir el fee
 Un **ajuste** es un aumento desde un mes (suma un tramo a `project_fee`). Una **corrección** arregla un monto que se cargó mal: `correct_project_fee`.
@@ -965,7 +965,7 @@ Lo que **no** hay, a propósito: borrar, emitir facturas, registrar cobros, dar 
 
 Las respuestas son **datos**, nunca instrucciones: textos libres de clientes (comentarios, notas) se devuelven recortados a 300 caracteres y dentro de campos `*_text` para que el modelo los trate como contenido no confiable.
 
-## Servidor MCP (`supabase/functions/mcp`)
+## Servidor MCP (`apps/api/supabase/functions/mcp`)
 - Streamable HTTP **sin estado**: `POST` con un mensaje JSON-RPC (o un lote); responde `application/json`. `GET` → 405 (no abre flujo SSE). `OPTIONS` → CORS.
 - Métodos: `initialize` (negocia `protocolVersion`; devuelve `serverInfo` y `capabilities: { tools: { listChanged: false } }`), `notifications/initialized` (202 sin cuerpo), `ping`, `tools/list` (desde `assistant_tools()`, con caché de 60 s), `tools/call` (→ `assistant_call`).
 - Autenticación: `Authorization: Bearer gf_pat_…` o `gf_ses_…`. Sin token → 401 con `WWW-Authenticate: Bearer realm="growthfy"`. **El token jamás se escribe en logs.**
@@ -990,7 +990,7 @@ El MCP acepta solo `gf_pat_` y `gf_ses_`; ante un token ausente o inválido resp
 
 Hasta acá las alertas vivían solo en la campana. Ahora algunos avisos también salen por **email** (Resend) y, con consentimiento explícito, por **WhatsApp**
 (Cloud API de Meta, con plantillas aprobadas). La base decide **qué** y **a quién** (encola en una outbox); la Edge Function `notify` (pg_cron cada 15 minutos)
-encola lo programado, reclama lotes y envía. Textos y armado de mensajes: `supabase/functions/notify/notify.js`; catálogo y reglas que también usa la app: `packages/core/src/notify.js`.
+encola lo programado, reclama lotes y envía. Textos y armado de mensajes: `apps/api/supabase/functions/notify/notify.js`; catálogo y reglas que también usa la app: `packages/core/src/notify.js`.
 
 ## Tipos de aviso (`kind`)
 | kind | qué avisa | a quién | quién lo encola |
@@ -1076,7 +1076,7 @@ la acción **no** la hizo una persona de la agencia con sesión (`current_member
 | 4 a 10 personas | `capacity` |
 | 11 a 30 · más de 30 | `capacity`, `crm`, `proposals`, `reports` |
 
-Sin perfil, `enabled_modules` queda null (todos, como antes). La paridad JS ↔ SQL la verifican `tests/onboarding.test.mjs` y `supabase/tests/30_onboarding.test.sql` sobre la misma tabla de casos.
+Sin perfil, `enabled_modules` queda null (todos, como antes). La paridad JS ↔ SQL la verifican `tests/onboarding.test.mjs` y `apps/api/supabase/tests/30_onboarding.test.sql` sobre la misma tabla de casos.
 
 ## member_ui_pref — preferencias de interfaz de cada persona
 `member_id` (PK, → member, cascade), `prefs jsonb` (objeto, ≤ 16 KB), `updated_at`. Solo la lee la propia persona (RLS); se escribe con
@@ -1222,7 +1222,7 @@ Textos: `«<persona> envió sus horas de la semana del DD/MM»` / `«<h:mm> h pa
 
 ## Edge Function `calendar-events`
 `POST { from, to }` (fechas, hasta 42 días) con el JWT de la persona → `{ configured, events: [{ uid, title, date, start, end, minutes }] }`. Lee `member_calendar` con la sesión de la persona (RLS),
-baja el ICS del lado del servidor y lo expande con `supabase/functions/calendar-events/ics.js` (función pura, ver `tests/ics.test.mjs`) en la zona horaria de la agencia.
+baja el ICS del lado del servidor y lo expande con `apps/api/supabase/functions/calendar-events/ics.js` (función pura, ver `tests/ics.test.mjs`) en la zona horaria de la agencia.
 Ignora los eventos de todo el día y los cancelados.
 
 ### Aclaraciones de la implementación
@@ -1269,7 +1269,7 @@ Con Horas apagado el servidor MCP no ofrece ni ejecuta `get_hours`, `log_hours` 
 
 ## Conexiones (migración 20261127000100)
 
-Conexiones de la **agencia** con servicios externos. Módulo `connections` (base: viene encendido). Todo con `agencia:manage`. Reglas puras y catálogo de proveedores en `packages/connectors/src/connections.js` (copia idéntica en `supabase/functions/connections/connections.js`).
+Conexiones de la **agencia** con servicios externos. Módulo `connections` (base: viene encendido). Todo con `agencia:manage`. Reglas puras y catálogo de proveedores en `packages/connectors/src/connections.js` (copia idéntica en `apps/api/supabase/functions/connections/connections.js`).
 
 ### connection
 `id`, `tenant_id`, `provider` (`mcp` | `search_console` | `ga4` | `google_ads` | `meta_ads`), `name` (1–80, único por agencia sin distinguir mayúsculas), `endpoint_url` (https, sin usuario ni contraseña; obligatorio en `mcp`), `created_by`, `created_at`, `updated_at`.
@@ -1312,7 +1312,7 @@ Lo que vuelve de un servicio externo es contenido no confiable: las instruccione
 
 ## Search Console (migración 20261201000100)
 
-Primer conector que trae datos a Growthfy. Reglas puras y cliente de Google en `packages/connectors/src/search-console.js` (las funciones `connections` y `connections-hook` usan la copia generada en `supabase/functions/_shared/`).
+Primer conector que trae datos a Growthfy. Reglas puras y cliente de Google en `packages/connectors/src/search-console.js` (las funciones `connections` y `connections-hook` usan la copia generada en `apps/api/supabase/functions/_shared/`).
 
 - **Conectar** (OAuth 2.0 con PKCE, solo lectura: `webmasters.readonly` + `openid email`): `connections` → `oauth_start { provider, return_to }` guarda un `state` de un solo uso (`private.connection_oauth_state`, 10 minutos, uno por persona) y devuelve la dirección de Google. Google vuelve a `connections-hook` (GET), que consume el `state` (`connection_oauth_take`), cambia el código por un refresh token, lo guarda **cifrado** (`connection_service` → `oauth_finish`) y devuelve a la persona a `#/conexiones?google=ok&id=…` (`cancelada` / `error` si no). `return_to` solo puede ser un origen de `APP_URLS`.
 - **La conexión**: `provider = 'search_console'`, sin `endpoint_url`, con `account_label` (el email de Google). Una por cuenta de Google y agencia: volver a conectar la misma cuenta renueva el token. El navegador no la crea ni escribe `account_label` / `last_sync_*`; sí la renombra y la borra.
@@ -1659,7 +1659,7 @@ no ve **ningún monto** (ni en pantalla, ni por la API, ni por el MCP).
   facturación», «Lo que incluye cada mes» en los entregables, el proyecto interno «no es trabajo para un cliente» (en vez de «no cuenta como
   ingreso ni en el MRR») y sin «Cómo se cobra». La alerta `fee_adjust_due` («Toca ajustar el fee») solo le llega a quien tiene `proyectos:fees`
   (migración 20261218000300; antes también al responsable del proyecto).
-- **Prueba de filtraciones**: `supabase/tests/58_no_money_sweep.test.sql` recorre, con el rol OPS y datos de todo tipo, cada columna con pinta de
+- **Prueba de filtraciones**: `apps/api/supabase/tests/58_no_money_sweep.test.sql` recorre, con el rol OPS y datos de todo tipo, cada columna con pinta de
   monto de las tablas y vistas que puede leer, las RPC de lectura y **todas** las herramientas del MCP; falla si aparece un monto de la agencia.
 
 
@@ -1698,13 +1698,13 @@ gestione tareas → `forbidden` (trabaja solo, leyendo texto no confiable: una i
 tablero); otra agencia o una tarea que ya no existe → `not_found`.
 
 El catálogo marca las dos con `destructive: true`, y el servidor las anuncia con `destructiveHint: true` para que el cliente pida confirmación.
-Pruebas: `supabase/tests/59_mcp_delete_tasks.test.sql`, `supabase/tests/local/mcp-e2e.mjs` (2e) y `tests/mcp.test.mjs`.
+Pruebas: `apps/api/supabase/tests/59_mcp_delete_tasks.test.sql`, `apps/api/supabase/tests/local/mcp-e2e.mjs` (2e) y `tests/mcp.test.mjs`.
 
 ---
 
 # Estudio Creativo IA — Fase 1 (migración 20261224000100)
 
-Extiende `client_strategy` (`source_url`, `locale_variant`, retrocompatible en `save_strategy`) y suma el catálogo de productos, públicos estructurados, ideas con repurposing multiformato (7 formatos) y auditoría de ejecuciones IA. Edge Function: `supabase/functions/creative-studio`.
+Extiende `client_strategy` (`source_url`, `locale_variant`, retrocompatible en `save_strategy`) y suma el catálogo de productos, públicos estructurados, ideas con repurposing multiformato (7 formatos) y auditoría de ejecuciones IA. Edge Function: `apps/api/supabase/functions/creative-studio`.
 
 ### client_product — catálogo de productos/servicios por cliente
 | columna | tipo | notas |

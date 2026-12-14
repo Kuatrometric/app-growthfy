@@ -34,7 +34,7 @@ jobs:
           npm run build:demo
 
       - name: Run SQL migrations, rollbacks and RLS tests (embedded Postgres)
-        working-directory: supabase/tests/local
+        working-directory: apps/api/supabase/tests/local
         env:
           LANG: en_US.UTF-8
           LC_ALL: en_US.UTF-8
@@ -44,7 +44,7 @@ jobs:
           npm test
 
       - name: Check publishing and image generation with simulated providers
-        working-directory: supabase/tests/local
+        working-directory: apps/api/supabase/tests/local
         run: |
           node meta-publish-e2e.mjs
           node creative-image-e2e.mjs

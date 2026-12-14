@@ -76,7 +76,7 @@ Recorré cada aparición de la tabla, en mobile y desktop y en light y dark (ver
 
 ### 6. Dejar la regla escrita
 
-Si el defecto era una regla de diseño, agregala a `docs/STYLE-GUIDE.md` (y, si se puede verificar, a `tests/style.test.mjs` o `tests/visual.test.mjs`). Si era una regla de datos o permisos, al test de la capa que la define (`tests/*.test.mjs` o `supabase/tests/*.test.sql`). Así el próximo agente no la rompe.
+Si el defecto era una regla de diseño, agregala a `docs/STYLE-GUIDE.md` (y, si se puede verificar, a `tests/style.test.mjs` o `tests/visual.test.mjs`). Si era una regla de datos o permisos, al test de la capa que la define (`tests/*.test.mjs` o `apps/api/supabase/tests/*.test.sql`). Así el próximo agente no la rompe.
 
 ### 7. Reportar
 

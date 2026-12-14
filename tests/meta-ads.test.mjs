@@ -12,7 +12,7 @@ import { expectedShared } from '../tools/sync-shared.mjs';
 const res = (status, body) => ({ ok: status >= 200 && status < 300, status, json: async () => body });
 
 test('copia generada para las Edge Functions, catálogo e inicio de sesión', () => {
-  for (const f of ['meta-ads.js', 'search-console.js']) assert.equal(readFileSync(new URL(`../supabase/functions/_shared/${f}`, import.meta.url), 'utf8'), expectedShared().get(f), f);
+  for (const f of ['meta-ads.js', 'search-console.js']) assert.equal(readFileSync(new URL(`../apps/api/supabase/functions/_shared/${f}`, import.meta.url), 'utf8'), expectedShared().get(f), f);
   const p = D.providerOf('meta_ads');
   assert.ok(p.available && p.auth === 'oauth' && p.syncs);
   assert.deepEqual(D.PROVIDERS.filter(x => !x.available), [], 'todo el catálogo se puede conectar');
@@ -23,7 +23,7 @@ test('copia generada para las Edge Functions, catálogo e inicio de sesión', ()
   assert.equal(M.metaApi(), 'https://graph.facebook.com/v27.0');
   assert.equal(M.metaApi('v28.0'), 'https://graph.facebook.com/v28.0');
   assert.equal(M.metaApi('v28.0/../x'), 'https://graph.facebook.com/v27.0', 'una versión rara no arma otra dirección');
-  const migration = readFileSync(new URL('../supabase/migrations/20261204000100_meta_ads.sql', import.meta.url), 'utf8');
+  const migration = readFileSync(new URL('../apps/api/supabase/migrations/20261204000100_meta_ads.sql', import.meta.url), 'utf8');
   assert.ok(migration.includes("ARRAY['search_console', 'ga4', 'google_ads', 'meta_ads']"));
 });
 
@@ -37,7 +37,7 @@ test('publicar en Facebook e Instagram no concede acceso a campañas y la config
   assert.equal(params({ campaigns: true }).get('scope'), 'ads_read');
   assert.deepEqual(params({ write: true, campaigns: true }).get('scope').split(','), [...M.META_PUBLISH_SCOPES, 'ads_management']);
   assert.equal(params({ write: true }).get('scope'), organic.get('scope'));
-  const server = readFileSync(new URL('../supabase/functions/connections/index.ts', import.meta.url), 'utf8');
+  const server = readFileSync(new URL('../apps/api/supabase/functions/connections/index.ts', import.meta.url), 'utf8');
   assert.doesNotMatch(server, /body\.(write|campaigns)\b/);
   assert.match(server, /META_ENABLE_PUBLISH/);
   assert.match(server, /META_ENABLE_CAMPAIGNS/);

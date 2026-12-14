@@ -1,5 +1,5 @@
-// Copia a supabase/functions/_shared/ los archivos de packages/ que usan las Edge Functions.
-// Deno (Supabase) empaqueta cada función con lo que está dentro de supabase/functions/, así que no puede importar de packages/: la copia es
+// Copia a apps/api/supabase/functions/_shared/ los archivos de packages/ que usan las Edge Functions.
+// Deno (Supabase) empaqueta cada función con lo que está dentro de apps/api/supabase/functions/, así que no puede importar de packages/: la copia es
 // GENERADA acá, con un encabezado «no editar», y un test de Node (tests/shared.test.mjs) falla si quedó vieja.
 //
 //   node tools/sync-shared.mjs           escribe la copia
@@ -11,7 +11,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-export const SHARED_DIR = 'supabase/functions/_shared';
+export const SHARED_DIR = 'apps/api/supabase/functions/_shared';
 
 /** Qué se copia: [paquete, archivo]. Agregar acá lo que necesite una Edge Function y después correr este script. */
 export const SHARED = [

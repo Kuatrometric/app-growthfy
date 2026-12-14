@@ -4,11 +4,11 @@ Growthfy emite el comprobante en ARCA desde Facturación y guarda el número fis
 (RG 4892): facturas A, B y C con WSFEv1 y Factura E (exportación de servicios) con WSFEXv1. Antes el CAE se copiaba a mano desde ARCA; esa carga
 manual sigue disponible como alternativa.
 
-- Código: `packages/core/src/arca.js` (puro: armado de la solicitud, SOAP, respuestas, reintento, QR; la Edge Function usa la copia generada `supabase/functions/_shared/arca.js`),
-  `supabase/functions/arca/` (Edge Function), `supabase/migrations/20261122000100_arca.sql` y `20261206000100_factura_e.sql` (Factura E),
+- Código: `packages/core/src/arca.js` (puro: armado de la solicitud, SOAP, respuestas, reintento, QR; la Edge Function usa la copia generada `apps/api/supabase/functions/_shared/arca.js`),
+  `apps/api/supabase/functions/arca/` (Edge Function), `apps/api/supabase/migrations/20261122000100_arca.sql` y `20261206000100_factura_e.sql` (Factura E),
   `js/modules/invoices.js` + `views/invoices.html`, y la ficha del cliente (`js/modules/clients.js`) para el domicilio y la identificación tributaria.
-- Pruebas: `tests/arca.test.mjs` y `tests/billing.test.mjs` (node), `supabase/tests/34_arca.test.sql`, `supabase/tests/48_factura_e.test.sql`.
-- Despliegue y secretos: [supabase/functions/README.md](../supabase/functions/README.md#desplegar-arca-factura-electrónica).
+- Pruebas: `tests/arca.test.mjs` y `tests/billing.test.mjs` (node), `apps/api/supabase/tests/34_arca.test.sql`, `apps/api/supabase/tests/48_factura_e.test.sql`.
+- Despliegue y secretos: [apps/api/supabase/functions/README.md](../apps/api/supabase/functions/README.md#desplegar-arca-factura-electrónica).
 
 ## Cómo hablar con ARCA: comparación y decisión
 
@@ -25,7 +25,7 @@ manual sigue disponible como alternativa.
 
 **Decisión:** directo con WSAA + WSFEv1 (y WSFEXv1 para la Factura E). Para una plataforma multi-agencia el costo por CUIT/comprobante de un proveedor escala con cada agencia,
 y el directo no suma un tercero que vea las facturas ni el certificado. Todo pasa por una interfaz de proveedor (`ArcaProvider` en
-`supabase/functions/arca/wsfe.ts`: `test`, `lastAuthorized`, `query`, `authorize`) y `arca_config.provider` elige cuál usar: sumar AfipSDK es
+`apps/api/supabase/functions/arca/wsfe.ts`: `test`, `lastAuthorized`, `query`, `authorize`) y `arca_config.provider` elige cuál usar: sumar AfipSDK es
 escribir otra implementación (su `params` es el mismo `FeCAEReq` que ya arma `buildRequest`) y agregar el valor al CHECK de la columna.
 
 Fuentes: manual de desarrollador de WSFEv1 (ARCA, «Factura electrónica - Web Services»), «Manual para el desarrollador WSFEXv1» V3.1.1 (ARCA), especificación del QR
@@ -105,7 +105,7 @@ La base rechaza `void_invoice` de una factura con CAE de producción sin nota de
 ## Factura E (exportación de servicios)
 
 La Factura E no pasa por WSFEv1: se autoriza con **WSFEXv1** (`buildExportRequest` en `packages/core/src/arca.js`, proveedor `wsfexProvider` en
-`supabase/functions/arca/wsfe.ts`). Para la persona es el mismo botón «Emitir en ARCA»; por dentro cambia casi todo. Growthfy integra solo la
+`apps/api/supabase/functions/arca/wsfe.ts`). Para la persona es el mismo botón «Emitir en ARCA»; por dentro cambia casi todo. Growthfy integra solo la
 exportación de **servicios** (`Tipo_expo = 2`).
 
 **Qué necesita el emisor.**

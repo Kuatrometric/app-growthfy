@@ -1,5 +1,5 @@
 // Alta según el tipo de agencia: regla perfil → módulos (packages/core/src/onboarding.js) y paridad con la misma regla en SQL.
-// La tabla de casos vive en supabase/tests/30_onboarding.test.sql (entre CASOS-INICIO y CASOS-FIN): allá se verifica contra
+// La tabla de casos vive en apps/api/supabase/tests/30_onboarding.test.sql (entre CASOS-INICIO y CASOS-FIN): allá se verifica contra
 // private.modules_for_profile / private.normalize_agency_profile, acá contra modulesForProfile / normalizeProfile.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -7,10 +7,10 @@ import fs from 'node:fs';
 import { SERVICES, TEAM_SIZES, BASE_MODULES, PHASE2_MODULES, MODULE_INFO, normalizeProfile, modulesForProfile, recommendedModules, profileText }
   from '../packages/core/src/onboarding.js';
 
-const sqlTest = fs.readFileSync(new URL('../supabase/tests/30_onboarding.test.sql', import.meta.url), 'utf8');
-const migration = fs.readFileSync(new URL('../supabase/migrations/20261117000100_onboarding.sql', import.meta.url), 'utf8');
+const sqlTest = fs.readFileSync(new URL('../apps/api/supabase/tests/30_onboarding.test.sql', import.meta.url), 'utf8');
+const migration = fs.readFileSync(new URL('../apps/api/supabase/migrations/20261117000100_onboarding.sql', import.meta.url), 'utf8');
 // La regla de módulos vigente (Horas opcional, Conexiones base) la redefine la última migración que la toca.
-const modulesMigration = fs.readFileSync(new URL('../supabase/migrations/20261127000100_connections.sql', import.meta.url), 'utf8');
+const modulesMigration = fs.readFileSync(new URL('../apps/api/supabase/migrations/20261127000100_connections.sql', import.meta.url), 'utf8');
 
 /** Lee las filas (profile, modules, normalized) del test SQL. */
 function sqlCases() {

@@ -1,11 +1,11 @@
-// node --test tests/connections.test.mjs — Conexiones: reglas y MCP (packages/connectors/src/connections.js), cifrado del token (supabase/functions/connections/crypto.js)
+// node --test tests/connections.test.mjs — Conexiones: reglas y MCP (packages/connectors/src/connections.js), cifrado del token (apps/api/supabase/functions/connections/crypto.js)
 // y funciones puras y demo del módulo (js/modules/connections.js).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import * as D from '../packages/connectors/src/connections.js';
 import { expectedShared } from '../tools/sync-shared.mjs';
-import * as K from '../supabase/functions/connections/crypto.js';
+import * as K from '../apps/api/supabase/functions/connections/crypto.js';
 import * as G from '../packages/connectors/src/search-console.js';
 import * as G4 from '../packages/connectors/src/ga4.js';
 import * as GADS from '../packages/connectors/src/google-ads.js';
@@ -22,7 +22,7 @@ const unassigned = (client, provider) => !table('connection_account').rows().som
 
 // ---------------------------------------------------------------- packages/connectors/src/connections.js
 test('la Edge Function usa la copia generada de las reglas', () => {
-  assert.equal(readFileSync(new URL('../supabase/functions/_shared/connections.js', import.meta.url), 'utf8'), expectedShared().get('connections.js'));
+  assert.equal(readFileSync(new URL('../apps/api/supabase/functions/_shared/connections.js', import.meta.url), 'utf8'), expectedShared().get('connections.js'));
 });
 
 test('catálogo: se conectan un servidor MCP (token), Search Console y Google Analytics 4 (inicio de sesión); el resto, próximamente', () => {

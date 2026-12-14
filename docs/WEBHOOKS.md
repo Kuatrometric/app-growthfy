@@ -3,8 +3,8 @@
 Growthfy manda un `POST` JSON a **un solo receptor** (la rutina webhook «Growthfy Watch») cada vez que pasa algo relevante en cualquier agencia.
 Es el contrato para quien recibe: qué eventos salen, con qué datos, cómo se autentican, cuándo se reintentan y cómo descartar duplicados.
 
-Implementación: `supabase/migrations/20261207000100_webhooks.sql` (outbox y disparadores; `task.approved` en `20261210000100_task_approved.sql`), `supabase/functions/webhook-dispatch/` (envío),
-`tools/webhook-receiver.mjs` (receptor local de prueba). Despliegue: `supabase/functions/README.md` → «Desplegar `webhook-dispatch`».
+Implementación: `apps/api/supabase/migrations/20261207000100_webhooks.sql` (outbox y disparadores; `task.approved` en `20261210000100_task_approved.sql`), `apps/api/supabase/functions/webhook-dispatch/` (envío),
+`tools/webhook-receiver.mjs` (receptor local de prueba). Despliegue: `apps/api/supabase/functions/README.md` → «Desplegar `webhook-dispatch`».
 
 ## Cómo funciona
 1. Un disparador de la base deja el evento en la outbox `private.webhook_event`, **en la misma transacción** que el cambio. Si encolar falla,
@@ -149,12 +149,12 @@ Desde 20261210000100 hay un tipo nuevo (`task.approved`) y un estado de tarea nu
 `task.*` pueden valer `approved`. Un receptor tiene que ignorar los `event_type` y los estados que no conoce.
 
 **Nunca sale**: descripciones de tareas, copys, notas, comentarios (`review_note` incluido), emails, teléfonos, montos, tokens ni mensajes de error
-(`last_*_message`, `app_log.message`). Lo verifica `supabase/tests/49_webhooks.test.sql`.
+(`last_*_message`, `app_log.message`). Lo verifica `apps/api/supabase/tests/49_webhooks.test.sql`.
 
 **Única excepción: `task.approved` y `task.ai_requested` llevan `detail.description`** (y `task.ai_requested` / `task.ai_message`, el mensaje que la persona le escribió a la IA) (el brief que el bot necesita para trabajar la tarea; lo pide el producto).
 Es texto libre que escribe la agencia: puede traer lo que la persona haya escrito ahí. Ningún otro evento lo lleva, y `task.approved` sigue sin
-comentarios, copys, emails de personas, teléfonos, montos ni tokens (`supabase/tests/51_task_approved.test.sql`, `53_task_ai.test.sql`). `privacidad.html` (punto 5) lo informa.
-`task.created` suma `detail.created_by` desde 20261211000100, pero **sin** la descripción (`supabase/tests/52_mcp_get_task.test.sql`): para leer el brief
+comentarios, copys, emails de personas, teléfonos, montos ni tokens (`apps/api/supabase/tests/51_task_approved.test.sql`, `53_task_ai.test.sql`). `privacidad.html` (punto 5) lo informa.
+`task.created` suma `detail.created_by` desde 20261211000100, pero **sin** la descripción (`apps/api/supabase/tests/52_mcp_get_task.test.sql`): para leer el brief
 de una tarea que todavía no se aprobó, el bot usa `get_task` del MCP.
 
 ## `task.ai_requested` y `task.ai_canceled` («Que la haga la IA», migración 20261212000100)
@@ -255,4 +255,4 @@ node tools/webhook-receiver.mjs --port 8787 --auth "Bearer test-key"            
 node tools/webhook-receiver.mjs --port 8787 --auth "Bearer test-key" --fail=down  # receptor caído (también --fail=500 / --fail=401, --hmac <secreto>)
 ```
 De punta a punta sin Docker (Postgres embebido + migraciones + la lógica de la función + este receptor, con COMMIT reales):
-`node supabase/tests/local/webhook-e2e.mjs`. Nunca usar receptores públicos (webhook.site y similares): los payloads llevan nombres reales.
+`node apps/api/supabase/tests/local/webhook-e2e.mjs`. Nunca usar receptores públicos (webhook.site y similares): los payloads llevan nombres reales.

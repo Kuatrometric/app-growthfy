@@ -1,4 +1,4 @@
-// El mismo escenario que supabase/tests/71_daily_profitability.test.sql, en los cuatro recorridos de la demo.
+// El mismo escenario que apps/api/supabase/tests/71_daily_profitability.test.sql, en los cuatro recorridos de la demo.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 globalThis.window = globalThis;

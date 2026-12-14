@@ -4,7 +4,7 @@ Este archivo es la única fuente de instrucciones del repo para Claude Code, Cod
 
 ## La regla que va antes que todas: el código manda
 
-La verdad sobre Growthfy está en el código. La documentación (`README.md`, `docs/*.md`, `supabase/README.md`, `supabase/functions/README.md`) es un resumen que se escribió en un momento y puede estar atrás. Por eso:
+La verdad sobre Growthfy está en el código. La documentación (`README.md`, `docs/*.md`, `apps/api/supabase/README.md`, `apps/api/supabase/functions/README.md`) es un resumen que se escribió en un momento y puede estar atrás. Por eso:
 
 1. **Antes de afirmar algo del proyecto, se verifica en el código** y se cita `archivo:línea` o el comando que lo muestra. Lo que salió de un documento sin verificar se dice así. Ver `skills/responder-desde-el-codigo`.
 2. **Para ubicarse, `docs/INVENTARIO.md`.** Lo genera `node tools/inventario.mjs` desde el código (pantallas, lógica pura, migraciones, Edge Functions, tests, permisos, librerías y huecos de documentación) y `npm test` falla si quedó viejo. Es un mapa: para afirmar, se abre el archivo que cita.
@@ -20,9 +20,9 @@ Sistema operativo para agencias de marketing: clientes, proyectos mensuales y pu
 
 - **Navegador sin build:** HTML, Alpine y Basecoat por CDN (versiones en el inventario). `index.html` (la app), `portal.html` (portal del cliente, sin login), `admin.html` (backoffice del equipo de Growthfy), `privacidad.html`.
 - **Pantallas:** `js/routes.js` las declara; cada una es `js/modules/<id>.js` (con `realApi`, `demoApi` y el componente) y `views/<id>.html`, que se cargan al abrirla (`js/views.js`). Cómo se escribe una: `docs/MODULES.md`.
-- **Lógica pura:** `packages/core/` (reglas de negocio y permisos, sin DOM ni red, probada con Node) y `packages/connectors/` (GA4, Google Ads, Meta Ads, Search Console, cliente MCP). La app las importa por ruta relativa; las Edge Functions usan la copia **generada** `supabase/functions/_shared/` (`node tools/sync-shared.mjs`; `npm test` falla si quedó vieja, y no se edita a mano).
-- **Base:** `supabase/migrations/` (Postgres, RLS, RPC), cada una con su `supabase/rollback/*_drop.sql` y tests en `supabase/tests/`. Permisos `módulo:acción` en la base y replicados en `packages/core/src/rbac.js`.
-- **Edge Functions:** `supabase/functions/` (Deno).
+- **Lógica pura:** `packages/core/` (reglas de negocio y permisos, sin DOM ni red, probada con Node) y `packages/connectors/` (GA4, Google Ads, Meta Ads, Search Console, cliente MCP). La app las importa por ruta relativa; las Edge Functions usan la copia **generada** `apps/api/supabase/functions/_shared/` (`node tools/sync-shared.mjs`; `npm test` falla si quedó vieja, y no se edita a mano).
+- **Base:** `apps/api/supabase/migrations/` (Postgres, RLS, RPC), cada una con su `apps/api/supabase/rollback/*_drop.sql` y tests en `apps/api/supabase/tests/`. Permisos `módulo:acción` en la base y replicados en `packages/core/src/rbac.js`.
+- **Edge Functions:** `apps/api/supabase/functions/` (Deno).
 - **Demo:** `?demo` corre todo en memoria (`js/demo/`), sin backend.
 - **Servidor local y build:** `tools/server.mjs` y `tools/build.mjs`, solo Node; cabeceras y CSP en `tools/site.mjs`.
 
@@ -32,7 +32,7 @@ Sistema operativo para agencias de marketing: clientes, proyectos mensuales y pu
 node tools/server.mjs                              # http://127.0.0.1:8410 (demo: /?demo)
 npm test                                     # tests de Node + smoke del servidor (incluye inventario y skills)
 node tools/inventario.mjs                  # regenera docs/INVENTARIO.md
-cd supabase/tests/local && npm install && npm test   # migraciones, rollbacks y tests SQL en Postgres embebido
+cd apps/api/supabase/tests/local && npm install && npm test   # migraciones, rollbacks y tests SQL en Postgres embebido
 node tests/browser-check.mjs '#/clientes' --shot <archivo>.png   # demo en Chrome headless (WIDTH=390 para móvil)
 node tools/build.mjs --write-vercel                # si cambió un script en línea (CSP por hash)
 ```
@@ -41,7 +41,7 @@ node tools/build.mjs --write-vercel                # si cambió un script en lí
 
 - **Idioma:** identificadores de código en inglés; comentarios, documentación, skills, textos de la interfaz y la descripción de los commits en español rioplatense con voseo. `README.md` está en inglés. Rutas, códigos de permiso, tablas, RPC y eventos de webhooks son contratos: no se renombran sin migración.
 - **Interfaz:** manda `docs/STYLE-GUIDE.md` (glosario, formatos, componentes y vara visual V1…V28, vigilada por `tests/style.test.mjs` y `tests/visual.test.mjs`). Si una skill choca con la guía, gana la guía.
-- **Base:** cada cambio es migración + rollback + test SQL + su fila en `supabase/README.md`, con la versión después de la última. Ver `skills/nueva-migracion`.
+- **Base:** cada cambio es migración + rollback + test SQL + su fila en `apps/api/supabase/README.md`, con la versión después de la última. Ver `skills/nueva-migracion`.
 - **Demo y base, misma interfaz:** `demoApi` devuelve y falla igual que `realApi`.
 - **Secretos:** en el navegador solo claves públicas. Ver `skills/cuidar-datos-sensibles`.
 - **Git:** rama por tarea desde `origin/main`, PR a `main` con squash, Conventional Commits con la descripción en español. No se mergea sin pedido explícito. Ver `skills/ramas-y-releases`.

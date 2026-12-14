@@ -41,7 +41,7 @@ export async function functionError(error, name) {
   const status = error?.context?.status;
   let body = null; try { body = (await error?.context?.json?.())?.error || null; } catch (_) { /* sin detalle */ }
   if (body) return { message: body, status };
-  if (status === 404) return { message: `Falta desplegar la función ${name} en Supabase (ver supabase/functions/README.md).`, status };
+  if (status === 404) return { message: `Falta desplegar la función ${name} en Supabase (ver apps/api/supabase/functions/README.md).`, status };
   return { message: null, status };
 }
 /** Descarga `content` como archivo `name` (CSV, CSR…). La URL se libera después: si se libera en el acto, algunos navegadores cortan la descarga. */

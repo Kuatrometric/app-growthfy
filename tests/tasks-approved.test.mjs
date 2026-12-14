@@ -9,7 +9,7 @@ globalThis.location ??= { search: '?demo', hash: '', pathname: '/' };
 const T = await import('../js/modules/tasks.js');
 const { LABELS } = await import('../js/core.js');
 
-const SQL = readFileSync(new URL('../supabase/migrations/20261210000100_task_approved.sql', import.meta.url), 'utf8');
+const SQL = readFileSync(new URL('../apps/api/supabase/migrations/20261210000100_task_approved.sql', import.meta.url), 'utf8');
 const HTML = readFileSync(new URL('../views/tasks.html', import.meta.url), 'utf8');
 const CSS = ['base', 'components', 'shell', 'patterns', 'states', 'responsive'].map(f => readFileSync(new URL(`../ui/${f}.css`, import.meta.url), 'utf8')).join('\n');
 const THEME = readFileSync(new URL('../ui/tokens.css', import.meta.url), 'utf8');

@@ -30,7 +30,7 @@ function summary(rel, marker) {
   return s;
 }
 
-const DOCS = ['README.md', 'supabase/README.md', 'supabase/functions/README.md', ...list('docs', f => f.endsWith('.md') && f !== 'INVENTARIO.md').map(f => 'docs/' + f)];
+const DOCS = ['README.md', 'apps/api/supabase/README.md', 'apps/api/supabase/functions/README.md', ...list('docs', f => f.endsWith('.md') && f !== 'INVENTARIO.md').map(f => 'docs/' + f)];
 
 export async function collect() {
   const { routes } = await import(pathToFileURL(path.join(ROOT, 'js/routes.js')).href);
@@ -42,37 +42,37 @@ export async function collect() {
     hasModule: exists(`js/modules/${r.id}.js`), hasView: exists(`views/${r.id}.html`),
   }));
 
-  const migrations = list('supabase/migrations', f => f.endsWith('.sql')).map(f => {
+  const migrations = list('apps/api/supabase/migrations', f => f.endsWith('.sql')).map(f => {
     const base = f.replace(/\.sql$/, '');
     return {
       file: f, base, version: base.split('_')[0], name: base.slice(base.indexOf('_') + 1),
-      rollback: exists(`supabase/rollback/${base}_drop.sql`),
-      inSupabaseReadme: read('supabase/README.md').includes(base),
-      summary: summary(`supabase/migrations/${f}`, '--'),
+      rollback: exists(`apps/api/supabase/rollback/${base}_drop.sql`),
+      inSupabaseReadme: read('apps/api/supabase/README.md').includes(base),
+      summary: summary(`apps/api/supabase/migrations/${f}`, '--'),
     };
   });
   const migrationBases = new Set(migrations.map(m => m.base));
-  const orphanRollbacks = list('supabase/rollback', f => f.endsWith('.sql')).filter(f => !migrationBases.has(f.replace(/_drop\.sql$/, '')));
+  const orphanRollbacks = list('apps/api/supabase/rollback', f => f.endsWith('.sql')).filter(f => !migrationBases.has(f.replace(/_drop\.sql$/, '')));
 
-  const fnReadme = read('supabase/functions/README.md');
-  const functions = list('supabase/functions', f => isDir('supabase/functions/' + f) && f !== '_shared').map(name => {
-    const files = list('supabase/functions/' + name, f => !f.startsWith('.'));
-    // Lo que la función importa de supabase/functions/_shared/ (la copia generada por tools/sync-shared.mjs) y los archivos propios que repiten
+  const fnReadme = read('apps/api/supabase/functions/README.md');
+  const functions = list('apps/api/supabase/functions', f => isDir('apps/api/supabase/functions/' + f) && f !== '_shared').map(name => {
+    const files = list('apps/api/supabase/functions/' + name, f => !f.startsWith('.'));
+    // Lo que la función importa de apps/api/supabase/functions/_shared/ (la copia generada por tools/sync-shared.mjs) y los archivos propios que repiten
     // el nombre de uno de packages/ (no son copias: son otro archivo, p. ej. notify.js).
-    const shared = [...new Set(files.filter(f => /\.(js|ts)$/.test(f)).flatMap(f => [...read(`supabase/functions/${name}/${f}`).matchAll(/from '\.\.\/_shared\/([\w-]+\.js)'/g)].map(m => m[1])))].sort();
+    const shared = [...new Set(files.filter(f => /\.(js|ts)$/.test(f)).flatMap(f => [...read(`apps/api/supabase/functions/${name}/${f}`).matchAll(/from '\.\.\/_shared\/([\w-]+\.js)'/g)].map(m => m[1])))].sort();
     const copies = files.filter(f => f.endsWith('.js') && (exists('packages/core/src/' + f) || exists('packages/connectors/src/' + f))).map(f => ({ file: f }));
-    return { name, files, shared, copies, inReadme: fnReadme.includes('`' + name + '`') || fnReadme.includes(name + '/'), summary: summary(`supabase/functions/${name}/index.ts`, '//') };
+    return { name, files, shared, copies, inReadme: fnReadme.includes('`' + name + '`') || fnReadme.includes(name + '/'), summary: summary(`apps/api/supabase/functions/${name}/index.ts`, '//') };
   });
 
   const pkgFiles = pkg => list(`packages/${pkg}/src`, f => f.endsWith('.js')).map(f => ({ file: `packages/${pkg}/src/${f}`, summary: summary(`packages/${pkg}/src/${f}`, '//') }));
   const dataFiles = pkgFiles('core'), connectorFiles = pkgFiles('connectors');
-  const sharedFiles = list('supabase/functions/_shared', f => f.endsWith('.js'));
+  const sharedFiles = list('apps/api/supabase/functions/_shared', f => f.endsWith('.js'));
 
   const tests = {
     node: list('tests', f => f.endsWith('.test.mjs')),
     browser: list('tests', f => f.endsWith('-browser.js')),
-    sql: list('supabase/tests', f => f.endsWith('.test.sql')),
-    local: list('supabase/tests/local', f => f.endsWith('.mjs')),
+    sql: list('apps/api/supabase/tests', f => f.endsWith('.test.sql')),
+    local: list('apps/api/supabase/tests/local', f => f.endsWith('.mjs')),
   };
 
   // Librerías por CDN: en las páginas (con o sin SRI) y en los módulos JS (import dinámico, sin SRI posible).
@@ -109,7 +109,7 @@ export function problems(d) {
   }
   for (const m of d.migrations) {
     if (!/^\d{14}_[a-z0-9_]+\.sql$/.test(m.file)) out.push(`Nombre de migración fuera del formato AAAAMMDDNNNNNN_nombre.sql: ${m.file}`);
-    if (!m.rollback) out.push(`La migración ${m.file} no tiene supabase/rollback/${m.base}_drop.sql`);
+    if (!m.rollback) out.push(`La migración ${m.file} no tiene apps/api/supabase/rollback/${m.base}_drop.sql`);
   }
   for (const f of d.orphanRollbacks) out.push(`El rollback ${f} no tiene migración`);
   const versions = d.migrations.map(m => m.version);
@@ -136,8 +136,8 @@ export function render(d) {
   const noFnReadme = d.functions.filter(f => !f.inReadme);
   p('## Huecos de documentación', '',
     'Lo que existe en el código y la documentación de referencia todavía no menciona. Se cierra actualizando el documento, no el código.', '');
-  p(`- Migraciones que no figuran en la tabla de \`supabase/README.md\`: **${noReadme.length} de ${d.migrations.length}**${noReadme.length ? ': ' + noReadme.map(m => '`' + m.base + '`').join(', ') : ''}.`);
-  p(`- Edge Functions que no figuran en \`supabase/functions/README.md\`: **${noFnReadme.length} de ${d.functions.length}**${noFnReadme.length ? ': ' + noFnReadme.map(f => '`' + f.name + '`').join(', ') : ''}.`);
+  p(`- Migraciones que no figuran en la tabla de \`apps/api/supabase/README.md\`: **${noReadme.length} de ${d.migrations.length}**${noReadme.length ? ': ' + noReadme.map(m => '`' + m.base + '`').join(', ') : ''}.`);
+  p(`- Edge Functions que no figuran en \`apps/api/supabase/functions/README.md\`: **${noFnReadme.length} de ${d.functions.length}**${noFnReadme.length ? ': ' + noFnReadme.map(f => '`' + f.name + '`').join(', ') : ''}.`);
   p('');
 
   p(`## Pantallas (${d.screens.length}, \`js/routes.js\`)`, '', '| id | Ruta | Nombre | Grupo | Permiso para verla | Notas |', '|---|---|---|---|---|---|');
@@ -150,22 +150,22 @@ export function render(d) {
 
   p(`## Conectores (${d.connectorFiles.length}, \`packages/connectors/src/\`)`, '', '| Archivo | Qué dice su encabezado |', '|---|---|');
   for (const f of d.connectorFiles) p(`| \`${f.file}\` | ${cell(f.summary) || '—'} |`);
-  p('', `Las Edge Functions no importan de \`packages/\`: usan la copia generada en \`supabase/functions/_shared/\` (${d.sharedFiles.length} archivos, \`node tools/sync-shared.mjs\`; \`npm test\` falla si quedó vieja).`, '');
+  p('', `Las Edge Functions no importan de \`packages/\`: usan la copia generada en \`apps/api/supabase/functions/_shared/\` (${d.sharedFiles.length} archivos, \`node tools/sync-shared.mjs\`; \`npm test\` falla si quedó vieja).`, '');
 
-  p(`## Migraciones (${d.migrations.length}, \`supabase/migrations/\`)`, '',
+  p(`## Migraciones (${d.migrations.length}, \`apps/api/supabase/migrations/\`)`, '',
     `Se aplican en orden de nombre. Última versión: \`${d.migrations.at(-1)?.version ?? '—'}\`; una migración nueva va **después** de esa.`, '',
-    '| Versión | Nombre | Rollback | En `supabase/README.md` | Qué dice su encabezado |', '|---|---|---|---|---|');
+    '| Versión | Nombre | Rollback | En `apps/api/supabase/README.md` | Qué dice su encabezado |', '|---|---|---|---|---|');
   for (const m of d.migrations) p(`| ${m.version} | \`${m.name}\` | ${yes(m.rollback)} | ${yes(m.inSupabaseReadme)} | ${cell(m.summary) || '—'} |`);
   p('');
 
-  p(`## Edge Functions (${d.functions.length}, \`supabase/functions/\`)`, '', '| Función | Archivos | Usa de `_shared/` | Mismo nombre que un archivo de `packages/` | En su README | Qué dice su encabezado |', '|---|---|---|---|---|---|');
+  p(`## Edge Functions (${d.functions.length}, \`apps/api/supabase/functions/\`)`, '', '| Función | Archivos | Usa de `_shared/` | Mismo nombre que un archivo de `packages/` | En su README | Qué dice su encabezado |', '|---|---|---|---|---|---|');
   for (const f of d.functions) p(`| \`${f.name}\` | ${f.files.map(x => '`' + x + '`').join(', ')} | ${f.shared.length ? f.shared.map(x => '`' + x + '`').join(', ') : '—'} | ${f.copies.length ? f.copies.map(c => c.file + ' (otro archivo)').join(', ') : '—'} | ${yes(f.inReadme)} | ${cell(f.summary) || '—'} |`);
   p('');
 
   p('## Tests', '',
     `- Node: **${d.tests.node.length}** archivos \`tests/*.test.mjs\`, más \`tests/smoke.mjs\` (los corre \`npm test\`).`,
     `- Navegador: **${d.tests.browser.length}** recorridos \`tests/*-browser.js\` (${d.tests.browser.map(f => '`' + f + '`').join(', ')}).`,
-    `- SQL: **${d.tests.sql.length}** archivos \`supabase/tests/*.test.sql\` sobre Postgres embebido (\`cd supabase/tests/local && npm install && npm test\`).`,
+    `- SQL: **${d.tests.sql.length}** archivos \`apps/api/supabase/tests/*.test.sql\` sobre Postgres embebido (\`cd apps/api/supabase/tests/local && npm install && npm test\`).`,
     `- De punta a punta con Postgres local: ${d.tests.local.map(f => '`' + f + '`').join(', ')}.`, '');
 
   p(`## Permisos (${d.permissions.length}, \`packages/core/src/rbac.js\` → \`CATALOG\`, igual a \`public.rbac_permission\`)`, '', '| Código | Qué permite |', '|---|---|');

@@ -1,6 +1,6 @@
 // Conector de Google Ads (docs/DATA-MODEL.md → «Google Ads»): reglas puras y cliente de la API de Google Ads con la red inyectada.
 // Se apoya en search-console.js (mismo inicio de sesión con Google y mismas orquestaciones) y suma lo propio de Google Ads.
-// Las Edge Functions `connections` y `connections-hook` usan la copia generada en supabase/functions/_shared/ (`node tools/sync-shared.mjs`). Tests: tests/google-ads.test.mjs.
+// Las Edge Functions `connections` y `connections-hook` usan la copia generada en apps/api/supabase/functions/_shared/ (`node tools/sync-shared.mjs`). Tests: tests/google-ads.test.mjs.
 //
 // Qué trae: de cada cuenta publicitaria asignada a un cliente, por mes, inversión, impresiones, clics, conversiones y valor de conversión.
 // Se guardan en kpi_snapshot con el canal `google` y `source = 'google_ads'`. Nunca pisa un mes cargado a mano.
@@ -90,7 +90,7 @@ export function mergeAds(rows) {
 
 // ---------------------------------------------------------------- cliente de la API (red inyectada)
 const ADS_ERRORS = [
-  ['CLOUD_PROJECT_NOT_APPROVED_FOR_PRODUCTION', 'El proyecto de Google Cloud de este servidor solo tiene acceso de prueba a la API de Google Ads: hay que pedir el acceso «Explorer» o «Basic» (ver supabase/functions/README.md).'],
+  ['CLOUD_PROJECT_NOT_APPROVED_FOR_PRODUCTION', 'El proyecto de Google Cloud de este servidor solo tiene acceso de prueba a la API de Google Ads: hay que pedir el acceso «Explorer» o «Basic» (ver apps/api/supabase/functions/README.md).'],
   ['NOT_ADS_USER', 'Esa cuenta de Google no tiene ninguna cuenta de Google Ads.'],
   ['CUSTOMER_NOT_ENABLED', 'La cuenta de Google Ads no está activa (está cancelada o sin terminar de crear).'],
   ['USER_PERMISSION_DENIED', 'La cuenta de Google que conectaste ya no tiene acceso a esa cuenta de Google Ads.'],

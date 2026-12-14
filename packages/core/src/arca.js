@@ -1,6 +1,6 @@
 // Factura electrónica de ARCA (ex AFIP): funciones puras, sin red ni dependencias. Ver docs/ARCA.md.
 //
-// Este es el original (la app y la demo lo importan). La Edge Function usa la copia GENERADA supabase/functions/_shared/arca.js:
+// Este es el original (la app y la demo lo importan). La Edge Function usa la copia GENERADA apps/api/supabase/functions/_shared/arca.js:
 // después de cambiarlo, corré `node tools/sync-shared.mjs` (tests/shared.test.mjs falla si quedó vieja).
 //
 // Contenido: armado de la solicitud de WSFEv1 (FECAESolicitar) desde una factura de Growthfy, los sobres SOAP de WSAA y WSFEv1, la lectura

@@ -44,7 +44,7 @@ test('una factura de ejemplo emitida se queda con sus líneas, su cliente y el p
 test('textos iguales a los de la base', () => {
   assert.equal(sampleLabel('task', 1), '1 tarea'); assert.equal(sampleLabel('task', 3), '3 tareas'); assert.equal(sampleLabel('xyz', 2), '2 datos más');
   assert.equal(blockedMessage([], [3, 1]), 'No se pueden borrar todos los datos de ejemplo: la factura de ejemplo N° 1, N° 3 ya no es un borrador. Podés borrar el resto y quedarte con eso: pasa a ser parte de tus datos.');
-  const sql = fs.readFileSync(new URL('../supabase/migrations/20261117000100_onboarding.sql', import.meta.url), 'utf8');
+  const sql = fs.readFileSync(new URL('../apps/api/supabase/migrations/20261117000100_onboarding.sql', import.meta.url), 'utf8');
   for (const [t, [one, other]] of Object.entries(SAMPLE_LABELS)) assert.ok(sql.includes(`('${t}', '${one}', '${other}')`), 'etiqueta de ' + t + ' en private.sample_label');
   assert.ok(sql.includes("'. Podés borrar el resto y quedarte con eso: pasa a ser parte de tus datos.'"));
 });

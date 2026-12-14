@@ -41,7 +41,7 @@ Migración `20261113000100_backoffice.sql` (vuelta atrás: `rollback/20261113000
 
 - Tablas `site_visit` y `tenant_note` (RLS activa, sin privilegios para `anon` ni `authenticated`).
 - `track_visit(...)`: anon + authenticated. El resto, solo `authenticated` y con `is_app_developer()` verificado adentro: `bo_overview(días)`, `bo_agencies()`, `bo_agency(id)`, `bo_set_note(id, nota)`, `bo_users()`, `bo_traffic(días)`, `bo_admins()`, `bo_add_admin(email)`, `bo_remove_admin(email)`.
-- Tests: `supabase/tests/26_backoffice.test.sql` (acceso, anon, límites de visitas, métricas, notas, administradores) y las listas de exposición de `08_security_dev.test.sql`; `tests/admin.test.mjs` cubre la lógica pura del panel.
+- Tests: `apps/api/supabase/tests/26_backoffice.test.sql` (acceso, anon, límites de visitas, métricas, notas, administradores) y las listas de exposición de `08_security_dev.test.sql`; `tests/admin.test.mjs` cubre la lógica pura del panel.
 
 Las agencias grandes no paginan: `bo_agencies` y `bo_users` devuelven hasta 5.000 y 20.000 filas y el filtrado se hace en el navegador. Si el producto crece más, pasar a paginación en la base.
 

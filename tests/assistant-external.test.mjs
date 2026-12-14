@@ -1,18 +1,18 @@
 // node --test tests/  — el asistente como cliente MCP: nombres y política de las herramientas externas (packages/connectors/src/connections.js),
-// cliente MCP con la red simulada (packages/connectors/src/mcp-client.js) y el servidor MCP ofreciéndolas y llamándolas (supabase/functions/mcp/handler.js).
+// cliente MCP con la red simulada (packages/connectors/src/mcp-client.js) y el servidor MCP ofreciéndolas y llamándolas (apps/api/supabase/functions/mcp/handler.js).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import * as D from '../packages/connectors/src/connections.js';
 import { createMcpClient, RemoteError } from '../packages/connectors/src/mcp-client.js';
-import { handleMcp, callExternal } from '../supabase/functions/mcp/handler.js';
+import { handleMcp, callExternal } from '../apps/api/supabase/functions/mcp/handler.js';
 import { expectedShared } from '../tools/sync-shared.mjs';
 
 const same = (a, b) => assert.equal(readFileSync(new URL(a, import.meta.url), 'utf8'), readFileSync(new URL(b, import.meta.url), 'utf8'), b);
 
 test('las Edge Functions usan las copias generadas del cliente y de las reglas', () => {
-  for (const f of ['connections.js', 'mcp-client.js']) assert.equal(readFileSync(new URL(`../supabase/functions/_shared/${f}`, import.meta.url), 'utf8'), expectedShared().get(f), f);
-  same('../supabase/functions/connections/crypto.js', '../supabase/functions/mcp/crypto.js');
+  for (const f of ['connections.js', 'mcp-client.js']) assert.equal(readFileSync(new URL(`../apps/api/supabase/functions/_shared/${f}`, import.meta.url), 'utf8'), expectedShared().get(f), f);
+  same('../apps/api/supabase/functions/connections/crypto.js', '../apps/api/supabase/functions/mcp/crypto.js');
 });
 
 test('slug y nombres de herramientas externas (misma regla que private.connection_slug)', () => {
@@ -184,7 +184,7 @@ test('callExternal: permiso y auditoría en la base, token descifrado solo para 
 
 test('tools/list pide el catálogo de ese token (sin Horas no trae las de horas) y lo guarda por token; sin la función nueva, el general', async () => {
   const S = await import('../packages/core/src/assistant.js');
-  const migration = readFileSync(new URL('../supabase/migrations/20261130000100_assistant_hours_off.sql', import.meta.url), 'utf8');
+  const migration = readFileSync(new URL('../apps/api/supabase/migrations/20261130000100_assistant_hours_off.sql', import.meta.url), 'utf8');
   assert.ok(migration.includes(`ARRAY[${S.HOURS_TOOLS.map(x => `'${x}'`).join(', ')}]`), 'la base y la app nombran las mismas herramientas de horas');
   assert.ok(S.HOURS_TOOLS.every(x => S.TOOL_LABELS[x]));
   const calls = [];

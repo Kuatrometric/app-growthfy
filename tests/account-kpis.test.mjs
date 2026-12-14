@@ -2,10 +2,10 @@
 // aquí, la proyección de PostgreSQL se prueba en 70_account_kpis.test.sql.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { syncConnection, SC_DRIVER, ASSIGNMENT_CONFLICT } from '../supabase/functions/_shared/search-console.js';
-import { META_DRIVER } from '../supabase/functions/_shared/meta-ads.js';
-import { GA4_DRIVER } from '../supabase/functions/_shared/ga4.js';
-import { ADS_DRIVER } from '../supabase/functions/_shared/google-ads.js';
+import { syncConnection, SC_DRIVER, ASSIGNMENT_CONFLICT } from '../apps/api/supabase/functions/_shared/search-console.js';
+import { META_DRIVER } from '../apps/api/supabase/functions/_shared/meta-ads.js';
+import { GA4_DRIVER } from '../apps/api/supabase/functions/_shared/ga4.js';
+import { ADS_DRIVER } from '../apps/api/supabase/functions/_shared/google-ads.js';
 
 const examples = [
   [SC_DRIVER, 'totals', ['sc-domain:a.com', 'sc-domain:b.com'], { clicks: 3, impressions: 10 }],

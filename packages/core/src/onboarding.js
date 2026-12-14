@@ -1,7 +1,7 @@
 // Alta según el tipo de agencia: perfil (servicios y tamaño del equipo) → módulos activos y recomendados.
 // Funciones puras (sin DOM ni Alpine): las usan el alta (js/shell.js), Configuración → Módulos y los tests en Node.
 // La misma regla está en SQL (private.normalize_agency_profile y private.modules_for_profile, migración 20261117000100_onboarding.sql):
-// tests/onboarding.test.mjs y supabase/tests/30_onboarding.test.sql comparan las dos contra la misma tabla de casos.
+// tests/onboarding.test.mjs y apps/api/supabase/tests/30_onboarding.test.sql comparan las dos contra la misma tabla de casos.
 
 /** Qué servicios da la agencia (el alta permite elegir varios). */
 export const SERVICES = [
