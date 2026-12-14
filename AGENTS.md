@@ -59,13 +59,14 @@ node tools/build.mjs --write-vercel                # si cambió un script en lí
 
 ## Skills
 
-Viven en `skills/<nombre>/SKILL.md`, una sola copia. `.claude/skills` y `.agents/skills` son symlinks a `skills/`. Las marcadas «adaptada» o «de unllamas» vienen de [unllamas/skills](https://github.com/unllamas/skills) (MIT, `skills/LICENSE-unllamas`); las adaptadas se reescribieron para este repo.
+Viven en `skills/<nombre>/SKILL.md`, una sola copia. `.claude/skills` y `.agents/skills` son symlinks a `skills/`. Las marcadas «adaptada» o «de unllamas» vienen de [unllamas/skills](https://github.com/unllamas/skills) (MIT, `skills/LICENSE-unllamas`); las adaptadas se reescribieron para este repo. La marcada «ideas de bulletproof-react» toma conceptos de [alan2207/bulletproof-react](https://github.com/alan2207/bulletproof-react) (MIT), con texto propio.
 
 | Skill | Origen | Cuándo |
 |---|---|---|
 | `responder-desde-el-codigo` | propia | Cualquier pregunta o análisis sobre el proyecto |
 | `sincronizar-docs` | propia | La documentación quedó atrás del código |
 | `nueva-migracion` | propia | Cualquier cambio en la base |
+| `nueva-pantalla` | ideas de bulletproof-react | Se suma una pantalla o un módulo |
 | `convenciones-de-codigo` | adaptada | Empieza un cambio de código |
 | `ramas-y-releases` | adaptada | Ramas, commits, PRs y merges |
 | `ui-para-gente-que-no-lee` | adaptada | Se diseña o revisa una pantalla |
