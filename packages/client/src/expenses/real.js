@@ -1,6 +1,6 @@
 // expenses: implementación real (Supabase: tablas, RPC y Edge Functions). Misma interfaz que ./demo.js (lo vigila tests/client-contract.test.mjs).
 import { COLS } from './model.js';
-import { app, check, db, pickCols, tid } from '../../../ui/src/core.js';
+import { app, check, db, pickCols, tid } from '../runtime.js';
 
 export const realApi = {
   async load() {

@@ -51,7 +51,7 @@ apps/web/
       components/       los componentes de la feature
       index.ts          lo único que se importa desde afuera
     components/         piezas de interfaz que usan varias features
-    lib/                instancias compartidas (query-client.js)
+    lib/                instancias compartidas (query-client.ts)
 ```
 
 Las dependencias van en una sola dirección, `lib/` y `components/` → `features/` → `app/`, y `.dependency-cruiser.cjs` lo hace cumplir:
@@ -59,7 +59,8 @@ Las dependencias van en una sola dirección, `lib/` y `components/` → `feature
 - `web-capas`: `features/`, `components/` y `lib/` nunca importan de `app/`.
 - `web-features-separadas`: una feature no importa de otra. Lo compartido va a `components/`, `lib/` o un paquete.
 - `web-features-por-index`: desde afuera, una feature se usa por su `index.ts`.
-- `web-sin-alpine`: `apps/web` no importa `packages/client` ni el núcleo de `packages/ui` (`core.js`, `alpine.js`, etc.), porque dependen de `window.Alpine` y `window.supabase`. Los CSS y `theme.js` sí se pueden usar.
+- `web-sin-alpine`: `apps/web` no importa el núcleo de `packages/ui` (`core.js`, `alpine.js`, etc.), porque depende de `window.Alpine`. `packages/client`, los CSS y `theme.js` sí se pueden usar.
+- `client-sin-ui`: `packages/client` no importa `packages/ui` ni lee `window`, `location` o `Alpine`. Lo que necesita del entorno (cliente de Supabase, `demo`, config, sesión, aviso de cambios) se lo inyecta cada app con `configureClient` de `packages/client/src/runtime.js`: las de Alpine desde `packages/ui/src/core.js`, `apps/web` desde su arranque.
 
 ## Sumar una feature
 
@@ -86,7 +87,7 @@ node tools/build.mjs --demo     # el sitio completo: arma apps/web en dist/web/
 
 ## Lo que falta (a propósito)
 
-- **Datos de Growthfy.** `packages/client` todavía lee la sesión del store de Alpine (`app()` en `packages/ui/src/core.js`) y el cliente de Supabase de `window.supabase`. Para que `apps/web` use la misma API real y demo, esa dependencia tiene que pasar a inyectarse. Hasta entonces la única feature (`permissions`) lee el catálogo de `@growthfy/core`.
+- **Datos de Growthfy en `apps/web`.** `packages/client` ya no depende de Alpine (se configura con `configureClient`), pero `apps/web` todavía no lo configura: falta la sesión. Hasta entonces la única feature (`permissions`) lee el catálogo de `@growthfy/core`.
 - **Sesión y permisos reales.** `apps/web/src/app/index.tsx` pasa `has = () => false` hasta que haya login.
 - **Menú y shell compartidos** con la app de Alpine, y **migrar pantallas**: de a una, cuando haga falta.
 - **Tests de componentes** con DOM (Vitest y Testing Library): por ahora se prueba la lógica pura y se revisa en el navegador.

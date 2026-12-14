@@ -1,6 +1,6 @@
 // clients: reglas, textos y datos que comparten la pantalla (apps/app/features/clients/) y la demo. Sin red.
 import * as A from '../../../core/src/agency.js';
-import { LABELS } from '../../../ui/src/core.js';
+import { LABELS } from '../runtime.js';
 import { countList } from '../../../core/src/delete.js';
 
 export const MANAGE = 'clientes:manage', PORTAL = 'clientes:portal';   // clientes:portal: el link del portal (20261223000300); clientes:manage lo incluye

@@ -1,6 +1,6 @@
 // assistant: implementación real (Supabase: tablas, RPC y Edge Functions). Misma interfaz que ./demo.js (lo vigila tests/client-contract.test.mjs).
 import { AUDIT_LIMIT } from './model.js';
-import { check, db } from '../../../ui/src/core.js';
+import { check, db } from '../runtime.js';
 
 const TOKEN_COLS = 'id, member_id, kind, label, token_prefix, scopes, expires_at, revoked_at, last_used_at, use_count, created_at';
 

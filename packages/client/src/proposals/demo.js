@@ -1,7 +1,7 @@
 // proposals: implementación de la demo (?demo) sobre la base en memoria. Devuelve y falla igual que ./real.js.
 import * as A from '../../../core/src/agency.js';
 import { ITEM_COLS, MANAGE, NO_PERM, VIEW, activeLink, headOf, linkExpiry, proposalIssues } from './model.js';
-import { LABELS, pickCols } from '../../../ui/src/core.js';
+import { LABELS, pickCols } from '../runtime.js';
 import { MSG, acceptError, buildConversion, buildRejection, rejectInputError } from '../../../core/src/proposals.js';
 import { NO_PROPOSAL_ADMIN, confirmsName, proposalBlockedText, proposalConfirmText, proposalDeleteImpact } from '../../../core/src/delete.js';
 import { applyConversion } from '../demo/convert.js';

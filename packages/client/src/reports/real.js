@@ -1,5 +1,5 @@
 // reports: implementación real (Supabase: tablas, RPC y Edge Functions). Misma interfaz que ./demo.js (lo vigila tests/client-contract.test.mjs).
-import { check, db, tid } from '../../../ui/src/core.js';
+import { check, db, tid } from '../runtime.js';
 import { dupMsg } from './model.js';
 
 /** La base todavía no tiene una columna que se pidió (42703) o que se quiso escribir (PGRST204): falta aplicar una migración. */

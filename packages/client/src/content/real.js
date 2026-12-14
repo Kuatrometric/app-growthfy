@@ -1,6 +1,6 @@
 // content: implementación real (Supabase: tablas, RPC y Edge Functions). Misma interfaz que ./demo.js (lo vigila tests/client-contract.test.mjs).
 import { MANAGE, needsAction } from './model.js';
-import { app, check, db, functionError } from '../../../ui/src/core.js';
+import { app, check, db, functionError } from '../runtime.js';
 
 // ---------------------------------------------------------------------------
 // Datos: Supabase real o demo en memoria (misma interfaz y mismos errores)

@@ -1,5 +1,5 @@
 // team: implementación real (Supabase: tablas, RPC y Edge Functions). Misma interfaz que ./demo.js (lo vigila tests/client-contract.test.mjs).
-import { app, check, db, functionError } from '../../../ui/src/core.js';
+import { app, check, db, functionError, origin } from '../runtime.js';
 
 // ---------------------------------------------------------------- datos
 export const realApi = {
@@ -10,7 +10,7 @@ export const realApi = {
   },
   /** Invitación por email (Edge Function invite-member): crea la cuenta de auth y el member juntos, o nada. */
   async invite(a) {
-    const { data, error } = await db.functions.invoke('invite-member', { body: { email: a.email, name: a.name, role_id: a.role_id, title: a.title || null, redirect_to: location.origin + '/' } });
+    const { data, error } = await db.functions.invoke('invite-member', { body: { email: a.email, name: a.name, role_id: a.role_id, title: a.title || null, redirect_to: origin + '/' } });
     if (error) {
       let m = (await functionError(error, 'invite-member')).message || error.message;
       if (/duplicate|already|ya (existe|hay|está)/i.test(m || '')) m = 'Ya hay una persona con ese email.';
@@ -20,7 +20,7 @@ export const realApi = {
   },
   /** Reenvía la invitación (link nuevo; el anterior deja de servir) a alguien que todavía no entró. */
   async resendInvite(memberId) {
-    const { error } = await db.functions.invoke('invite-member', { body: { resend_member_id: memberId, redirect_to: location.origin + '/' } });
+    const { error } = await db.functions.invoke('invite-member', { body: { resend_member_id: memberId, redirect_to: origin + '/' } });
     if (error) {
       throw new Error((await functionError(error, 'invite-member')).message || error.message);
     }

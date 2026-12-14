@@ -1,5 +1,5 @@
 // strategy: reglas, textos y datos que comparten la pantalla (apps/app/features/strategy/) y la demo. Sin red.
-import { LABELS } from '../../../ui/src/core.js';
+import { LABELS } from '../runtime.js';
 import { STRATEGY_LIST_FIELDS, strategyError } from '../../../core/src/strategy.js';
 
 export const VIEW = ['clientes:view', 'contenidos:view'], EDIT = ['clientes:manage', 'contenidos:manage'];

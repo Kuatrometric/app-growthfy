@@ -1,6 +1,6 @@
 // invoices: reglas, textos y datos que comparten la pantalla (apps/app/features/invoices/) y la demo. Sin red.
 import * as A from '../../../core/src/agency.js';
-import { cfg } from '../../../ui/src/core.js';
+import { cfg } from '../runtime.js';
 
 export const VIEW = 'facturacion:view', MANAGE = 'facturacion:manage';
 

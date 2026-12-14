@@ -1,6 +1,6 @@
 // capacity: implementación real (Supabase: tablas, RPC y Edge Functions). Misma interfaz que ./demo.js (lo vigila tests/client-contract.test.mjs).
 import { P, akey } from './model.js';
-import { app, check, db } from '../../../ui/src/core.js';
+import { app, check, db } from '../runtime.js';
 
 const COLS = 'id, member_id, project_id, week_start, minutes, note';
 

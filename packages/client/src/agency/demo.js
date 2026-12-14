@@ -1,6 +1,6 @@
 // agency: implementación de la demo (?demo) sobre la base en memoria. Devuelve y falla igual que ./real.js.
 import { MANAGE, fxProblem, settingsErrors } from './model.js';
-import { app } from '../../../ui/src/core.js';
+import { app } from '../runtime.js';
 import { clone, delay, demoDb, fail, requirePerm, table } from '../demo/db.js';
 
 /** El primer error de los datos de la agencia, o '' (el mismo control que hace la base al guardar). */

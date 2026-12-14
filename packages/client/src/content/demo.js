@@ -1,7 +1,7 @@
 // content: implementación de la demo (?demo) sobre la base en memoria. Devuelve y falla igual que ./real.js.
 import { EMPTY, MANAGE, NO_EDIT, VIEW, WRITABLE, clearsApproval, fmt, itemErrors, needsAction, statusError } from './model.js';
 import { adReferenceError, ideaError, metaCampaignError, normalizeAssetUrls, packError, packTargetFormat, publishSocialError, renderVisualCardDataUrl, simulateAdAnalysis, simulateAdClone, simulateAdPack, simulateCarouselVisual, simulateHeadlines, simulateMetaPublish, simulateMetaTargets, simulatePostPack, simulateRepurpose, simulateStoryPack } from '../../../core/src/creative.js';
-import { app, pick } from '../../../ui/src/core.js';
+import { app, pick } from '../runtime.js';
 import { delay, demoHas, demoMeId, deny, fail, nowIso, table, uid } from '../demo/db.js';
 import { mergeImage } from '../../../core/src/creative-images.js';
 import { newToken } from '../../../core/src/share.js';

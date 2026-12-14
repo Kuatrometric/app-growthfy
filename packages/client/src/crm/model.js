@@ -1,6 +1,6 @@
 // crm: reglas, textos y datos que comparten la pantalla (apps/app/features/crm/) y la demo. Sin red.
 import * as A from '../../../core/src/agency.js';
-import { LABELS } from '../../../ui/src/core.js';
+import { LABELS } from '../runtime.js';
 
 export const VIEW = 'crm:view', MANAGE = 'crm:manage';
 

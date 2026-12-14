@@ -1,7 +1,7 @@
 // invoices: implementación de la demo (?demo) sobre la base en memoria. Devuelve y falla igual que ./real.js.
 import * as A from '../../../core/src/agency.js';
 import * as ARCA from '../../../core/src/arca.js';
-import { LABELS, app, pickCols } from '../../../ui/src/core.js';
+import { LABELS, app, pickCols } from '../runtime.js';
 import { LINE_COLS, MANAGE, NO_PERM, arcaConfigErrors, arcaPosFor, arcaState, base, defaultFiscal, draftFieldErrors, duplicatedPeriod, entityErrors, feeDescription, headOf, isPeriodBilled, needsCreditNote, paymentFieldErrors } from './model.js';
 import { delay, demoSettings, demoToday, fail, requirePerm, table } from '../demo/db.js';
 

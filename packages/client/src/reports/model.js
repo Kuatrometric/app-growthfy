@@ -1,5 +1,5 @@
 // reports: reglas, textos y datos que comparten la pantalla (apps/app/features/reports/) y la demo. Sin red.
-import { LABELS, cfg } from '../../../ui/src/core.js';
+import { LABELS, cfg } from '../runtime.js';
 import { demoDb } from '../demo/db.js';
 
 // ================================================================ cálculos puros (sin DOM)

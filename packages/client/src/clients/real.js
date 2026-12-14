@@ -2,7 +2,7 @@
 import * as A from '../../../core/src/agency.js';
 import { FEES } from './model.js';
 import { agencyProfitability, projectUsage } from '../queries.js';
-import { app, check, db } from '../../../ui/src/core.js';
+import { app, check, db } from '../runtime.js';
 
 // ---------------------------------------------------------------- API real (Supabase)
 // Sin las columnas de montos (no se pueden leer: 20261218000100_no_money); con proyectos:fees llegan por project_money (A.withMoney).

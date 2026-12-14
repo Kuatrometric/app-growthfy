@@ -1,6 +1,6 @@
 // alerts: implementación real de la campana (apps/app/js/alerts.js). Las calcula la base (current_alerts) y el estado por persona
 // (leída / pospuesta) va a alert_state. Misma interfaz que ./demo.js (lo vigila tests/client-contract.test.mjs).
-import { db, check } from '../../../ui/src/core.js';
+import { db, check } from '../runtime.js';
 import { REF_TABLES } from '../../../core/src/alert-groups.js';
 
 export const realApi = {

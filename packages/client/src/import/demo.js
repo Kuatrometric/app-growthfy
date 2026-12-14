@@ -2,7 +2,7 @@
 import * as A from '../../../core/src/agency.js';
 import * as I from '../../../core/src/import.js';
 import { ONBOARDING_TEMPLATE, delay, demoDb, demoHas, demoMeId, demoSettings, deny, fail, nowIso, table, uid } from '../demo/db.js';
-import { app } from '../../../ui/src/core.js';
+import { app } from '../runtime.js';
 
 // ================================================================ API de la demo (mismas reglas y mensajes que la base)
 const demoBatches = [], demoRows = [];   // import_batch / import_row en memoria (hasta recargar)

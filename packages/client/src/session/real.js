@@ -1,5 +1,5 @@
 // session: implementación real de la sesión del shell (apps/app/js/shell.js). Misma interfaz que ./demo.js (lo vigila tests/client-contract.test.mjs).
-import { db, check } from '../../../ui/src/core.js';
+import { db, check } from '../runtime.js';
 
 export const realApi = {
   /** Persona, agencia, configuración y permisos en una sola llamada (current_context, docs/DATA-MODEL.md). Sin agencia: error NO_AGENCY. */

@@ -1,6 +1,6 @@
 // admin: implementación real del backoffice (RPC bo_*, dev_* y las tablas bug_report y app_log). Misma interfaz que ./demo.js
 // (lo vigila tests/client-contract.test.mjs). La base lo vuelve a validar: todo pide is_app_developer().
-import { db, check } from '../../../ui/src/core.js';
+import { db, check } from '../runtime.js';
 
 const LIMIT = 300;
 const rpc = async (fn, args) => check(await db.rpc(fn, args));

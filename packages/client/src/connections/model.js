@@ -1,7 +1,7 @@
 // connections: reglas, textos y datos que comparten la pantalla (apps/app/features/connections/) y la demo. Sin red.
 import * as C from '../../../connectors/src/connections.js';
 import { CONNECTIONS_PERMS } from '../../../core/src/rbac.js';
-import { LABELS } from '../../../ui/src/core.js';
+import { LABELS } from '../runtime.js';
 
 // Las administra quien tiene conexiones:manage o agencia:manage (20261218000100_no_money): no hace falta configurar la agencia.
 export const MANAGE = CONNECTIONS_PERMS;

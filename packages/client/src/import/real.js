@@ -1,5 +1,5 @@
 // import: implementación real (Supabase: tablas, RPC y Edge Functions). Misma interfaz que ./demo.js (lo vigila tests/client-contract.test.mjs).
-import { app, check, db, tid } from '../../../ui/src/core.js';
+import { app, check, db, tid } from '../runtime.js';
 
 // ================================================================ API real (Supabase)
 const parse = r => (typeof r === 'string' ? JSON.parse(r) : r);

@@ -1,5 +1,5 @@
 // crm: implementación real (Supabase: tablas, RPC y Edge Functions). Misma interfaz que ./demo.js (lo vigila tests/client-contract.test.mjs).
-import { app, check, db } from '../../../ui/src/core.js';
+import { app, check, db } from '../runtime.js';
 
 // ---------------------------------------------------------------- API real (Supabase)
 const PROPOSAL_COLS = 'id, deal_id, client_id, number, title, status, currency, valid_until, monthly_cents, one_off_cents, created_at';

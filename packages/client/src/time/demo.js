@@ -1,7 +1,7 @@
 // time: implementación de la demo (?demo) sobre la base en memoria. Devuelve y falla igual que ./real.js.
 import * as A from '../../../core/src/agency.js';
 import { MSG, P, byDateDesc, validateEntry } from './model.js';
-import { app } from '../../../ui/src/core.js';
+import { app } from '../runtime.js';
 import { delay, demoDb, demoHas, demoMeId, deny, fail, nowIso, requirePerm, table } from '../demo/db.js';
 import { weekLock, weekLockMessage } from '../../../core/src/timesheets.js';
 

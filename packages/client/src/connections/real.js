@@ -1,5 +1,5 @@
 // connections: implementación real (Supabase: tablas, RPC y Edge Functions). Misma interfaz que ./demo.js (lo vigila tests/client-contract.test.mjs).
-import { check, db, functionError, tid } from '../../../ui/src/core.js';
+import { appUrl, check, db, functionError, tid } from '../runtime.js';
 import { isOauth } from './model.js';
 
 // ---------------------------------------------------------------- acceso a datos
@@ -38,7 +38,7 @@ export const realApi = {
   async setSecret(id, token) { return (await fnCall('set_secret', { connection_id: id, token })).connection; },
   async test(id) { return fnCall('test', { connection_id: id }); },
   /** Devuelve { url }: la dirección de Google donde la persona autoriza. Google la devuelve a esta misma página (`#/conexiones?google=…`). */
-  async oauthStart(provider) { return fnCall('oauth_start', { provider, return_to: location.origin + location.pathname }); },
+  async oauthStart(provider) { return fnCall('oauth_start', { provider, return_to: appUrl }); },
   async sync(id) { return fnCall('sync', { connection_id: id }); },
   async addAccount(x) {
     return check(await db.from('connection_account').insert({ connection_id: x.connection_id, external_id: x.external_id.trim(), name: x.name?.trim() || null, client_id: x.client_id || null }).select().single());

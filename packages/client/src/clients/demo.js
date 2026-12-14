@@ -2,7 +2,7 @@
 import * as A from '../../../core/src/agency.js';
 import { CLIENT_ADMIN, FEES, MANAGE, PORTAL, clientErrors, deleteImpactText, validateAccess, validateActivity, validateContact, validateItemTitle } from './model.js';
 import { ONBOARDING_TEMPLATE, delay, demoHas, demoMeId, demoSettings, fail, nowIso, requirePerm, table, vfail } from '../demo/db.js';
-import { cfg } from '../../../ui/src/core.js';
+import { cfg } from '../runtime.js';
 import { confirmsName } from '../../../core/src/delete.js';
 import { newToken } from '../../../core/src/share.js';
 import { saveDemoLinks } from '../demo/links.js';

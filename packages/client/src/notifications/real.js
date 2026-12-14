@@ -1,5 +1,5 @@
 // notifications: implementación real (Supabase: tablas, RPC y Edge Functions). Misma interfaz que ./demo.js (lo vigila tests/client-contract.test.mjs).
-import { check, db, functionError } from '../../../ui/src/core.js';
+import { check, db, functionError } from '../runtime.js';
 
 const OUTBOX_COLS = 'id, kind, channel, status, attempts, last_error, sent_at, created_at';
 
