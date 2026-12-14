@@ -85,14 +85,14 @@ export async function collect() {
     prev.where.add(where); prev.sri.add(sri ? 'sí' : 'no');
     cdn.set(key, prev);
   };
-  for (const page of list('.', f => f.endsWith('.html'))) {
+  for (const page of ['apps/app/index.html', 'apps/app/privacidad.html', 'apps/portal/portal.html', 'apps/admin/admin.html']) {
     for (const [tag] of read(page).matchAll(/<(?:script|link)\b[^>]*>/gi)) {
       const url = tag.match(/(?:src|href)="([^"]+)"/)?.[1];
       if (url) addCdn(url, page, /\bintegrity=/.test(tag));
     }
   }
   const walk = rel => list(rel).flatMap(f => (isDir(`${rel}/${f}`) ? walk(`${rel}/${f}`) : f.endsWith('.js') ? [`${rel}/${f}`] : []));
-  for (const file of walk('js')) for (const [url] of read(file).matchAll(/https:\/\/cdn\.jsdelivr\.net\/npm\/[^'"`\s)]+/g)) addCdn(url, file, false);
+  for (const file of ['apps/app/js', 'apps/portal/js', 'apps/admin/js', 'packages/ui/src', 'packages/client/src'].flatMap(walk)) for (const [url] of read(file).matchAll(/https:\/\/cdn\.jsdelivr\.net\/npm\/[^'"`\s)]+/g)) addCdn(url, file, false);
 
   const docs = DOCS.filter(exists).map(rel => ({ file: rel, title: (read(rel).match(/^#\s+(.+)$/m) || [])[1] || '' }));
   const skills = list('skills', f => exists(`skills/${f}/SKILL.md`));

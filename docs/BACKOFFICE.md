@@ -1,7 +1,7 @@
 # Backoffice del producto
 
 Panel para el equipo de Growthfy (no para las agencias): cómo va el producto, qué agencias hay y cuánto usan, a quién escribirle, de dónde llegan las visitas y qué reportan las personas.
-Se abre en **`/admin`** (`admin.html`), aparte de la app; con `/admin.html?demo` se ve con datos ficticios, sin base.
+Se abre en **`/admin`** (`apps/admin/admin.html`), aparte de la app; con `/admin.html?demo` se ve con datos ficticios, sin base.
 
 ## Quién entra
 
@@ -24,14 +24,14 @@ Alta del primer administrador (una vez, como `postgres`): `INSERT INTO public.ap
 
 ### Estado de una agencia
 
-Se calcula con el último ingreso de cualquiera de sus personas (`js/admin/model.js`, `agencyStatus`): **Nueva** (creada hace ≤ 7 días), **Activa** (ingresó hace ≤ 14), **En riesgo** (≤ 45), **Inactiva** (más) y **Sin ingresos** (nadie volvió a entrar).
+Se calcula con el último ingreso de cualquiera de sus personas (`apps/admin/js/model.js`, `agencyStatus`): **Nueva** (creada hace ≤ 7 días), **Activa** (ingresó hace ≤ 14), **En riesgo** (≤ 45), **Inactiva** (más) y **Sin ingresos** (nadie volvió a entrar).
 «Activo» se mide con `auth.users.last_sign_in_at`: cuenta cuando la persona inicia sesión (contraseña o enlace), no cuando una sesión abierta se renueva. Para actividad más fina (por ejemplo, última acción dentro de la app) habría que registrar un «visto por última vez».
 
 ## Visitas y privacidad
 
-`js/track.js` llama a `track_visit` (la única función nueva con `EXECUTE` para `anon`) al llegar al ingreso o alta, al crear la agencia y en cada pantalla de la app. Guarda: un id aleatorio por navegador (`localStorage`, `gf:vid`), la pantalla (el nombre del módulo, sin parámetros), el **dominio** de origen, las UTM de la primera visita y el tipo de dispositivo.
+`apps/app/js/track.js` llama a `track_visit` (la única función nueva con `EXECUTE` para `anon`) al llegar al ingreso o alta, al crear la agencia y en cada pantalla de la app. Guarda: un id aleatorio por navegador (`localStorage`, `gf:vid`), la pantalla (el nombre del módulo, sin parámetros), el **dominio** de origen, las UTM de la primera visita y el tipo de dispositivo.
 **No** guarda IP, ni user agent, ni cookies, ni datos de la persona. Respeta «No rastrear» (DNT). Límites: 120 visitas por visitante por hora y 1.500 por minuto en total; se borra lo que tiene más de 400 días. La función nunca falla: si algo no sirve, descarta la visita. Si usás un banner de consentimiento, llamalo antes de `trackVisit`.
-El portal público del cliente (`portal.html`) no registra visitas.
+El portal público del cliente (`apps/portal/portal.html`) no registra visitas.
 
 Para medir campañas, agregá `?utm_source=…&utm_medium=…&utm_campaign=…` a los links que compartas.
 
@@ -48,10 +48,10 @@ Las agencias grandes no paginan: `bo_agencies` y `bo_users` devuelven hasta 5.00
 ## Archivos
 
 ```
-admin.html              la página (menú, secciones, paneles laterales)
-ui/admin.css            marco, KPIs y gráficos (el resto sale de las capas compartidas de ui/ y Basecoat)
-js/admin/main.js        componente de Alpine: sesión, carga por sección, filtros, exportaciones
-js/admin/model.js       funciones puras: estado de agencia, filtros, orden, geometría de gráficos, CSV
-js/admin/demo.js        datos ficticios con la forma de las funciones bo_* (?demo)
-js/track.js             registro de visitas (lo engancha js/main.js)
+apps/admin/admin.html              la página (menú, secciones, paneles laterales)
+apps/admin/ui/admin.css            marco, KPIs y gráficos (el resto sale de las capas compartidas de ui/ y Basecoat)
+apps/admin/js/main.js        componente de Alpine: sesión, carga por sección, filtros, exportaciones
+apps/admin/js/model.js       funciones puras: estado de agencia, filtros, orden, geometría de gráficos, CSV
+apps/admin/js/demo.js        datos ficticios con la forma de las funciones bo_* (?demo)
+apps/app/js/track.js             registro de visitas (lo engancha apps/app/js/main.js)
 ```

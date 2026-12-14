@@ -14,7 +14,7 @@ Lo que existe en el código y la documentación de referencia todavía no mencio
 - Migraciones que no figuran en la tabla de `apps/api/supabase/README.md`: **23 de 82**: `20261114000100_fx_auto`, `20261115000100_billing_entity`, `20261123000100_invite_pending`, `20261125000100_deliverables`, `20261126000100_portal_deliverables`, `20261127000100_connections`, `20261128000100_assistant_external`, `20261129000100_assistant_deliverables`, `20261130000100_assistant_hours_off`, `20261201000100_search_console`, `20261202000100_ga4`, `20261203000100_google_ads`, `20261204000100_meta_ads`, `20261205000100_invoice_issuer_data`, `20261206000100_factura_e`, `20261224000100_creative_studio_phase1`, `20261224000200_creative_studio_phase2`, `20261224000300_creative_studio_phase3`, `20261224000400_creative_studio_phase4`, `20261224000500_creative_studio_images`, `20261224000600_creative_studio_formats`, `20261224000700_creative_studio_polish`, `20261224000800_security_hardening`.
 - Edge Functions que no figuran en `apps/api/supabase/functions/README.md`: **1 de 11**: `creative-studio`.
 
-## Pantallas (21, `js/routes.js`)
+## Pantallas (21, `apps/app/js/routes.js`)
 
 | id | Ruta | Nombre | Grupo | Permiso para verla | Notas |
 |---|---|---|---|---|---|
@@ -40,7 +40,7 @@ Lo que existe en el código y la documentación de referencia todavía no mencio
 | `notifications` | — | Notificaciones | Agencia | — | oculta en el menú |
 | `dev` | `#/dev` | Consola de desarrollo | Desarrollo | — | solo desarrollo |
 
-Cada pantalla es `js/modules/<id>.js` (realApi + demoApi + componente) y `views/<id>.html`. Páginas aparte: `portal.html` (`js/portal/`), `admin.html` (`js/admin/`), `privacidad.html`.
+Cada pantalla es `apps/app/js/modules/<id>.js` (realApi + demoApi + componente) y `apps/app/views/<id>.html`. Páginas aparte: `apps/portal/portal.html` (`apps/portal/js/`), `apps/admin/admin.html` (`apps/admin/js/`), `apps/app/privacidad.html`.
 
 ## Lógica pura (25, `packages/core/src/`)
 
@@ -48,7 +48,7 @@ Cada pantalla es `js/modules/<id>.js` (realApi + demoApi + componente) y `views/
 |---|---|
 | `packages/core/src/agency.js` | Cálculos de agencia: funciones puras, sin DOM ni red. Las usan los módulos, la demo y los tests (tests/agency.test.mjs). |
 | `packages/core/src/agents.js` | Agentes de IA (20261214000100_ai_agents): reglas puras que usan la app, la demo y las pruebas. Los mensajes son los mismos que la base. |
-| `packages/core/src/alert-groups.js` | Agrupación de las alertas de la campana (js/alerts.js): por cliente, o por la entidad cuando no tiene cliente. |
+| `packages/core/src/alert-groups.js` | Agrupación de las alertas de la campana (apps/app/js/alerts.js): por cliente, o por la entidad cuando no tiene cliente. |
 | `packages/core/src/alerts.js` | Reglas de alertas de Growthfy: funciones puras (docs/DATA-MODEL.md → «Alertas»). La demo las corre en el navegador; |
 | `packages/core/src/arca.js` | Factura electrónica de ARCA (ex AFIP): funciones puras, sin red ni dependencias. Ver docs/ARCA.md. |
 | `packages/core/src/assistant.js` | «Conectar con IA»: funciones puras (sin DOM ni core.js, así corren también en Node para los tests). |
@@ -198,7 +198,7 @@ Se aplican en orden de nombre. Última versión: `20261224001400`; una migració
 
 ## Tests
 
-- Node: **60** archivos `tests/*.test.mjs`, más `tests/smoke.mjs` (los corre `npm test`).
+- Node: **61** archivos `tests/*.test.mjs`, más `tests/smoke.mjs` (los corre `npm test`).
 - Navegador: **6** recorridos `tests/*-browser.js` (`invoice-browser.js`, `login-browser.js`, `meta-publish-browser.js`, `profitability-browser.js`, `routes-browser.js`, `views-browser.js`).
 - SQL: **73** archivos `apps/api/supabase/tests/*.test.sql` sobre Postgres embebido (`cd apps/api/supabase/tests/local && npm install && npm test`).
 - De punta a punta con Postgres local: `creative-image-e2e.mjs`, `mcp-e2e.mjs`, `meta-publish-e2e.mjs`, `run.mjs`, `webhook-e2e.mjs`.
@@ -240,10 +240,10 @@ Se aplican en orden de nombre. Última versión: `20261224001400`; una migració
 
 | Paquete | Versión | Dónde | Con SRI |
 |---|---|---|---|
-| `@supabase/supabase-js` | 2.118.0 | `admin.html`, `index.html`, `js/portal/main.js` | no / sí |
-| `alpinejs` | 3.17.5 | `js/alpine.js` | no |
-| `basecoat-css` | 1.1.0 | `admin.html`, `index.html`, `portal.html`, `privacidad.html` | sí |
-| `qrcode-generator` | 1.4.4 | `js/modules/invoices.js` | no |
+| `@supabase/supabase-js` | 2.118.0 | `apps/admin/admin.html`, `apps/app/index.html`, `apps/portal/js/main.js` | no / sí |
+| `alpinejs` | 3.17.5 | `packages/ui/src/alpine.js` | no |
+| `basecoat-css` | 1.1.0 | `apps/admin/admin.html`, `apps/app/index.html`, `apps/app/privacidad.html`, `apps/portal/portal.html` | sí |
+| `qrcode-generator` | 1.4.4 | `apps/app/js/modules/invoices.js` | no |
 
 ## Documentación de referencia
 

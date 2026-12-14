@@ -20,7 +20,7 @@ Probá como un usuario impaciente en el celular, no como el autor que sabe por d
 3. **Ningún control sobra.** Si hay dos botones que hacen lo mismo, o un control cuyo efecto el usuario nunca ve (un select que cambia algo en un PDF que no se muestra), es un defecto de diseño. Reportalo.
 4. **Feedback en cada acción.** Si algo tarda, se ve que está cargando (skeleton o indicador). Navegar "en segundo plano" sin señal en pantalla es un bug.
 5. **Anchos reales.** La vara visual de Growthfy mira 1280 y 390 px (`docs/STYLE-GUIDE.md` §10); sumá 320 y 768 si la pantalla tiene grillas o tablas. `WIDTH=390 node tests/browser-check.mjs '#/<ruta>' --shot <archivo>.png` levanta la demo en Chrome headless. En cada uno, comprobá que no hay scroll horizontal, que no se corta texto y que valores y fechas no se parten en dos líneas.
-6. **Light y dark.** Las dos variantes, con captura de cada una (el tema es la clase `dark` en `<html>`, `js/theme.js`).
+6. **Light y dark.** Las dos variantes, con captura de cada una (el tema es la clase `dark` en `<html>`, `packages/ui/src/theme.js`).
 7. **Estados raros.** Probá vacío (los tres tipos: nunca hubo, filtro, sin permiso), cargando, error, un solo elemento y muchísimos. Cambiá de persona en la demo para ver la pantalla con otros permisos. Para datos extremos, armalos en el `demoApi` de una copia local, sin commitearlos.
 8. **Coherencia de datos.** Lo que dice el resumen coincide con el detalle. No hay listas duplicadas, ni un "compite contra nadie" mientras la lista muestra otra cosa, ni un orden ilógico (por ejemplo "provisional" después de "definitivo").
 9. **El preview es la versión nueva.** Antes de pasar un link, confirmá que el deploy terminó y que muestra el cambio. Si no, avisá.

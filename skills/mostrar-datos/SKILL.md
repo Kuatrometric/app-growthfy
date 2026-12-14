@@ -28,7 +28,7 @@ Un gráfico que se puede leer mal se va a leer mal. Si sugiere una conclusión f
 ### Cómo mostrarlo
 
 6. **Unidades siempre**, con el formato de `docs/STYLE-GUIDE.md` §2: «$» / «US$» / «€» y nunca el código ISO pegado al número; horas `h:mm` en tablas y «12,5 h» en KPIs; «39,4 %».
-7. **Los helpers de formato, no a mano.** `fmtCents` (documentos, con decimales), `fmtCentsShort` (resúmenes, sin decimales), `fmtHours`, `hoursText` y `figParts` (`js/core.js`). Montos en centavos enteros (`*_cents`) y horas en minutos hasta el momento de mostrarlos.
+7. **Los helpers de formato, no a mano.** `fmtCents` (documentos, con decimales), `fmtCentsShort` (resúmenes, sin decimales), `fmtHours`, `hoursText` y `figParts` (`packages/ui/src/core.js`). Montos en centavos enteros (`*_cents`) y horas en minutos hasta el momento de mostrarlos.
 8. **Orden por defecto con sentido.** Fechas de más reciente a más vieja y montos de mayor a menor. Nunca el orden de inserción de la base.
 9. **Fechas como en la guía** («2 nov», «2 nov 2025», «noviembre 2026»; nunca ISO). Para un plazo, la cuenta hecha («Quedan 3 días») acompaña a la fecha.
 10. **Nada de claves internas.** Ni `resp_area_tmp`, ni `settings.tabs.rules`, ni ids de base, ni enums en mayúsculas. Todo valor visible pasa por su etiqueta humana. Si ves una clave de traducción en pantalla, es un bug.
@@ -44,7 +44,7 @@ Un gráfico que se puede leer mal se va a leer mal. Si sugiere una conclusión f
 17. **Gráfico para series y tabla para buscar.** Una serie temporal en tabla no se lee. Un dato puntual en gráfico tampoco.
 
 18. **Partes de un total: la barra mide su porcentaje del total**, aunque se muestren solo las primeras. Si no, la más grande parece el 100%.
-19. **Una card, una cifra y una frase.** La anatomía del KPI es una sola (`.stat` / `.kpi` en `ui/patterns.css`); la cifra va en el color del texto y solo pasa a rojo si es un problema (V26).
+19. **Una card, una cifra y una frase.** La anatomía del KPI es una sola (`.stat` / `.kpi` en `packages/ui/src/patterns.css`); la cifra va en el color del texto y solo pasa a rojo si es un problema (V26).
 20. **Mismo número, misma definición.** Las cifras salen de `packages/core/src/agency.js` y de su réplica en la base (`agency_metrics`, `agency_reports`); una pantalla no recalcula una métrica a su manera.
 21. **Sin dato es «—»** en gris (`.nil`, V17), nunca un cero falso.
 22. **Monedas distintas no se suman sin avisar.** Lo convertido a la moneda de reporte lleva «≈» y, si no es obvio, la moneda original al lado (§2).

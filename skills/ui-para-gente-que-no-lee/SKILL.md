@@ -26,7 +26,7 @@ La persona no lee: escanea. Busca dónde hacer clic, y si dos cosas se ven igual
 11. **Lo que se comparte vive en la URL**: la pantalla, la pestaña y la entidad (`#/<pantalla>/<uuid>`, `packages/core/src/deeplink.js`).
 12. **Light y dark son dos entregas.** Todo ajuste se revisa en los dos temas.
 13. **Movimiento según §9**, con sus tokens (`--dur-1/2/3`). Se anima lo que llega o cambia, nunca lo que solo se vuelve a mostrar, y se respeta «reducir movimiento».
-14. **Formularios:** el botón principal no queda gris por datos que faltan; al guardar se valida, el campo con error se marca (`aria-invalid`) con el texto de qué poner, y el foco va al primero (`focusFirstError` en `js/core.js`). Solo se deshabilita mientras guarda, con «Guardando…».
+14. **Formularios:** el botón principal no queda gris por datos que faltan; al guardar se valida, el campo con error se marca (`aria-invalid`) con el texto de qué poner, y el foco va al primero (`focusFirstError` en `packages/ui/src/core.js`). Solo se deshabilita mientras guarda, con «Guardando…».
 
 ## Lo que no hacemos
 
@@ -36,7 +36,7 @@ Tarjetas dentro de tarjetas, etiquetitas sobre los títulos, gradientes y brillo
 
 | Lo que hace | Qué hacer |
 |---|---|
-| Arma un aviso o un botón con clases propias del módulo | Usar el componente compartido de `ui/` |
+| Arma un aviso o un botón con clases propias del módulo | Usar el componente compartido de `packages/ui/src/` |
 | Pinta la acción principal con un color de marca | Tinta, como dice §8 |
 | Botones de 44 px «porque es mobile first» | `--control-h` (V10) |
 | Trunca un monto con «…» para que entre | Reubicar o achicar, sin recortar (V13) |

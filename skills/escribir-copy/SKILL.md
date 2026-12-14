@@ -21,7 +21,7 @@ Quien usa Growthfy es una agencia en medio del día: quiere cargar horas, factur
 6. **Formatos de la guía (§2)**: «2 nov», «12,5 h», «US$ 1.500/mes + US$ 900 única vez», «39,4 %». Para un plazo, la cuenta hecha («Quedan 3 días») junto a la fecha.
 7. **Nada de jerga interna en pantalla**: ni nombres de tablas, ni ids, ni `tenant`, ni nombres de permisos. Las palabras de la agencia: cliente, proyecto, pieza, factura.
 8. **Señalar no es acusar.** «Factura vencida hace 12 días», no «cliente moroso».
-9. **El mismo texto en todos lados.** Si la demo, el portal y la pantalla con sesión muestran lo mismo, el texto sale de un solo lugar (`LABELS` y `PACE_TEXT` en `js/core.js`, `SEV_LABELS` en `js/alerts.js`, los modelos de `packages/core/src/`).
+9. **El mismo texto en todos lados.** Si la demo, el portal y la pantalla con sesión muestran lo mismo, el texto sale de un solo lugar (`LABELS` y `PACE_TEXT` en `packages/ui/src/core.js`, `SEV_LABELS` en `apps/app/js/alerts.js`, los modelos de `packages/core/src/`).
 
 ### Detalles que delatan descuido
 
@@ -39,4 +39,4 @@ Quien usa Growthfy es una agencia en medio del día: quiere cargar horas, factur
 | Botón «Aceptar» | «Guardar» o «Crear cliente» |
 | «Error 42501» | «No tenés permiso para editar fees. Pedíselo a quien administra la agencia.» |
 | «2026-11-02» | «2 nov» |
-| Un texto nuevo para algo que ya tiene etiqueta | Usar la de `js/core.js` |
+| Un texto nuevo para algo que ya tiene etiqueta | Usar la de `packages/ui/src/core.js` |

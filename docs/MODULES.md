@@ -4,25 +4,25 @@ Growthfy usa módulos registrados, vistas HTML y un modo demo: Basecoat 1.1.0 + 
 Supabase con RLS y un modo demo (`?demo`) que funciona sin backend. Antes de escribir un módulo leé:
 
 - `docs/DATA-MODEL.md`: tablas, columnas, enums, RPC, métricas y alertas. **Es el contrato**: usá exactamente esos nombres.
-- `js/core.js` (helpers, `LABELS`, `register`, `instanceOf`), `packages/core/src/rbac.js` (permisos), `js/shell.js` (store `app`).
+- `packages/ui/src/core.js` (helpers, `LABELS`, `register`, `instanceOf`), `packages/core/src/rbac.js` (permisos), `apps/app/js/shell.js` (store `app`).
 - `packages/core/src/agency.js`: todos los cálculos (consumo, rollover, ingreso, margen, MRR, utilización, facturas, CUIT). **No reimplementes cálculos**: usá estas funciones. Si falta una, escribila en tu módulo como función pura y avisá en tu reporte.
-- `js/demo/db.js` y `js/demo/seed.js`: la base en memoria de la demo y sus datos.
-- Un módulo ya hecho como referencia de estilo (p. ej. `js/modules/projects.js` + `views/projects.html`, `tasks.js`, `team.js`, `reports.js`).
+- `packages/client/src/demo/db.js` y `packages/client/src/demo/seed.js`: la base en memoria de la demo y sus datos.
+- Un módulo ya hecho como referencia de estilo (p. ej. `apps/app/js/modules/projects.js` + `apps/app/views/projects.html`, `tasks.js`, `team.js`, `reports.js`).
 
 ## Archivos de un módulo
 
 | archivo | qué va |
 |---|---|
-| `js/routes.js` | catálogo de rutas, permisos, orden, etiquetas, insignias y nombre de Alpine si difiere del id |
-| `js/modules/<id>.js` | `realApi`, `demoApi`, el componente de Alpine y `register({...})` |
-| `views/<id>.html` | la vista (se monta dentro de `<div data-module="<id>" x-data="<id>">`) |
-| `ui/modules/<archivo>.css` | estilos propios (ya enlazado en `index.html`; ver la lista) |
+| `apps/app/js/routes.js` | catálogo de rutas, permisos, orden, etiquetas, insignias y nombre de Alpine si difiere del id |
+| `apps/app/js/modules/<id>.js` | `realApi`, `demoApi`, el componente de Alpine y `register({...})` |
+| `apps/app/views/<id>.html` | la vista (se monta dentro de `<div data-module="<id>" x-data="<id>">`) |
+| `apps/app/ui/modules/<archivo>.css` | estilos propios (ya enlazado en `apps/app/index.html`; ver la lista) |
 | `tests/<id>.test.mjs` | tests de funciones puras del módulo (opcional, recomendado) |
 
-Hojas de estilo ya enlazadas: `import.css`, `connections.css`, `home.css`, `clients.css`, `projects.css`, `tasks.css`, `time.css`, `billing.css` (facturación + gastos), `team.css` (equipo + configuración), `crm.css` (oportunidades), `proposals.css`, `content.css`, `capacity.css`, `reports.css`, `strategy.css`. El portal público (`portal.html`) usa `ui/portal.css`.
+Hojas de estilo ya enlazadas: `import.css`, `connections.css`, `home.css`, `clients.css`, `projects.css`, `tasks.css`, `time.css`, `billing.css` (facturación + gastos), `team.css` (equipo + configuración), `crm.css` (oportunidades), `proposals.css`, `content.css`, `capacity.css`, `reports.css`, `strategy.css`. El portal público (`apps/portal/portal.html`) usa `apps/portal/ui/portal.css`.
 
-**Cada módulo se queda en sus archivos.** No edites `index.html`, `js/core.js`, `js/shell.js`, `js/main.js`, `packages/core/src/rbac.js`, `js/alerts.js`, `packages/core/src/*`, `js/demo/*`, las capas compartidas de `ui/` (`tokens`, `base`, `components`, `shell`, `patterns`, `states`, `responsive`),
-`ui/icons.svg` ni `docs/*`: los comparten todos. Si necesitás un cambio ahí (un ícono, un dato de demo, una columna),
+**Cada módulo se queda en sus archivos.** No edites `apps/app/index.html`, `packages/ui/src/core.js`, `apps/app/js/shell.js`, `apps/app/js/main.js`, `packages/core/src/rbac.js`, `apps/app/js/alerts.js`, `packages/core/src/*`, `packages/client/src/demo/*`, las capas compartidas de `packages/ui/src/` (`tokens`, `base`, `components`, `shell`, `patterns`, `states`, `responsive`),
+`packages/ui/src/icons.svg` ni `docs/*`: los comparten todos. Si necesitás un cambio ahí (un ícono, un dato de demo, una columna),
 no lo cambies dentro del módulo: proponelo como un cambio aparte, con el diff exacto, para que lo revise quien mantiene esos archivos.
 Mientras tanto, resolvelo dentro de tu módulo (por ejemplo, datos extra de demo creados en tu `demoApi`).
 
@@ -56,8 +56,8 @@ register({ id: 'clients', component: clientsPage,
   search: q => instanceOf('clients')?.search(q) || [], commands: () => instanceOf('clients')?.commands() || [] });
 ```
 
-- Declarar `id`, `path`, `label`, `icon`, `group`, `order` y `permission` en `js/routes.js`. Para un id reservado como `import`, usar también `dataName: 'importPage'`. El id identifica los archivos `js/modules/<id>.js` y `views/<id>.html`.
-- `js/views.js` puede iniciar un controlador para contadores o búsquedas antes de montar su HTML. Durante `init` los elementos de `$refs` pueden faltar. Para un panel sin navegación, usar `await app().readyView(id, true)`.
+- Declarar `id`, `path`, `label`, `icon`, `group`, `order` y `permission` en `apps/app/js/routes.js`. Para un id reservado como `import`, usar también `dataName: 'importPage'`. El id identifica los archivos `apps/app/js/modules/<id>.js` y `apps/app/views/<id>.html`.
+- `apps/app/js/views.js` puede iniciar un controlador para contadores o búsquedas antes de montar su HTML. Durante `init` los elementos de `$refs` pueden faltar. Para un panel sin navegación, usar `await app().readyView(id, true)`.
 - `realApi` habla con Supabase (tablas y RPC de `DATA-MODEL.md`; filtrá siempre por `tenant_id = app().tenant.id`). Las personas se leen de
   `db.from(app().memberTable)`: la vista `member_public` (sin costos) o `member` si la persona ve tarifas (`app().canSeeRates`).
 - `demoApi` tiene **la misma interfaz** y aplica las **mismas reglas y mensajes** que la base (permisos con `requirePerm`, validaciones con `fail('…')`).
@@ -65,9 +65,9 @@ register({ id: 'clients', component: clientsPage,
 - Después de escribir, avisá: `emitChange('client', 'clients')` (tabla y id de tu módulo; emite `gf:data-changed`, recalcula las alertas y refresca otros módulos).
 - Utilidades compartidas, antes de escribir la tuya: dinero en campos `A.toCents` / `A.centsToInput` y fechas en `packages/core/src/agency.js`; `esc`, `toCsv`/`csvCell`
   (neutraliza fórmulas), `waLink`, `telHref`, `cap` y `textOrNull` en `packages/core/src/text.js`; `tid()`, `pick`, `pickCols`, `isDenied`, `functionError` (Edge Functions),
-  `downloadFile`, `shortcutBlocked` (atajos de una tecla), `tabFromKey` y los helpers `time(ts)`/`when(ts)` en `core.js`; arrastre con `dragCard`/`trackPointer` (`js/drag.js`);
-  Alpine con `loadAlpine()` (`js/alpine.js`);
-  `minutesAgo` y `vfail` para la demo en `js/demo/db.js`; «falta la migración» con `this.missingFeature(e, migración)` o `isMissing(e)` (`packages/core/src/errors.js`).
+  `downloadFile`, `shortcutBlocked` (atajos de una tecla), `tabFromKey` y los helpers `time(ts)`/`when(ts)` en `core.js`; arrastre con `dragCard`/`trackPointer` (`apps/app/js/drag.js`);
+  Alpine con `loadAlpine()` (`packages/ui/src/alpine.js`);
+  `minutesAgo` y `vfail` para la demo en `packages/client/src/demo/db.js`; «falta la migración» con `this.missingFeature(e, migración)` o `isMissing(e)` (`packages/core/src/errors.js`).
 - Respuestas viejas: si una carga puede pisarse con otra (cambiar de cliente rápido), usá un contador de generación y descartá las respuestas viejas.
 - Fechas de negocio con `app().today` (zona horaria de la agencia). Nunca `new Date().toISOString().slice(0,10)`.
 - Dinero: en la base y en memoria **centavos enteros** + moneda. Para mostrar: `fmtCents(c, cur)` / `fmtCentsShort(c, cur)`. Para leer un input: `A.toCents(v)`.
@@ -101,7 +101,7 @@ Para abrir otra pantalla usá `if (await app().go(id)) instanceOf(id)?.metodo(..
 
 Links públicos para el cliente: `packages/core/src/share.js` → `shareUrl(token)` arma `<origen>/portal.html#t=<token>` (usalo siempre, no armes la URL a mano).
 
-Las alertas (`js/alerts.js`) usan `openProject`, `openClient`, `openInvoice`, `openTask`, `openDeal`, `openProposal`, `openItem`, `focusMember` y `openTimesheet`.
+Las alertas (`apps/app/js/alerts.js`) usan `openProject`, `openClient`, `openInvoice`, `openTask`, `openDeal`, `openProposal`, `openItem`, `focusMember` y `openTimesheet`.
 
 ## Menú lateral
 
@@ -113,7 +113,7 @@ Las alertas (`js/alerts.js`) usan `openProject`, `openClient`, `openInvoice`, `o
 
 ## Refresco automático (`gf:refresh`)
 
-Las pantallas no tienen botón «Actualizar» en el page-head (los «Reintentar» de un error se quedan). El shell (`js/shell.js` → `startAutoRefresh`) dispara
+Las pantallas no tienen botón «Actualizar» en el page-head (los «Reintentar» de un error se quedan). El shell (`apps/app/js/shell.js` → `startAutoRefresh`) dispara
 `window` → `gf:refresh` con `{ page, reason }` para el módulo activo:
 
 - `reason: 'back'`: al volver a la pestaña o a la ventana después de 60 s o más (`visibilitychange` / `focus`, `REFRESH_AWAY_MS`);
@@ -136,35 +136,35 @@ Las alertas de la campana se recalculan solas cada minuto y además con `reason:
 Horas es un módulo opcional. `app().hoursOn` (en vistas `$store.app.hoursOn`; en un componente conviene un getter `get hoursOn() { return app().hoursOn; }`) dice si la agencia carga horas.
 Con `hoursOn === false` un módulo **no muestra nada que dependa de horas cargadas**: consumo y rollover, utilización, realización, sobreservicio, tarifa efectiva, costo y tarifa por hora, estimaciones, cronómetro ni accesos a Horas. No alcanza con esconder el enlace a la pantalla.
 
-- El proyecto se mide por **entregables**: `A.deliverableProgress(project, period, deliverables, logs, { today })` con las filas de `project_deliverable` y `deliverable_log` (docs/DATA-MODEL.md → «Entregables»). Textos de ritmo: «Atrasado / Al día / Completo»; sin entregables, «Sin entregables definidos». Referencia: `js/modules/projects.js` (`showDl`, `dlTone`) y su pestaña «Entregables».
+- El proyecto se mide por **entregables**: `A.deliverableProgress(project, period, deliverables, logs, { today })` con las filas de `project_deliverable` y `deliverable_log` (docs/DATA-MODEL.md → «Entregables»). Textos de ritmo: «Atrasado / Al día / Completo»; sin entregables, «Sin entregables definidos». Referencia: `apps/app/js/modules/projects.js` (`showDl`, `dlTone`) y su pestaña «Entregables».
 - Leé esas tablas tolerando que no existan (migración sin aplicar) o que falte `proyectos:view`: listas vacías.
 - Los valores guardados que solo sirven con horas (horas incluidas, rollover, umbrales de consumo) se ocultan pero no se borran: al volver a encender Horas reaparecen.
 - `openImport('time')` y los métodos públicos de `time` se ignoran con el módulo apagado.
 
 ## Campana de alertas
 
-`js/alerts.js` agrupa las alertas por cliente con `packages/core/src/alert-groups.js` (funciones puras: de qué cliente es cada alerta por su entidad; si no tiene cliente, por la empresa de la oportunidad o por la entidad).
+`apps/app/js/alerts.js` agrupa las alertas por cliente con `packages/core/src/alert-groups.js` (funciones puras: de qué cliente es cada alerta por su entidad; si no tiene cliente, por la empresa de la oportunidad o por la entidad).
 El índice de clientes se arma con lecturas mínimas de `project`, `invoice`, `task`, `deal`, `proposal`, `content_item` y `client` solo de los ids que faltan (en la demo, de la base en memoria). Las reglas y sus textos no cambian (`packages/core/src/alerts.js` / `current_alerts`).
 Inicio muestra los mismos grupos (`$store.alerts.groups`) y al tocar uno de varias alertas abre la campana con ese grupo desplegado (`openGroup`).
 
-## UI (las clases están en las capas compartidas de `ui/`, ver `docs/STYLE-GUIDE.md` §11)
+## UI (las clases están en las capas compartidas de `packages/ui/src/`, ver `docs/STYLE-GUIDE.md` §11)
 
 - Página: `<section class="page" x-show="$store.app.page === '<id>'">` → `.page-head` (h1 + `p.muted.small` + acciones) → `.toolbar` (`.search-field`, `.segmented`, filtros) → contenido.
 - Métricas: `.stat` / franjas de KPI (`.kpi-*`), estados vacíos `.empty-state` (con ícono, `strong` y una pista de qué hacer), carga con `.skeleton`.
 - Crear/editar: `<dialog class="drawer" data-side="right">` con `article > header / section.drawer-body / footer`. Confirmaciones destructivas: `.alert-dialog`.
 - Botones Basecoat 1.1.0: `class="btn" data-variant="outline|ghost|destructive|secondary" data-size="sm|xs|icon-sm|icon-xs"`; badges `class="badge" data-variant="outline|secondary|destructive"`.
 - Errores: `<div class="alert" data-variant="destructive" role="alert"><svg class="i"><use href="/ui/icons.svg#alert"/></svg><section>…</section></div>`. Avisos en línea: `.alert` con `data-variant="warning|success|destructive"` (sin variante = info), ver STYLE-GUIDE §4. Avisos efímeros: `app().toast('success'|'error'|'info', título, detalle)`.
-- Íconos: `<svg class="i"><use href="/ui/icons.svg#nombre"/></svg>`. Los disponibles están en `ui/icons.svg` (`grep -o 'symbol id="[^"]*"' ui/icons.svg`).
+- Íconos: `<svg class="i"><use href="/ui/icons.svg#nombre"/></svg>`. Los disponibles están en `packages/ui/src/icons.svg` (`grep -o 'symbol id="[^"]*"' packages/ui/src/icons.svg`).
 - Consumo de horas: `<div class="burn pace-warn"><span :style="'width:' + pct + '%'"></span><i :style="'left:' + elapsed + '%'"></i></div>` y `.pace-dot`/`.pace-text` con `pace-ok|warn|over`.
 - Montos: `<span class="money">`; positivos/negativos `.pos`/`.neg`.
-- Gráficos: `js/charts.js` (`curve`, `columns`, `hbars`, `stack100`, `heatmap`, `lanes`), SVG propio, sin librerías (ver su uso en `js/modules/home.js` y `js/modules/reports.js`).
+- Gráficos: `packages/ui/src/charts.js` (`curve`, `columns`, `hbars`, `stack100`, `heatmap`, `lanes`), SVG propio, sin librerías (ver su uso en `apps/app/js/modules/home.js` y `apps/app/js/modules/reports.js`).
   `hbars` acepta `clip: [min, max]` para que un valor extremo no aplaste a los demás (la barra llega al borde con una marca de corte y el rótulo muestra el valor real; lo usa «Margen por cliente» con ±100 %).
 - Móvil primero: tiene que verse bien a 375 px (tablas → tarjetas). Atajos de teclado con `<kbd>` (`/` busca, `c` crea).
 - Textos en español rioplatense (voseo: «Creá», «Elegí»), cortos y concretos. Los errores dicen qué pasó y qué hacer.
 
 ## Cómo probar
 
-1. `node --check js/modules/<id>.js` y `npm test` (tests puros + smoke del servidor).
+1. `node --check apps/app/js/modules/<id>.js` y `npm test` (tests puros + smoke del servidor).
 2. En navegador real (Chrome headless, levanta su propio servidor en un puerto libre; **usá puertos libres, no fijos**):
    ```sh
    node tests/browser-check.mjs '#/clientes'                                  # texto visible + errores de consola
@@ -187,7 +187,7 @@ Inicio muestra los mismos grupos (`$store.alerts.groups`) y al tocar uno de vari
 Todos los paneles (`<dialog class="drawer">` y diálogos con formulario) siguen **la misma receta**. El modelo es Estrategia.
 
 1. **Errores en el campo, no solo al pie.** Cada campo con error lleva `data-invalid="true"` en su `.field` y `aria-invalid="true"` en el control, más un `<p class="field-error" id="…" role="alert">` debajo con el texto (qué pasó y qué hacer). Guardar con errores:
-   marca todos los campos, **lleva la vista al primero y le da el foco** (`focusFirstError(this.$el)` de `js/core.js`, después de `$nextTick`), y muestra un resumen en el pie. Nada de un único `.alert` al final de un panel largo.
+   marca todos los campos, **lleva la vista al primero y le da el foco** (`focusFirstError(this.$el)` de `packages/ui/src/core.js`, después de `$nextTick`), y muestra un resumen en el pie. Nada de un único `.alert` al final de un panel largo.
 2. **Pie del panel** (`footer`): a la izquierda las acciones secundarias/destructivas (Archivar, Eliminar), a la derecha **«Cancelar» + botón primario** en ese orden. El primario dice «Guardar» (editar) o «Crear <cosa>» (alta). Si no se puede guardar, **el botón no se deshabilita en silencio**:
    queda al lado un `<span class="form-summary muted">` que dice por qué («Falta el nombre», «Sin cambios»). Un error de guardado va en `<div class="form-summary" role="alert">` en el mismo pie, con un botón «Ver» que llama a `focusFirstError`.
 3. **Cambios sin guardar.** Cada panel con formulario llama a `guardDialog(dialog, () => this.dirty)` al abrirse. Esc, clic en el fondo, «Cancelar», ✕ y «Cerrar» usan `await closeGuarded(dialog)`: si hay cambios, pregunta «¿Descartar los cambios?». El shell hace lo mismo antes de cambiar de pantalla.

@@ -153,7 +153,7 @@ Desde 20261210000100 hay un tipo nuevo (`task.approved`) y un estado de tarea nu
 
 **Única excepción: `task.approved` y `task.ai_requested` llevan `detail.description`** (y `task.ai_requested` / `task.ai_message`, el mensaje que la persona le escribió a la IA) (el brief que el bot necesita para trabajar la tarea; lo pide el producto).
 Es texto libre que escribe la agencia: puede traer lo que la persona haya escrito ahí. Ningún otro evento lo lleva, y `task.approved` sigue sin
-comentarios, copys, emails de personas, teléfonos, montos ni tokens (`apps/api/supabase/tests/51_task_approved.test.sql`, `53_task_ai.test.sql`). `privacidad.html` (punto 5) lo informa.
+comentarios, copys, emails de personas, teléfonos, montos ni tokens (`apps/api/supabase/tests/51_task_approved.test.sql`, `53_task_ai.test.sql`). `apps/app/privacidad.html` (punto 5) lo informa.
 `task.created` suma `detail.created_by` desde 20261211000100, pero **sin** la descripción (`apps/api/supabase/tests/52_mcp_get_task.test.sql`): para leer el brief
 de una tarea que todavía no se aprobó, el bot usa `get_task` del MCP.
 

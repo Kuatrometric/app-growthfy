@@ -3,10 +3,10 @@
 **Estado al 11 de diciembre de 2026.** Esta es una propuesta de arquitectura. El prototipo está disponible únicamente en la demo. Simula las ejecuciones en el navegador, sin infraestructura remota ni archivos reales. La aplicación con sesión usa Equipo para administrar agentes, permisos, tokens y avisos. Tareas usa los registros de `task_ai_run`. Una asignación por sí sola no confirma que el agente comenzó a trabajar. Los servicios y endpoints de la propuesta requieren implementación y pruebas de aislamiento antes de habilitarse.
 
 Prototipo UI interactivo ya montado:
-- Vista: `views/bots.html` (`Ahora · Bots · Trabajo · Semana` + paneles de corrida, configuración y máquina virtual `/workspace`)
-- Lógica y API: `js/modules/bots.js` y `packages/core/src/bots.js`
-- Estilos: `ui/modules/bots.css`
-- Integración con Tareas y Equipo: `js/modules/tasks.js`, `views/tasks.html`, `js/modules/team.js`, `views/team.html`
+- Vista: `apps/app/views/bots.html` (`Ahora · Bots · Trabajo · Semana` + paneles de corrida, configuración y máquina virtual `/workspace`)
+- Lógica y API: `apps/app/js/modules/bots.js` y `packages/core/src/bots.js`
+- Estilos: `apps/app/ui/modules/bots.css`
+- Integración con Tareas y Equipo: `apps/app/js/modules/tasks.js`, `apps/app/views/tasks.html`, `apps/app/js/modules/team.js`, `apps/app/views/team.html`
 
 ---
 
@@ -123,7 +123,7 @@ growthfy/
 ```
 
 ### Paquetes en `package.json` raíz
-El front (`index.html`, `js/*`, `packages/*/src/*`, `views/*`, `ui/*`) **sigue sin bundler ni dependencias en el navegador** (`tools/build.mjs` solo copia `PUBLIC_DIRS` y `PUBLIC_FILES` a `dist/`, así que `node_modules` nunca va al cliente). Las dependencias de `package.json` las empaqueta Vercel exclusivamente para `/api/bots/*` y `/workflows/*`:
+El front (`apps/app/index.html`, `apps/*/{js,ui,views,assets}/*`, `packages/*/src/*`) **sigue sin bundler ni dependencias en el navegador** (`tools/build.mjs` solo copia `PUBLIC_DIRS` y `ENTRY_PAGES` a `dist/`, así que `node_modules` nunca va al cliente). Las dependencias de `package.json` las empaqueta Vercel exclusivamente para `/api/bots/*` y `/workflows/*`:
 
 ```json
 {

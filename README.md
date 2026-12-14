@@ -42,7 +42,7 @@ Track monthly retainers (included hours, rollover, CPI/USD adjustments) alongsid
 ![Invoicing](docs/screenshots/invoices.png)
 
 ### Public Client Portal
-Shareable no-login portal (`portal.html`) for clients to approve content, review deliverables, check invoices, and monitor ad performance KPIs.
+Shareable no-login portal (`apps/portal/portal.html`) for clients to approve content, review deliverables, check invoices, and monitor ad performance KPIs.
 
 ![Client Portal](docs/screenshots/portal.png)
 
@@ -64,7 +64,7 @@ Shareable no-login portal (`portal.html`) for clients to approve content, review
 | **Content** (Phase 2) | Calendar, week, board, and list views per client; client review and approval workflow via link, comments |
 | **Capacity** (Phase 2) | Planned hours per person and week against capacity, by project, planned vs. actual, over-allocation |
 | **Reports** (Phase 2) | MRR movements, profitability and LTV per client, team realization, sales pipeline, and manually entered performance KPIs |
-| **Client Portal** (Phase 2) | `portal.html`: public page via private link (no login required) to accept proposals, approve content, and view progress, invoices, and KPIs |
+| **Client Portal** (Phase 2) | `apps/portal/portal.html`: public page via private link (no login required) to accept proposals, approve content, and view progress, invoices, and KPIs |
 | **Connect with AI** | Each person creates a personal token (read-only, inheriting their permissions) so Grok, Claude, or ChatGPT can query their agency's data via MCP; view and revoke tokens and assistant activity |
 | **Connections** | External agency services: today, any remote MCP server with a token (stored encrypted and never shown again), with connection testing, exposed tools, and external accounts assigned per client. Google Search Console connects via sign-in (read-only): each site is assigned to a client and its monthly clicks and impressions are synced to client KPIs, on demand and once daily, without overwriting manual entries. The AI assistant can use tools from enabled MCP servers. Google Analytics 4 connects the same way: each property is assigned to a client to sync sessions, key events, and revenue (Website channel). Google Ads too: each ad account (direct or under a manager account) is assigned to a client to sync spend, impressions, clicks, and conversions (Google Ads channel). Meta Ads connects via Facebook sign-in (read-only): spend, impressions, clicks, leads, and purchases per ad account (Meta Ads channel); access expires every ~60 days and refreshes automatically when Meta allows |
 | **Import Data** | Historical clients, projects, hours, and invoices from CSV or pasted from Google Sheets / Excel, with presets for Harvest and ClickUp: column mapping, row-by-row review with localized errors, batched import, and "Undo this import" |
@@ -73,21 +73,23 @@ Shareable no-login portal (`portal.html`) for clients to approve content, review
 ## Structure
 
 ```
-index.html            shell: login / agency signup, menu, ⌘K, bell
-portal.html           public client portal (js/portal/, ui/portal.css)
-admin.html            product backoffice, at /admin (js/admin/, ui/admin.css; app_developer accounts only)
-js/core.js            config, Supabase client, formatting helpers (cents, hours), LABELS, module registry
-js/shell.js           session, current_context, create_agency, navigation, theme, command palette
-js/alerts.js          bell store (rules in packages/core/src/alerts.js)
-js/demo/              in-memory demo database (seed.js: "Impulso Digital" agency)
-js/modules/*.js       one file per module (realApi + demoApi + component)
-views/*.html          view for each module
-ui/                   tokens.css, base, components, shell, patterns, states, responsive, modules/*.css, motion.css, icons.svg
+apps/app/index.html            shell: login / agency signup, menu, ⌘K, bell
+apps/portal/portal.html           public client portal (apps/portal/js/, apps/portal/ui/portal.css)
+apps/admin/admin.html            product backoffice, at /admin (apps/admin/js/, apps/admin/ui/admin.css; app_developer accounts only)
+packages/ui/src/core.js            config, Supabase client, formatting helpers (cents, hours), LABELS (shared by app, portal and backoffice)
+apps/app/js/core.js            re-exports the above and holds the module registry (modules, register)
+packages/ui/src/               shared CSS (tokens, base, components, shell, patterns, states, responsive, motion), icons.svg, Alpine, motion, charts, theme, assets/ (logos)
+apps/app/ui/                  legal.css and modules/*.css (one sheet per module)
+apps/app/js/shell.js           session, current_context, create_agency, navigation, theme, command palette
+apps/app/js/alerts.js          bell store (rules in packages/core/src/alerts.js)
+packages/client/src/demo/              in-memory demo database (seed.js: "Impulso Digital" agency)
+apps/app/js/modules/*.js       one file per module (realApi + demoApi + component)
+apps/app/views/*.html          view for each module
 tools/                local server, build, inventory and smoke scripts; tools/site.mjs holds the public config and CSP
 packages/core/src/    pure business rules, no DOM or network (agency.js: consumption, rollover, margin, MRR, invoices, CUIT) and rbac.js (module:action permissions, matching the database)
 packages/connectors/src/  GA4, Google Ads, Meta Ads, Search Console, MCP client and connection rules
 packages/mcp/src/         MCP server logic (protocol, tools, validation); the mcp Edge Function is a thin layer over it
-apps/                 monorepo skeleton (apps = deployed, packages = imported); empty for now
+apps/                 deployed: app, portal, admin and api (apps/api/supabase). packages/ = imported: core, client, connectors, mcp, ui. The browser URLs mirror the repo paths (/apps/app/js/…, /packages/ui/src/…); the pages are served at /, /portal.html, /admin and /privacidad.html
 supabase/             migrations, rollbacks, SQL tests, Edge Functions (apps/api/supabase/functions/_shared/ is generated from packages/ by tools/sync-shared.mjs: do not edit)
 tests/                pure tests (node --test), server smoke tests, and browser-check (headless Chrome)
 ```
@@ -114,6 +116,6 @@ PAGE='/portal.html?demo' node tests/browser-check.mjs '#t=demo-portal-4-k7Qx2pLm
 ## Deploy (not yet published)
 
 `node tools/build.mjs` builds `dist/`, with `config.js` and `_headers`, for Vercel, Cloudflare Pages, or Netlify. `node tools/build.mjs --demo` builds demo-only.
-`vercel.json` already includes the build command and headers; regenerate it with `node tools/build.mjs --write-vercel`. You must regenerate it whenever an inline script changes (the theme script in `index.html`): CSP authorizes it by hash and `tests/csp.test.mjs` fails if it doesn't match.
+`vercel.json` already includes the build command and headers; regenerate it with `node tools/build.mjs --write-vercel`. You must regenerate it whenever an inline script changes (the theme script in `apps/app/index.html`): CSP authorizes it by hash and `tests/csp.test.mjs` fails if it doesn't match.
 Vercel skips `pr-assets/*` branches (used only to store PR screenshots): `git.deploymentEnabled` in `vercel.json`.
 Before production: apply migrations (see [apps/api/supabase/README.md](apps/api/supabase/README.md)), configure Auth (redirect URLs and SMTP), and deploy the `invite-member` Edge Function.
