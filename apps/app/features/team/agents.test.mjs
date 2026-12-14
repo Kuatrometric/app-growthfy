@@ -9,6 +9,8 @@ const AI = await import('../../../../packages/core/src/task-ai.js');
 const { CATEGORIES } = await import('../../../../packages/core/src/alerts.js');
 const SQL = readFileSync(new URL('../../../../apps/api/supabase/migrations/20261214000100_ai_agents.sql', import.meta.url), 'utf8');
 const read = f => readFileSync(new URL('../../../../' + f, import.meta.url), 'utf8');
+// La pantalla más su API (packages/client/src/<id>/: real.js, demo.js, model.js), si ya se mudó.
+const withClient = f => { const id = f.split('/').at(-2); return [f, ...['real', 'demo', 'model'].map(x => `packages/client/src/${id}/${x}.js`)].map(p => { try { return read(p); } catch { return ''; } }).join('\n'); };
 
 test('los mismos mensajes que la base y que la Edge Function connections', () => {
   for (const k of ['name', 'owner', 'role', 'dup', 'url']) assert.ok(SQL.includes(G.MSG[k]), k);
@@ -53,7 +55,7 @@ test('sin alertas especiales de la IA (20261215000100): avisa la @mención del a
 test('la app no muestra a los agentes como personas (selectores, capacidad, horas, equipo)', () => {
   for (const f of ['apps/app/features/crm/crm.js', 'apps/app/features/content/content.js', 'apps/app/features/clients/clients.js', 'apps/app/features/projects/projects.js', 'apps/app/features/strategy/strategy.js', 'apps/app/features/time/time.js',
     'apps/app/features/capacity/capacity.js', 'apps/app/features/import/import.js']) {
-    const s = read(f);
+    const s = withClient(f);
     assert.match(s, /\.eq\('kind', 'human'\)/, f + ': la consulta real sin agentes');
     assert.match(s, /m\.kind !== 'ai'/, f + ': la demo sin agentes');
   }

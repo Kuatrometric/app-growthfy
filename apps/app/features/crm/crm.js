@@ -6,24 +6,16 @@
 //  * crm:manage → crea, edita, mueve (RPC move_deal), archiva y carga actividad. Crear el cliente al ganar pide además clientes:manage.
 //  * crm:manage + agencia:manage (dueño o dirección) → elimina para siempre, archivada o no (RPC delete_deal; una ganada no: se archiva).
 // Los cálculos del pipeline son los de packages/core/src/agency.js (STAGE_PROBABILITY, isOpenDeal, pipelineStats, convert).
-import { app, emitChange, cfg, demo, db, check, store, helpers, register, instanceOf, LABELS, CURRENCIES, guardDialog, closeGuarded, focusFirstError, shortcutBlocked, tabFromKey } from '../../js/core.js';
-import { table, requirePerm, demoHas, demoSettings, delay, fail, demoMeId, nowIso, demoToday, vfail } from '../../../../packages/client/src/demo/db.js';
+import { app, emitChange, cfg, store, helpers, register, instanceOf, LABELS, CURRENCIES, guardDialog, closeGuarded, focusFirstError, shortcutBlocked, tabFromKey } from '../../js/core.js';
 import * as A from '../../../../packages/core/src/agency.js';
 import { dragCard } from '../../js/drag.js';
 import { waLink, telHref, textOrNull } from '../../../../packages/core/src/text.js';
-import { newClientFromDeal } from '../../../../packages/core/src/proposals.js';
-import { insertClientFromDeal, linkDealActivities } from '../../../../packages/client/src/demo/convert.js';
-import { CRM_ADMIN, isCrmAdmin, dealDeleteImpact, dealDeleteText, dealBlockedText, dealConfirmText, confirmsName, proposalAccepted, NO_DEAL_DELETE, MIGRATION as DELETE_MIGRATION } from '../../../../packages/core/src/delete.js';
+import { isCrmAdmin, dealDeleteText, confirmsName, MIGRATION as DELETE_MIGRATION } from '../../../../packages/core/src/delete.js';
+import { api } from '../../../../packages/client/src/crm/index.js';
+import { ACT_KINDS, CLOSED_STAGES, KINDS, MANAGE, NO_EDIT, OPEN_STAGES, REASONS, SOURCES, STAGES, VIEW, dealIssues, movePatch, validateDeal, validateDealActivity } from '../../../../packages/client/src/crm/model.js';
+export { clientFromDeal, validateMove } from '../../../../packages/client/src/crm/demo.js';
+export { CLOSED_STAGES, OPEN_STAGES, STAGES, dealIssues, movePatch, probabilityFor, validateDeal, validateDealActivity } from '../../../../packages/client/src/crm/model.js';
 
-const VIEW = 'crm:view', MANAGE = 'crm:manage';
-const NO_VIEW = 'No tenés permiso para ver oportunidades.';
-const NO_EDIT = 'No tenés permiso para editar oportunidades.';
-const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-export const OPEN_STAGES = ['lead', 'qualified', 'proposal', 'negotiation'];
-export const CLOSED_STAGES = ['won', 'lost'];
-export const STAGES = [...OPEN_STAGES, ...CLOSED_STAGES];
-const SOURCES = Object.keys(LABELS.dealSource), KINDS = Object.keys(LABELS.valueKind), REASONS = Object.keys(LABELS.lostReason);
-const ACT_KINDS = Object.keys(LABELS.activityKind);
 export const STALE_DAYS = 14;
 
 // ---------------------------------------------------------------- funciones puras (apps/app/features/crm/crm.test.mjs)
@@ -34,13 +26,6 @@ export function positionBetween(prev, next) {
   if (a == null) return b - 1;
   if (b == null) return a + 1;
   return (a + b) / 2;
-}
-/** Probabilidad al cambiar de etapa: ganado 100, perdido 0; si nunca se tocó (igual a la de su etapa), la de la etapa nueva. */
-export function probabilityFor(deal, stage) {
-  if (stage === 'won' || stage === 'lost') return A.STAGE_PROBABILITY[stage];
-  const p = Number(deal?.probability);
-  const untouched = !Number.isFinite(p) || p === A.STAGE_PROBABILITY[deal?.stage];
-  return untouched ? A.STAGE_PROBABILITY[stage] : p;
 }
 /** Motivo de pérdida tal como se guarda: «precio» o «precio: eligieron un freelancer». */
 export function composeLostReason(code, detail) {
@@ -55,21 +40,6 @@ export function parseLostReason(v) {
   if (REASONS.includes(head)) return { code: head, detail: rest, label: LABELS.lostReason[head] + (rest ? ' · ' + rest : '') };
   return { code: 'otro', detail: s, label: s };
 }
-/** Valida un movimiento (lo mismo que move_deal). Devuelve el mensaje o ''. */
-export function validateMove(deal, stage, lostReason) {
-  if (!STAGES.includes(stage)) return 'Elegí una etapa válida.';
-  if (deal?.archived_at) return 'La oportunidad está archivada: restaurala para moverla.';
-  if (stage === 'lost' && !String(lostReason || '').trim()) return 'Para marcarla como perdida indicá el motivo.';
-  return '';
-}
-/** Cambios que aplica move_deal: etapa, orden, probabilidad y fechas de cierre. */
-export function movePatch(deal, stage, position, lostReason, now = new Date().toISOString()) {
-  const p = { stage, position, probability: probabilityFor(deal, stage) };
-  if (stage === 'won') Object.assign(p, { won_at: deal.stage === 'won' && deal.won_at ? deal.won_at : now, lost_at: null, lost_reason: null });
-  else if (stage === 'lost') Object.assign(p, { lost_at: deal.stage === 'lost' && deal.lost_at ? deal.lost_at : now, won_at: null, lost_reason: String(lostReason).trim() });
-  else Object.assign(p, { won_at: null, lost_at: null, lost_reason: null });
-  return p;
-}
 /** Fila de `deal` lista para guardar a partir del formulario (sin etapa: la etapa se cambia con move_deal). */
 export function normalizeDeal(d) {
   const value = typeof d.value_cents === 'number' ? d.value_cents : A.toCents(d.value);
@@ -80,36 +50,6 @@ export function normalizeDeal(d) {
     value_cents: value == null ? 0 : value, currency: (textOrNull(d.currency) || 'USD').toUpperCase(), value_kind: d.value_kind || 'monthly',
     probability: prob, expected_close_on: d.expected_close_on || null, owner_id: d.owner_id || null, notes: textOrNull(d.notes),
   };
-}
-/** Todos los problemas de una fila normalizada, en el orden de la pantalla: [{ field, message }]. */
-export function dealIssues(r) {
-  const out = [], add = (field, message) => out.push({ field, message });
-  if (!r.title || r.title.length < 2) add('title', 'Escribí el título de la oportunidad (al menos 2 caracteres).');
-  else if (r.title.length > 200) add('title', 'El título puede tener hasta 200 caracteres.');
-  if (!r.client_id && !r.company_name) add('company_name', 'Elegí un cliente existente o escribí el nombre de la empresa.');
-  else if (r.company_name && r.company_name.length > 160) add('company_name', 'El nombre de la empresa puede tener hasta 160 caracteres.');
-  if (r.contact_name && r.contact_name.length > 120) add('contact_name', 'El nombre del contacto puede tener hasta 120 caracteres.');
-  if (r.contact_email && !EMAIL.test(r.contact_email)) add('contact_email', 'Revisá el email: tiene que ser como nombre@empresa.com.');
-  if (r.contact_phone && r.contact_phone.replace(/\D/g, '').length < 6) add('contact_phone', 'Revisá el teléfono: tiene muy pocos dígitos.');
-  if (!SOURCES.includes(r.source)) add('source', 'Elegí de dónde vino la oportunidad.');
-  if (!Number.isInteger(r.value_cents) || r.value_cents < 0) add('value', 'El valor tiene que ser un número mayor o igual a 0.');
-  if (!/^[A-Z]{3}$/.test(r.currency || '')) add('currency', 'Elegí la moneda.');
-  if (!KINDS.includes(r.value_kind)) add('value_kind', 'Elegí si el valor es mensual o puntual.');
-  if (r.probability == null || !Number.isInteger(r.probability) || r.probability < 0 || r.probability > 100) add('probability', 'La probabilidad va de 0 a 100 (número entero).');
-  if (r.notes && r.notes.length > 4000) add('notes', 'Las notas pueden tener hasta 4000 caracteres.');
-  return out;
-}
-/** Valida una fila normalizada. Devuelve el primer problema { field, message } o null. */
-export const validateDeal = r => dealIssues(r)[0] || null;
-export function validateDealActivity(a, now = Date.now()) {
-  const body = String(a.body ?? '').trim();
-  if (!ACT_KINDS.includes(a.kind)) return 'Elegí el tipo de registro.';
-  if (!body) return 'Escribí qué pasó (un resumen alcanza).';
-  if (body.length > 4000) return 'El registro puede tener hasta 4000 caracteres.';
-  const t = Date.parse(a.happened_at);
-  if (!Number.isFinite(t)) return 'Revisá la fecha y la hora.';
-  if (t > now + 5 * 60e3) return 'La fecha no puede ser futura.';
-  return '';
 }
 /** Días sin actividad (last_activity_at o, si no hay, created_at). */
 export function idleDays(deal, today) {
@@ -191,131 +131,6 @@ export function foreignTotals(list, currency) {
   }
   return [...m.values()];
 }
-/** Cliente a crear al ganar una oportunidad sin cliente (como accept_proposal). */
-// Cliente nuevo desde una oportunidad: la misma regla que la base (win_deal / accept_proposal) y que Propuestas.
-export const clientFromDeal = d => newClientFromDeal(d, { currency: d.currency });
-
-// ---------------------------------------------------------------- API real (Supabase)
-const PROPOSAL_COLS = 'id, deal_id, client_id, number, title, status, currency, valid_until, monthly_cents, one_off_cents, created_at';
-const realApi = {
-  async board(tid) {
-    const [deals, members, clients, proposals, rates] = await Promise.all([
-      db.from('deal').select('*').eq('tenant_id', tid).order('position'),
-      db.from(app().memberTable).select('id, name, title, active').eq('tenant_id', tid).eq('kind', 'human').order('name'),   // sin los agentes de IA
-      app().has('clientes:view') ? db.from('client').select('id, name, currency, archived_at').eq('tenant_id', tid).eq('is_internal', false).order('name') : null,
-      db.from('proposal').select(PROPOSAL_COLS).eq('tenant_id', tid).not('deal_id', 'is', null),
-      db.from('fx_rate').select('currency, on_date, rate').eq('tenant_id', tid),
-    ]);
-    return { deals: check(deals), members: members.error ? [] : members.data, clients: clients && !clients.error ? clients.data : [],
-      proposals: proposals.error ? [] : proposals.data, rates: rates.error ? [] : rates.data };
-  },
-  async create(tid, row) { return check(await db.from('deal').insert({ ...row, tenant_id: tid }).select().single()); },
-  async update(tid, id, row) { return check(await db.from('deal').update(row).eq('tenant_id', tid).eq('id', id).select().single()); },
-  async move(tid, id, stage, position, lostReason) {
-    check(await db.rpc('move_deal', { p_deal_id: id, p_stage: stage, p_position: position, p_lost_reason: lostReason || null }));
-    return check(await db.from('deal').select('*').eq('tenant_id', tid).eq('id', id).single());
-  },
-  /** Ganar: move_deal y, si se pide, crear el cliente (con su contacto) y colgarle la oportunidad. */
-  /** Ganar en una sola transacción (RPC win_deal): mueve el deal y, si se pide, crea el cliente con su contacto principal. */
-  async win(tid, id, position, { createClient } = {}) {
-    const r = check(await db.rpc('win_deal', { p_deal_id: id, p_position: position, p_create_client: !!createClient }));
-    return { deal: r.deal, client: r.client || null };
-  },
-  async setArchived(tid, id, archived) { return check(await db.from('deal').update({ archived_at: archived ? new Date().toISOString() : null }).eq('tenant_id', tid).eq('id', id).select().single()); },
-  async activity(tid, id) { return check(await db.from('activity').select('*').eq('tenant_id', tid).eq('deal_id', id).order('happened_at', { ascending: false }).limit(200)); },
-  async addActivity(tid, row, meId) {
-    // last_activity_at lo actualiza un trigger de la base
-    return check(await db.from('activity').insert({ ...row, client_id: null, tenant_id: tid, author_id: meId }).select().single());
-  },
-  async reload(tid, id) { return check(await db.from('deal').select('*').eq('tenant_id', tid).eq('id', id).single()); },
-  async deletePreview(tid, id) { return check(await db.rpc('deal_delete_preview', { p_id: id })); },
-  async remove(tid, id, confirm) { return check(await db.rpc('delete_deal', { p_id: id, p_confirm: confirm || null })); },
-};
-
-// ---------------------------------------------------------------- API de la demo (mismas reglas y mensajes)
-const own = id => { const r = table('deal').get(id); if (!r) fail('No existe o no tenés acceso.', 'P0002'); return r; };
-const demoApi = {
-  async board() {
-    await delay(); requirePerm(VIEW, NO_VIEW);
-    return {
-      deals: table('deal').list(),
-      members: table('member').list(m => m.kind !== 'ai').map(({ id, name, title, active }) => ({ id, name, title, active })).sort((a, b) => a.name.localeCompare(b.name, 'es')),
-      clients: demoHas('clientes:view') ? table('client').list(c => !c.is_internal).map(({ id, name, currency, archived_at }) => ({ id, name, currency, archived_at })) : [],
-      proposals: table('proposal').list(p => p.deal_id).map(({ id, deal_id, client_id, number, title, status, currency, valid_until, monthly_cents, one_off_cents, created_at }) =>
-        ({ id, deal_id, client_id, number, title, status, currency, valid_until, monthly_cents, one_off_cents, created_at })),
-      rates: table('fx_rate').list(),
-    };
-  },
-  async create(_, row) {
-    await delay(); requirePerm(MANAGE, NO_EDIT); vfail(validateDeal(row));
-    if (!OPEN_STAGES.includes(row.stage)) fail('Una oportunidad nueva arranca en una etapa abierta.');
-    if (row.client_id && !table('client').get(row.client_id)) fail('El cliente elegido no existe.', 'P0002');
-    return table('deal').insert({ lost_reason: null, won_at: null, lost_at: null, last_activity_at: null, archived_at: null, ...row });
-  },
-  async update(_, id, row) {
-    await delay(); requirePerm(MANAGE, NO_EDIT); const d = own(id);
-    if (d.archived_at) fail('La oportunidad está archivada: restaurala para editarla.');
-    vfail(validateDeal(row)); return table('deal').update(id, row);
-  },
-  async move(_, id, stage, position, lostReason) {
-    await delay(160); requirePerm(MANAGE, NO_EDIT); const d = own(id);
-    vfail(validateMove(d, stage, lostReason));
-    if (!Number.isFinite(position)) fail('Posición inválida.');
-    return table('deal').update(id, movePatch(d, stage, position, lostReason));
-  },
-  async win(_, id, position, { createClient } = {}) {
-    await delay(220); requirePerm(MANAGE, NO_EDIT); const d = own(id);
-    vfail(validateMove(d, 'won'));
-    const makeClient = createClient && !d.client_id;
-    if (makeClient) {
-      requirePerm('clientes:manage', 'No tenés permiso para crear clientes: pedile a quien administra la agencia «Crear y editar clientes».');
-      if (!clientFromDeal(d).name) fail('Falta el nombre de la empresa para crear el cliente.');
-    }
-    // todo junto o nada: las validaciones van antes de escribir
-    let client = null;
-    if (makeClient) {
-      client = insertClientFromDeal(d, { currency: d.currency, today: demoToday() });   // misma regla que win_deal y accept_proposal
-    }
-    const deal = table('deal').update(id, { ...movePatch(d, 'won', position), ...(client ? { client_id: client.id } : {}) });
-    if (deal.client_id) linkDealActivities(id, deal.client_id);
-    return { deal, client };
-  },
-  async setArchived(_, id, archived) { await delay(150); requirePerm(MANAGE, NO_EDIT); own(id); return table('deal').update(id, { archived_at: archived ? nowIso() : null }); },
-  async activity(_, id) {
-    await delay(140); requirePerm(VIEW, NO_VIEW);
-    return table('activity').list(a => a.deal_id === id).sort((a, b) => String(b.happened_at).localeCompare(String(a.happened_at)));
-  },
-  async addActivity(_, row) {
-    await delay(); requirePerm(MANAGE, NO_EDIT); own(row.deal_id); vfail(validateDealActivity(row));
-    const a = table('activity').insert({ ...row, client_id: null, author_id: demoMeId() });
-    // lo mismo que el trigger de la base: la actividad más reciente manda
-    const d = own(row.deal_id);
-    if (!d.last_activity_at || a.happened_at > d.last_activity_at) table('deal').update(d.id, { last_activity_at: a.happened_at });
-    return a;
-  },
-  async reload(_, id) { await delay(40); return own(id); },
-  async deletePreview(_, id) { await delay(120); CRM_ADMIN.forEach(p => requirePerm(p, NO_DEAL_DELETE)); return demoDealImpact(id); },
-  async remove(_, id, confirm) {
-    await delay(150); CRM_ADMIN.forEach(p => requirePerm(p, NO_DEAL_DELETE));
-    const imp = demoDealImpact(id), d = own(id);
-    if (!imp.can_delete) fail(dealBlockedText(imp), '23503');
-    if (imp.confirm_required && !confirmsName(confirm, d.title)) fail(dealConfirmText(d.title), '22023');
-    // Lo mismo que delete_deal: las propuestas no aceptadas con ítems y links; las aceptadas y la actividad del cliente quedan sin oportunidad.
-    const drop = (t, pred) => table(t).list(pred).forEach(x => table(t).remove(x.id));
-    const props = new Set(table('proposal').list(p => p.deal_id === id && !proposalAccepted(p)).map(p => p.id));
-    drop('proposal_item', i => props.has(i.proposal_id)); drop('share_link', l => props.has(l.proposal_id)); drop('proposal', p => props.has(p.id));
-    table('proposal').list(p => p.duplicated_from && !table('proposal').get(p.duplicated_from)).forEach(p => table('proposal').update(p.id, { duplicated_from: null }));
-    table('proposal').list(p => p.deal_id === id).forEach(p => table('proposal').update(p.id, { deal_id: null }));
-    drop('activity', a => a.deal_id === id && !a.client_id);
-    table('activity').list(a => a.deal_id === id).forEach(a => table('activity').update(a.id, { deal_id: null }));
-    table('deal').remove(id);
-    return { ...imp, deleted: true };
-  },
-};
-function demoDealImpact(id) {
-  return dealDeleteImpact(own(id), Object.fromEntries(['activity', 'proposal', 'proposal_item', 'share_link'].map(t => [t, table(t).list()])));
-}
-const api = () => (demo ? demoApi : realApi);
 
 // ---------------------------------------------------------------- componente
 const localInput = (d = new Date()) => { const p = n => String(n).padStart(2, '0'); return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}`; };

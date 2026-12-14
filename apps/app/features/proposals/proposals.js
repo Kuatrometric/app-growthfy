@@ -1,63 +1,22 @@
 // Módulo Propuestas: presupuestos con ítems mensuales (retainer) y puntuales, envío por link privado, respuesta interna
 // (aceptada / rechazada) y conversión en cliente + proyectos. Contrato: docs/DATA-MODEL.md → Fase 2 (proposal, proposal_item,
 // share_link y las RPC send_proposal, accept_proposal, reject_proposal, duplicate_proposal, create_share_link, revoke_share_link).
-import { app, emitChange, cfg, demo, db, check, helpers, register, instanceOf, LABELS, CURRENCIES, guardDialog, closeGuarded, focusFirstError, tid, pickCols, shortcutBlocked, isDenied } from '../../js/core.js';
-import { table, requirePerm, delay, fail, demoToday, demoMeId, demoSettings, nowIso, ONBOARDING_TEMPLATE } from '../../../../packages/client/src/demo/db.js';
-import { shareUrl, newToken } from '../../../../packages/core/src/share.js';
+import { app, emitChange, cfg, demo, helpers, register, instanceOf, LABELS, CURRENCIES, guardDialog, closeGuarded, focusFirstError, shortcutBlocked, isDenied } from '../../js/core.js';
+import { shareUrl } from '../../../../packages/core/src/share.js';
 import * as A from '../../../../packages/core/src/agency.js';
-import { applyConversion } from '../../../../packages/client/src/demo/convert.js';
-import { proposalDeleteImpact, proposalDeleteText, proposalBlockedText, proposalConfirmText, canDeleteProposal, confirmsName, NO_PROPOSAL_ADMIN, MIGRATION as DELETE_MIGRATION } from '../../../../packages/core/src/delete.js';
-
-const VIEW = 'crm:view', MANAGE = 'crm:manage';
-const NO_PERM = 'No tenés permiso para gestionar propuestas.';
+import { proposalDeleteText, canDeleteProposal, confirmsName, MIGRATION as DELETE_MIGRATION } from '../../../../packages/core/src/delete.js';
 
 // ---------------------------------------------------------------- funciones puras (apps/app/features/proposals/proposals.test.mjs)
 // MSG, startOnFor, endOnFor, acceptError, rejectError y buildConversion viven en packages/core/src/proposals.js (los usan también el portal y Oportunidades).
 export { MSG, startOnFor, endOnFor, acceptError, rejectError, buildConversion, REJECT_CODES, rejectInputError, rejectDealEffect, buildRejection } from '../../../../packages/core/src/proposals.js';
-import { MSG, acceptError, rejectError, buildConversion, REJECT_CODES, rejectInputError, rejectDealEffect, buildRejection, serviceDetails, taxBreakdown, docAgency, pageFooterCss, preloadImage } from '../../../../packages/core/src/proposals.js';
+import { acceptError, rejectError, buildConversion, REJECT_CODES, rejectInputError, rejectDealEffect, serviceDetails, taxBreakdown, docAgency, pageFooterCss, preloadImage } from '../../../../packages/core/src/proposals.js';
 import { brandMark, contactLines } from '../../../../packages/core/src/brand.js';
+import { api } from '../../../../packages/client/src/proposals/index.js';
+import { MANAGE, NO_PERM, VIEW, activeLink, itemIssue, linkExpiry, proposalIssues } from '../../../../packages/client/src/proposals/model.js';
+export { duplicateOf, nextNumber, proposalError } from '../../../../packages/client/src/proposals/demo.js';
+export { activeLink, itemIssue, proposalIssues } from '../../../../packages/client/src/proposals/model.js';
 
-/** Problema de un ítem (ya parseado: quantity/unit_cents/hours_minutes son número, null = vacío, NaN = no se entiende): { field, message } o null. */
-export function itemIssue(it, i) {
-  const n = `Ítem ${i + 1}: `, title = String(it.title || '').trim(), bad = (field, message) => ({ field, message: n + message });
-  if (!['retainer', 'one_off'].includes(it.kind)) return bad('kind', 'elegí si es mensual o puntual.');
-  if (title.length < 2) return bad('title', 'escribí el título (al menos 2 caracteres).');
-  if (title.length > 200) return bad('title', 'el título puede tener hasta 200 caracteres.');
-  if (it.quantity == null || Number.isNaN(it.quantity) || !(it.quantity > 0)) return bad('qty', 'la cantidad tiene que ser mayor a cero.');
-  if (it.unit_cents == null || Number.isNaN(it.unit_cents) || it.unit_cents < 0) return bad('unit', 'revisá el precio unitario.');
-  if (Number.isNaN(it.hours_minutes) || (it.hours_minutes != null && it.hours_minutes < 0)) return bad('hours', 'revisá las horas (por ejemplo 40 o 40:30).');
-  if (it.kind === 'retainer') {
-    if (it.rollover !== 'none' && !it.hours_minutes) return bad('hours', 'para pasar horas al mes siguiente, indicá las horas incluidas por mes.');
-    if (it.adjust_index !== 'none' && !(Number.isInteger(it.adjust_every_months) && it.adjust_every_months >= 1 && it.adjust_every_months <= 24))
-      return bad('every', 'indicá cada cuántos meses se ajusta el fee (de 1 a 24).');
-    if (it.duration_months != null && !(Number.isInteger(it.duration_months) && it.duration_months >= 1 && it.duration_months <= 60))
-      return bad('duration', 'la permanencia mínima va de 1 a 60 meses.');
-  }
-  return null;
-}
 export const itemError = (it, i) => itemIssue(it, i)?.message || '';
-/** Todos los problemas del borrador, en el orden de la pantalla: [{ field, message, index? }]. `sending` agrega las reglas de envío. */
-export function proposalIssues(f, { sending = false, today } = {}) {
-  const out = [], add = (field, message, index) => out.push(index == null ? { field, message } : { field, message, index });
-  const title = String(f.title || '').trim();
-  if (title.length < 2) add('title', 'Escribí el título de la propuesta (al menos 2 caracteres).');
-  else if (title.length > 200) add('title', 'El título puede tener hasta 200 caracteres.');
-  if (!/^[A-Z]{3}$/.test(f.currency || '')) add('currency', 'Elegí la moneda.');
-  const tax = Number(f.tax_pct);
-  if (f.tax_pct === '' || f.tax_pct == null || !Number.isFinite(tax) || tax < 0 || tax > 100) add('tax', 'El IVA tiene que estar entre 0 y 100 %.');
-  if (sending && f.valid_until && today && f.valid_until < today) add('valid_until', 'La fecha de validez ya pasó: elegí una nueva.');
-  for (const [i, it] of (f.items || []).entries()) { const e = itemIssue(it, i); if (e) add(e.field, e.message, i); }
-  if (sending) {
-    if (!(f.items || []).length) add('items', 'Agregá al menos un ítem antes de enviar.');
-    else if (!out.some(x => x.index != null)) {
-      const t = A.proposalTotals(f.items);
-      if (!(t.monthly_cents + t.one_off_cents > 0)) add('unit', 'El total de la propuesta tiene que ser mayor a cero para enviarla.', 0);
-    }
-  }
-  return out;
-}
-/** Validación del borrador: el primer mensaje, o ''. */
-export const proposalError = (f, opts) => proposalIssues(f, opts)[0]?.message || '';
 
 /** Ítem listo para guardar: limpia los campos que no aplican al tipo y calcula el importe. */
 export function normalizeItem(it, position) {
@@ -69,17 +28,6 @@ export function normalizeItem(it, position) {
     adjust_every_months: adjust !== 'none' ? (it.adjust_every_months ?? null) : null, duration_months: retainer ? (it.duration_months ?? null) : null };
 }
 
-/** Copia de una propuesta como borrador nuevo (duplicate_proposal). */
-export function duplicateOf(p, items, number) {
-  const head = { deal_id: p.deal_id, client_id: p.client_id, number, title: p.title, status: 'draft', currency: p.currency, valid_until: null, intro: p.intro,
-    terms: p.terms, tax_pct: p.tax_pct, monthly_cents: p.monthly_cents, one_off_cents: p.one_off_cents, sent_at: null, viewed_at: null, accepted_at: null,
-    rejected_at: null, accepted_by_name: null, accepted_by_email: null, reject_reason: null, converted_at: null,
-    duplicated_from: p.id, superseded_at: null };   // en la base los fija duplicate_proposal (la demo los replica)
-  const copy = items.filter(i => i.proposal_id === p.id).sort((a, b) => a.position - b.position)
-    .map(({ id, proposal_id, tenant_id, created_at, ...rest }, position) => ({ ...rest, position,
-      adjust_every_months: rest.adjust_index && rest.adjust_index !== 'none' ? rest.adjust_every_months || 3 : rest.adjust_every_months }));   // sin frecuencia, el ajuste usa cada 3 meses (igual que al aceptar)
-  return { head, items: copy };
-}
 /**
  * Versiones de una propuesta, derivadas de `duplicated_from` (solo la demo lo guarda): { n: «Versión N», from: la que reemplaza, by: la versión más nueva que la reemplaza }.
  * Una propuesta sin vínculo es la versión 1 y no reemplaza ni es reemplazada.
@@ -91,7 +39,6 @@ export function versionInfo(p, list) {
   const by = (list || []).filter(x => x.duplicated_from === p?.id).sort((a, b) => (b.number || 0) - (a.number || 0))[0] || null;
   return { n, from: p?.duplicated_from ? byId.get(p.duplicated_from) || null : null, by, superseded: !!p?.superseded_at };
 }
-export const nextNumber = list => Math.max(0, ...(list || []).map(p => Number(p.number) || 0)) + 1;
 
 /** Markdown simple (párrafos y listas con «- »). Devuelve bloques para pintar con x-text: nunca HTML. */
 export function mdBlocks(text) {
@@ -170,170 +117,6 @@ export function proposalKpis(list, today) {
   return { open: open.length, openByCurrency: [...byCur.values()], accepted: accepted.length, decided,
     acceptance_pct: decided ? (accepted.length / decided) * 100 : null, avg_days: resp.length ? A.sum(resp) / resp.length : null, responses: resp.length };
 }
-/** Link vigente de una propuesta: el más nuevo sin revocar y sin vencer. */
-export function activeLink(links, proposalId, nowTs = new Date().toISOString()) {
-  return (links || []).filter(l => l.kind === 'proposal' && l.proposal_id === proposalId && !l.revoked_at && (!l.expires_at || l.expires_at > nowTs))
-    .sort((a, b) => String(b.created_at).localeCompare(String(a.created_at)))[0] || null;
-}
-const linkExpiry = validUntil => (validUntil ? validUntil + 'T23:59:59.000Z' : null);
-
-// ---------------------------------------------------------------- acceso a datos
-const ITEM_COLS = ['position', 'kind', 'title', 'description', 'quantity', 'unit_cents', 'amount_cents', 'hours_minutes', 'rollover', 'adjust_index', 'adjust_every_months', 'duration_months'];
-const headOf = f => ({ title: f.title.trim(), deal_id: f.deal_id || null, client_id: f.client_id || null, currency: f.currency, valid_until: f.valid_until || null,
-  tax_pct: Number(f.tax_pct) || 0, intro: f.intro?.trim() || null, terms: f.terms?.trim() || null, ...A.proposalTotals(f.items) });
-
-const realApi = {
-  async load() {
-    const t = tid(), q = (name, cols = '*') => db.from(name).select(cols).eq('tenant_id', t);
-    const [proposals, items, deals, clients, members, links] = await Promise.all([
-      q('proposal').order('number', { ascending: false }),
-      q('proposal_item').order('position'),
-      q('deal', 'id, title, company_name, client_id, owner_id, stage, contact_name, contact_email, contact_phone, currency, value_cents, value_kind, archived_at'),
-      q('client', 'id, name, currency, is_internal, archived_at').order('name'),
-      q('member_public', 'id, name, active').order('name'),
-      q('share_link', 'id, kind, proposal_id, token, label, expires_at, revoked_at, last_viewed_at, view_count, created_at').eq('kind', 'proposal'),
-    ]).then(r => r.map(check));
-    return { proposals, items, deals, clients, members, links };
-  },
-  async save(f) {
-    const t = tid(), head = headOf(f);
-    let id = f.id;
-    if (id) check(await db.from('proposal').update(head).eq('tenant_id', t).eq('id', id).eq('status', 'draft').select('id').single());
-    else id = check(await db.from('proposal').insert({ ...head, tenant_id: t, status: 'draft' }).select('id').single()).id;   // number: lo asigna la base
-    check(await db.from('proposal_item').delete().eq('tenant_id', t).eq('proposal_id', id));
-    if (f.items.length) check(await db.from('proposal_item').insert(f.items.map(it => ({ ...pickCols(it, ITEM_COLS), tenant_id: t, proposal_id: id }))));
-    return id;
-  },
-  // Borrar va solo por la RPC (20261223000200_deal_proposal_delete): un borrador con crm:manage, lo demás dueño o dirección; una aceptada no.
-  async deletePreview(id) { return check(await db.rpc('proposal_delete_preview', { p_id: id })); },
-  async remove(id, confirm) { return check(await db.rpc('delete_proposal', { p_id: id, p_confirm: confirm || null })); },
-  async send(id) { return check(await db.rpc('send_proposal', { p_proposal_id: id })); },
-  async accept(id, name, email) { return check(await db.rpc('accept_proposal', { p_proposal_id: id, p_name: name, p_email: email || null })); },
-  async reject(id, { reason, code, action }) { check(await db.rpc('reject_proposal', { p_proposal_id: id, p_reason: reason, p_reason_code: code, p_deal_action: action })); },
-  async duplicate(id) { return check(await db.rpc('duplicate_proposal', { p_proposal_id: id })); },
-  /** Marca `id` como reemplazada por `byId`: send_proposal(byId, p_supersede_original) fija superseded_at y revoca los links de la original. */
-  async supersede(id, byId) { check(await db.rpc('send_proposal', { p_proposal_id: byId, p_supersede_original: true })); },
-  async createLink(id, label, expires_at) {
-    return check(await db.rpc('create_share_link', { p_kind: 'proposal', p_client_id: null, p_proposal_id: id, p_label: label, p_expires_at: expires_at }));
-  },
-  async revokeLink(id) { check(await db.rpc('revoke_share_link', { p_id: id })); },
-};
-
-// La demo aplica las mismas reglas que las RPC, entera o nada: primero valida y arma todo, recién después escribe.
-const NOT_FOUND = () => fail('No existe o no tenés acceso.', 'P0002');
-const demoApi = {
-  async load() {
-    await delay(); requirePerm(VIEW, 'No tenés permiso para ver propuestas.');
-    return { proposals: table('proposal').list(), items: table('proposal_item').list(), deals: table('deal').list(), clients: table('client').list(c => !c.is_internal),
-      members: table('member').list(m => m.kind !== 'ai').map(({ id, name, active }) => ({ id, name, active })), links: table('share_link').list(l => l.kind === 'proposal') };
-  },
-  _refs(f) {
-    if (f.deal_id) { const d = table('deal').get(f.deal_id); if (!d) fail('La oportunidad no existe o no tenés acceso.', 'P0002'); if (d.client_id && f.client_id && d.client_id !== f.client_id) fail('El cliente no coincide con el de la oportunidad.'); }
-    if (f.client_id && !table('client').get(f.client_id)) fail('El cliente no existe o no tenés acceso.', 'P0002');
-  },
-  async save(f) {
-    await delay(); requirePerm(MANAGE, NO_PERM);
-    const err = proposalError(f); if (err) fail(err);
-    this._refs(f);
-    if (f.id && table('proposal').get(f.id)?.status !== 'draft') fail('Solo se pueden editar borradores. Duplicala como nueva versión para cambiarla.');
-    const head = headOf(f);
-    const p = f.id ? table('proposal').update(f.id, head) : table('proposal').insert({ ...head, number: nextNumber(table('proposal').rows()), status: 'draft',
-      sent_at: null, viewed_at: null, accepted_at: null, rejected_at: null, accepted_by_name: null, accepted_by_email: null, reject_reason: null, reject_reason_code: null, converted_at: null });
-    const rows = table('proposal_item').rows();
-    for (let i = rows.length - 1; i >= 0; i--) if (rows[i].proposal_id === p.id) rows.splice(i, 1);
-    for (const it of f.items) table('proposal_item').insert({ ...pickCols(it, ITEM_COLS), proposal_id: p.id });
-    return p.id;
-  },
-  _deletable(id) {
-    requirePerm(MANAGE, 'No tenés permiso para eliminar propuestas.');
-    const p = table('proposal').get(id); if (!p) fail('La propuesta no existe o no tenés acceso.', 'P0002');
-    if (p.status !== 'draft') requirePerm('agencia:manage', NO_PROPOSAL_ADMIN);
-    return proposalDeleteImpact(p, { proposal: table('proposal').list(), proposal_item: table('proposal_item').list(), share_link: table('share_link').list() });
-  },
-  async deletePreview(id) { await delay(120); return this._deletable(id); },
-  async remove(id, confirm) {
-    await delay(); const imp = this._deletable(id), p = table('proposal').get(id);
-    if (!imp.can_delete) fail(proposalBlockedText(imp), '23503');
-    if (imp.confirm_required && !confirmsName(confirm, p.title)) fail(proposalConfirmText(p.title), '22023');
-    const drop = (t, pred) => table(t).list(pred).forEach(x => table(t).remove(x.id));
-    drop('proposal_item', i => i.proposal_id === id); drop('share_link', l => l.proposal_id === id);
-    table('proposal').list(x => x.duplicated_from === id).forEach(x => table('proposal').update(x.id, { duplicated_from: null }));
-    table('proposal').remove(id);
-    return { ...imp, deleted: true };
-  },
-  _newLink(p, label) {
-    return table('share_link').insert({ kind: 'proposal', client_id: null, proposal_id: p.id, token: newToken(), label: label || `Propuesta #${p.number}`,
-      expires_at: linkExpiry(p.valid_until), revoked_at: null, last_viewed_at: null, view_count: 0, created_by: demoMeId() });
-  },
-  async send(id) {
-    await delay(); requirePerm(MANAGE, NO_PERM);
-    const p = table('proposal').get(id); if (!p) NOT_FOUND();
-    const today = demoToday();
-    if (['sent', 'viewed'].includes(p.status) && A.proposalDisplayStatus(p, today) !== 'expired') return activeLink(table('share_link').rows(), id) || this._newLink(p);
-    if (p.status !== 'draft') fail(acceptError(p, today) || 'Solo se pueden enviar borradores.');
-    const items = table('proposal_item').list(i => i.proposal_id === id);
-    const err = proposalError({ ...p, items }, { sending: true, today }); if (err) fail(err);
-    const valid_until = p.valid_until || A.addDays(today, 15);
-    const updated = table('proposal').update(id, { status: 'sent', sent_at: nowIso(), valid_until });
-    if (p.deal_id) { const d = table('deal').get(p.deal_id); if (d && ['lead', 'qualified'].includes(d.stage)) table('deal').update(d.id, { stage: 'proposal', probability: A.STAGE_PROBABILITY.proposal }); }
-    return activeLink(table('share_link').rows(), id) || this._newLink(updated);
-  },
-  async accept(id, name, email) {
-    await delay(); requirePerm(MANAGE, NO_PERM);
-    const p = table('proposal').get(id); if (!p) NOT_FOUND();
-    if (String(name || '').trim().length < 2) fail('Escribí el nombre de quien aceptó.');
-    if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) fail('Revisá el email de quien aceptó.');
-    const deal = p.deal_id ? table('deal').get(p.deal_id) : null, now = nowIso();
-    // 1) armar y validar todo
-    const conv = buildConversion({ proposal: p, items: table('proposal_item').list(i => i.proposal_id === id), deal, today: demoToday(), now, name, email });
-    if (conv.client && conv.client.name.length < 2) fail('Falta el nombre del cliente: completá la empresa en la oportunidad.');
-    if (conv.client_id && !table('client').get(conv.client_id)) fail('El cliente de la propuesta ya no existe.', 'P0002');
-    // 2) escribir (nada de lo que sigue puede fallar): lo mismo que el portal y la base
-    return applyConversion(conv, { proposalId: id, deal, today: demoToday() });
-  },
-  async reject(id, { reason, code, action }) {
-    await delay(); requirePerm(MANAGE, NO_PERM);
-    const p = table('proposal').get(id); if (!p) NOT_FOUND();
-    const today = demoToday(), err = rejectInputError(p, { code, detail: reason, action }, today); if (err) fail(err.message);
-    const deal = p.deal_id ? table('deal').get(p.deal_id) : null, now = nowIso();
-    const dest = action === 'lost' ? 'lost' : 'negotiation';
-    const position = Math.max(-1, ...table('deal').rows().filter(d => d.stage === dest && d.id !== deal?.id).map(d => Number(d.position) || 0)) + 1;
-    const r = buildRejection({ proposal: p, deal, proposals: table('proposal').rows(), code, detail: reason, action, labels: LABELS.lostReason, today, now, position });
-    table('proposal').update(id, r.proposal_patch);
-    if (r.deal_patch) table('deal').update(deal.id, r.deal_patch);
-    for (const l of table('share_link').rows()) if (l.proposal_id === id && !l.revoked_at) l.revoked_at = now;
-    return { effect: r.effect };
-  },
-  async duplicate(id) {
-    await delay(); requirePerm(MANAGE, NO_PERM);
-    const p = table('proposal').get(id); if (!p) NOT_FOUND();
-    const { head, items } = duplicateOf(p, table('proposal_item').rows(), nextNumber(table('proposal').rows()));
-    const np = table('proposal').insert(head);
-    for (const it of items) table('proposal_item').insert({ ...it, proposal_id: np.id });
-    return np.id;
-  },
-  /** Marca `id` como reemplazada por `byId` y desactiva su link (igual que send_proposal con p_supersede_original). */
-  async supersede(id, byId) {
-    await delay(); requirePerm(MANAGE, NO_PERM);
-    const p = table('proposal').get(id); if (!p) NOT_FOUND();
-    const now = nowIso();
-    for (const l of table('share_link').rows()) if (l.proposal_id === id && !l.revoked_at) l.revoked_at = now;
-    table('proposal').update(id, { superseded_at: now, superseded_by: byId });
-  },
-  async createLink(id, label) {
-    await delay(); requirePerm(MANAGE, NO_PERM);
-    const p = table('proposal').get(id); if (!p) NOT_FOUND();
-    if (p.status === 'draft') fail('Primero enviá la propuesta.');
-    if (A.proposalDisplayStatus(p, demoToday()) === 'expired') fail(MSG.expired);
-    return this._newLink(p, label);
-  },
-  async revokeLink(id) {
-    await delay(); requirePerm(MANAGE, NO_PERM);
-    const l = table('share_link').get(id); if (!l || l.kind !== 'proposal') NOT_FOUND();
-    if (!l.revoked_at) table('share_link').update(id, { revoked_at: nowIso() });
-  },
-};
-const api = () => (demo ? demoApi : realApi);
 
 // ---------------------------------------------------------------- componente
 const SEGMENTS = [{ key: 'active', label: 'Activas' }, { key: 'accepted', label: 'Aceptadas' }, { key: 'closed', label: 'Rechazadas y vencidas' }, { key: 'all', label: 'Todas' }];

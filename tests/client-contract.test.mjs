@@ -39,7 +39,8 @@ for (const d of domains) {
     assert.ok(demoApi, `${d}: falta demoApi`);
     if (DEMO_ONLY.has(d)) { assert.equal(realApi, undefined, `${d} es solo de la demo`); return; }
     assert.ok(realApi, `${d}: falta realApi`);
-    const keys = o => Object.keys(o).filter(k => typeof o[k] === 'function').sort();
+    // Las funciones que empiezan con _ son ayudas internas de una implementación (p. ej. this._refs de la demo), no parte de la interfaz.
+    const keys = o => Object.keys(o).filter(k => typeof o[k] === 'function' && !k.startsWith('_')).sort();
     assert.deepEqual(keys(demoApi), keys(realApi), `${d}: las funciones de demo.js tienen que ser las de real.js`);
   });
 
