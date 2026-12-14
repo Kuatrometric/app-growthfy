@@ -96,7 +96,7 @@ test('cerrar el circuito (20261217000100): aprobar / pedir cambios, «terminó: 
   assert.match(j, /const status = this\.isAgent\(prev\.assigned_to\) \? 'pending' : 'in_progress';/, 'a la IA se la devuelve a Pendiente (la retoma ella)');
   assert.match(j, /db\.rpc\('request_task_changes'/);
   assert.match(t, /id="task-review-error" role="alert"/);
-  assert.match(read('apps/app/features/team/agents.js'), /db\.rpc\('test_ai_agent'/);
+  assert.match(read('packages/client/src/agents/real.js'), /db\.rpc\('test_ai_agent'/);
   assert.match(read('apps/app/js/alerts.js'), /member: \{ module: 'team', method: 'openPerson'/);
   const ins = G.routineInstructions('Grok de Ana');
   for (const k of ['preguntá TODO JUNTO', 'mencionando a quien te la dio (qué hiciste y los links)', '«Pendiente» o «En revisión», retomala', 'agent.test'])

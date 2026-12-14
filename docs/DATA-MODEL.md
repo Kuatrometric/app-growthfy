@@ -1569,7 +1569,7 @@ comentario con `from_ai`).
 
 **Alertas** (`current_alerts`, y la demo en `packages/core/src/alerts.js`): para quien pidió, el último pedido de cada tarea: `task_ai_failed` (crítica,
 14 días: «Grok de Ana no pudo terminar «…»», con la nota) y `task_ai_done` (informativa, 3 días). Además, la app muestra un **modal con la
-respuesta** apenas termina un pedido tuyo (`apps/app/features/team/agents.js`, mira cada 30 s), con la nota, el último comentario del agente,
+respuesta** apenas termina un pedido tuyo (Equipo con `packages/client/src/agents/`, mira cada 30 s), con la nota, el último comentario del agente,
 «Responder a …» (pedido nuevo con tu mensaje) y «Abrir tarea».
 
 **MCP**: `request_task_ai` acepta `agent` (nombre o id) y `message`; `get_task` → `ai.last.agent`, `ai.last.message_text` y `comments[].from_ai`.
@@ -1609,7 +1609,7 @@ personas (marca «IA», «Entra por MCP · de <persona>»), sin capacidad, horas
 de quién es, activa) más **«Acceso por MCP»**: generar y revocar su token (su «contraseña», se muestra una vez), copiar las instrucciones para su
 Grok Bot y, opcional, la rutina propia a la que avisarle. Al sumarla, la app ya le crea el token y muestra las instrucciones. «Conectar con IA»
 (el token para que una IA entre como una persona) salió del menú y de ⌘K; los tokens personales que ya existen siguen andando hasta que se
-revocan o vencen. El panel «Agentes de IA» se reemplazó por esto (`apps/app/features/team/agents.js` queda solo con los datos).
+revocan o vencen. El panel «Agentes de IA» se reemplazó por esto (`packages/client/src/agents/` queda solo con los datos).
 
 ## Revisar lo que hizo la IA (migración 20261217000100)
 - **En la tarea**, cuando está «En revisión» (y podés gestionar tareas): **«Aprobar»** la pasa a Terminada; **«Pedir cambios»** la devuelve con un
