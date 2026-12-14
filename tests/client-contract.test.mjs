@@ -54,10 +54,9 @@ for (const d of domains) {
   });
 }
 
-test('ninguna pantalla migrada llama a la base directo', () => {
-  for (const d of domains) {
-    const f = path.join(ROOT, 'apps/app/features', d, d + '.js');
-    if (!existsSync(f)) continue;
-    assert.doesNotMatch(read(f), /\bdb\.(rpc|from)\(/, `${d}: las llamadas a la base van en packages/client/src/${d}/real.js`);
-  }
+test('ninguna app llama a la base directo: todo pasa por packages/client (#8)', () => {
+  const walk = d => readdirSync(d, { withFileTypes: true }).flatMap(e => (e.isDirectory() ? walk(path.join(d, e.name)) : e.name.endsWith('.js') ? [path.join(d, e.name)] : []));
+  const bad = ['app', 'portal', 'admin'].flatMap(a => walk(path.join(ROOT, 'apps', a)))
+    .filter(f => /\bdb\.(rpc|from)\(/.test(read(f))).map(f => path.relative(ROOT, f));
+  assert.deepEqual(bad, [], 'las llamadas a tablas y RPC van en packages/client/src/<dominio>/real.js');
 });

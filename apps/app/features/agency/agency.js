@@ -6,7 +6,7 @@ import { ONBOARDING_TEMPLATE } from '../../../../packages/client/src/demo/db.js'
 import * as A from '../../../../packages/core/src/agency.js';
 import { brandChecklist, brandMark, contactLines, whatsappUrl } from '../../../../packages/core/src/brand.js';
 import { SERVICES, TEAM_SIZES, MODULE_INFO, normalizeProfile, recommendedModules, modulesForProfile } from '../../../../packages/core/src/onboarding.js';
-import { sampleInfo, loadSampleData } from '../../js/sample-data.js';
+import { sampleInfo, loadSampleData } from '../../../../packages/client/src/sample/index.js';
 import { api } from '../../../../packages/client/src/agency/index.js';
 import { ALERT_RULES, ALWAYS_ON, MANAGE, SOURCES, TAX, alertErrors, fxProblem, settingsErrors } from '../../../../packages/client/src/agency/model.js';
 export { settingsProblem } from '../../../../packages/client/src/agency/demo.js';

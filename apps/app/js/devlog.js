@@ -3,6 +3,7 @@
 // a cada «Reportar un error») y, con sesión iniciada, los envía a la base con log_client_event. Nunca rompe la app: si el envío
 // falla, se ignora. La base limita cuántos acepta por persona; acá además se evitan repetidos.
 import { demo, db, isMissing } from './core.js';
+import { api } from '../../../packages/client/src/telemetry/index.js';
 
 const RECENT_MAX = 20, SEND_MAX = 30, DEDUPE_MS = 60_000;
 const recent = [];          // { at, level, source, message, page, detail }
@@ -28,7 +29,7 @@ export function logEvent(level, source, message, detail = {}) {
     if (now - (lastSent.get(key) || 0) < DEDUPE_MS) return;
     lastSent.set(key, now); sent++;
     const d = { ...detail, url: location.pathname + location.hash, ua: navigator.userAgent, at: ev.at };
-    db.rpc('log_client_event', { p_level: level, p_source: source, p_message: ev.message, p_page: ev.page, p_detail: d })
+    api().log({ p_level: level, p_source: source, p_message: ev.message, p_page: ev.page, p_detail: d })
       .then(({ error }) => { if (isMissing(error)) missing = true; }, () => {});
   } catch (_) { /* el registro nunca rompe la app */ }
 }

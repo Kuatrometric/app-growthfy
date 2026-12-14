@@ -23,7 +23,7 @@ Supabase con RLS y un modo demo (`?demo`) que funciona sin backend. Antes de esc
 | `packages/client/src/<id>/model.js` | reglas, textos y constantes que usan la pantalla y la demo (si hace falta) |
 | `packages/client/src/<id>/index.js` | `api()`: `demoApi` en `?demo`, si no `realApi` |
 
-`tests/client-contract.test.mjs` vigila el contrato: `realApi` y `demoApi` tienen las mismas funciones, la demo solo falla con códigos de error que la base también usa, y la pantalla no llama a `db.rpc` ni a `db.from`. Las pantallas que todavía tienen `realApi` y `demoApi` adentro se mudan en la fase 7 (#8).
+`tests/client-contract.test.mjs` vigila el contrato: `realApi` y `demoApi` tienen las mismas funciones, la demo solo falla con códigos de error que la base también usa, y la pantalla no llama a `db.rpc` ni a `db.from`.
 
 Todo lo de una pantalla vive en su carpeta. Una pantalla no importa de la carpeta de otra: lo compartido va a `apps/app/js/` o a un paquete. Hojas de estilo ya enlazadas: las de `apps/app/features/*/` (la de `invoices` cubre facturación y gastos; la de `team`, equipo y configuración). El portal público (`apps/portal/portal.html`) usa `apps/portal/ui/portal.css`.
 
