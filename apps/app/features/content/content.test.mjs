@@ -150,3 +150,17 @@ test('tablero: encabezado de carril en una línea de alto fijo, contadores con s
   const filters = view.slice(view.indexOf('<div class="cc-filters">'), view.indexOf('<span class="grow"></span>'));
   for (const chip of ['pop-cc-client', 'pop-cc-assignee', 'filters.mine = !filters.mine']) assert.ok(filters.includes(chip), chip);
 });
+
+test('demo: conciliar un envío a Meta tiene las reglas de resolve_meta_publish', async () => {
+  const { demoApi } = await import('../../../../packages/client/src/content/index.js');
+  const { table } = await import('../../../../packages/client/src/demo/db.js');
+  const client = table('client').rows()[0].id;
+  const job = table('publish_job').insert({ client_id: client, target: 'facebook_post', status: 'uncertain', intent_hash: 'x', external_id: null, payload: {} });
+  const call = p => demoApi.reconcilePublish(null, { client_id: client, job_id: job.id, confirmed: true, ...p });
+  await assert.rejects(call({ outcome: 'verified', confirmed: false }), /Confirmá el resultado/);
+  await assert.rejects(call({ outcome: 'verified', external_id: 'abc' }), /identificador/);
+  await assert.rejects(call({ outcome: 'verified', external_id: '1', job_id: 'no-existe' }), e => e.code === 'P0002');
+  const res = await call({ outcome: 'verified', external_id: '123_456' });
+  assert.equal(res.job.status, 'published'); assert.equal(res.job.external_id, '123_456');
+  assert.equal((await call({ outcome: 'absent' })).job.status, 'published', 'ya resuelto: devuelve el envío sin cambiarlo');
+});
