@@ -58,7 +58,7 @@ try {
     for (const p of ['/clientes', '/?demo', '/algo/mas']) { const r = await fetch(base + p); assert.equal(r.status, 200, p); assert.match(await r.text(), /<title>Growthfy<\/title>/); }
   });
   await check('estáticos con su tipo', async () => {
-    for (const [p, t] of [['/apps/app/js/main.js', /javascript/], ['/packages/core/src/agency.js', /javascript/], ['/packages/connectors/src/ga4.js', /javascript/], ['/packages/ui/src/components.css', /text\/css/], ['/packages/ui/src/icons.svg', /image\/svg/], ['/apps/app/views/home.html', /text\/html/], ['/apps/app/assets/manifest.webmanifest', /manifest/]]) {
+    for (const [p, t] of [['/apps/app/js/main.js', /javascript/], ['/packages/core/src/agency.js', /javascript/], ['/packages/connectors/src/ga4.js', /javascript/], ['/packages/ui/src/components.css', /text\/css/], ['/packages/ui/src/icons.svg', /image\/svg/], ['/apps/app/features/home/home.html', /text\/html/], ['/apps/app/assets/manifest.webmanifest', /manifest/]]) {
       const r = await fetch(base + p); assert.equal(r.status, 200, p); assert.match(r.headers.get('content-type'), t, p);
     }
   });
@@ -72,9 +72,11 @@ try {
   await check('cada ruta tiene un controlador y una vista', async () => {
     assert.equal(new Set(routes.map(m => m.id)).size, routes.length);
     for (const { id: mod } of routes) {
-      assert.equal((await fetch(`${base}/apps/app/js/modules/${mod}.js`)).status, 200, mod);
-      assert.equal((await fetch(`${base}/apps/app/views/${mod}.html`)).status, 200, mod + '.html');
+      assert.equal((await fetch(`${base}/apps/app/features/${mod}/${mod}.js`)).status, 200, mod);
+      assert.equal((await fetch(`${base}/apps/app/features/${mod}/${mod}.html`)).status, 200, mod + '.html');
     }
+    // Los tests viven junto a cada pantalla, pero nunca se publican.
+    assert.equal((await fetch(`${base}/apps/app/features/tasks/task-ai.test.mjs`)).status, 404);
   });
 } finally {
   child.kill('SIGTERM');

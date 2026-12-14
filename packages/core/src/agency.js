@@ -1,4 +1,4 @@
-// Cálculos de agencia: funciones puras, sin DOM ni red. Las usan los módulos, la demo y los tests (tests/agency.test.mjs).
+// Cálculos de agencia: funciones puras, sin DOM ni red. Las usan los módulos, la demo y los tests (apps/app/features/agency/agency.test.mjs).
 // La base (agency_metrics, retainer_periods, current_alerts) replica exactamente estas reglas: ver docs/DATA-MODEL.md.
 //
 // Unidades: dinero en centavos enteros (con su moneda), horas en minutos enteros, fechas 'AAAA-MM-DD', períodos = día 1 del mes.

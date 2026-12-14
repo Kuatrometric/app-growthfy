@@ -282,7 +282,7 @@
 @media (hover: none) {
   .touch-hint { display: block; font-size: var(--fs-xs); font-weight: 400; color: var(--muted-foreground); }
   .touch-hint.inline { display: inline; font-size: inherit; }
-}/* Piezas propias de Growthfy que no están en las capas compartidas de ui/. Cada módulo tiene su CSS en apps/app/ui/modules/. */
+}/* Piezas propias de Growthfy que no están en las capas compartidas de ui/. Cada pantalla tiene su CSS en apps/app/features/<id>/. */
 
 @media (prefers-reduced-motion: reduce) { .tp-dot { animation: none; } }
 

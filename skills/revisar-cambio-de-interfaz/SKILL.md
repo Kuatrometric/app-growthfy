@@ -15,7 +15,7 @@ Un cambio de interfaz se rompe más por lo que se borra o se olvida que por lo q
 
 1. **Solo lectura.** No arregla, reporta. No cambia de rama ni usa `git stash`.
 2. **Solo el diff y su radio de impacto.** Archivos generados (`docs/INVENTARIO.md`, `vercel.json`) quedan afuera.
-3. **Cada hallazgo con su línea** (`apps/app/views/tasks.html:120`), su gravedad, su estado y la regla que rompe (V-número o sección de la guía). Un defecto que no rompe ninguna regla es, como mucho, «Baja».
+3. **Cada hallazgo con su línea** (`apps/app/features/tasks/tasks.html:120`), su gravedad, su estado y la regla que rompe (V-número o sección de la guía). Un defecto que no rompe ninguna regla es, como mucho, «Baja».
 4. **Lo que no se pudo mirar se marca «Sin verificar»**, no «se ve bien».
 5. **Siempre hay veredicto**: `Bloquear` si queda algo de gravedad `Alta`, `Aprobar` si no.
 6. **`npm test` primero.** `tests/style.test.mjs` y `tests/visual.test.mjs` ya vigilan las reglas marcadas con 🧪; la revisión se concentra en lo que los tests no ven.
@@ -48,7 +48,7 @@ En cada `-` del diff, buscá señales que desaparecen sin reemplazo: `aria-label
 | `<div @click` o `<span @click` | `<button>` o link (§5) |
 | Color en hex o `color-mix` propio sobre un fondo de estado | Tokens `--X-soft` / `--X-on-soft` (V20) |
 | `font-size`, `gap`, `padding` o radio fuera de los tokens | Medidas con nombre (§11) |
-| `height` o `padding` sobre un componente compartido en `apps/app/ui/modules/` | Variante en `components.css` o `patterns.css` (§11) |
+| `height` o `padding` sobre un componente compartido en `apps/app/features/*/*.css` | Variante en `components.css` o `patterns.css` (§11) |
 | Texto suelto dentro de `.alert > section` | Estructura `svg.i + section > p` (V24) |
 | Dos botones primarios visibles | Una sola primaria (V25) |
 | Cifra de KPI en verde o naranja | Color del texto, rojo solo si es un problema (V26) |

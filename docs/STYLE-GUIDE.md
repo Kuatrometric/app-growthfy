@@ -104,7 +104,7 @@ Campos con `<label>`; botones de ícono con `aria-label`; errores con `aria-inva
 - `.state[data-tone="ok|warn|over|info"]` (`packages/ui/src/patterns.css`, `apps/portal/ui/portal.css`): estado con ícono y palabra junto a una barra, celda o KPI. Una cifra va en color solo si lleva ícono y texto; lo pendiente es `warning`, lo vencido o excedido `danger`.
 - `figParts(texto)` (`packages/ui/src/core.js`): parte una cifra de KPI en moneda, número y unidad para achicar «US$» y «/mes» (`.cur`, `.unit`).
 - `.pw-field` + `.pw-toggle`: campo de contraseña con «mostrar». `.tnum`: números tabulares sin pasar a monoespaciada.
-- **Primeros pasos** (Inicio): `setupSteps(counts, can, { sample, hasImport })` en `apps/app/js/modules/home.js` arma la guía de una agencia nueva (cliente → proyecto → equipo → horas → factura), solo con los pasos que la persona puede hacer. Se oculta sola al completarse o con «Ocultar esta guía», que se guarda **en la persona** (`set_ui_pref('home.setup_hidden', true)`: vale en cualquier dispositivo; si la base no lo tiene, en el navegador).
+- **Primeros pasos** (Inicio): `setupSteps(counts, can, { sample, hasImport })` en `apps/app/features/home/home.js` arma la guía de una agencia nueva (cliente → proyecto → equipo → horas → factura), solo con los pasos que la persona puede hacer. Se oculta sola al completarse o con «Ocultar esta guía», que se guarda **en la persona** (`set_ui_pref('home.setup_hidden', true)`: vale en cualquier dispositivo; si la base no lo tiene, en el navegador).
   Dos pasos **opcionales** (badge «Opcional», no cuentan para el progreso): «Probá con datos de ejemplo» (con `agencia:manage`) y «Importá tus datos desde una planilla» (solo si el registro de módulos tiene `import` y todavía no hay clientes; abre `openImport('clients')`). Los datos de ejemplo no cuentan como pasos hechos.
 - **Datos de ejemplo:** mientras haya, Inicio muestra el aviso info «Estás viendo datos de ejemplo · Borrarlos» y los clientes llevan el badge `secondary` «Ejemplo». Si el borrado encuentra cosas reales colgando, el diálogo lo explica y el botón pasa a «Borrar el resto y quedarme con eso».
 - **Alta:** las preguntas del perfil (servicios con `.chip-btn` + ✓, tamaño con `.segmented`) son opcionales y dicen «Opcional»; nunca frenan el alta.
@@ -204,7 +204,7 @@ El CSS se carga siempre en este orden, después de Basecoat:
 | `packages/ui/src/patterns.css` | KPI, filtros, tablero, lista, Gantt y gráficos |
 | `packages/ui/src/states.css` | Vacío, carga y sin permiso |
 | `packages/ui/src/responsive.css` | Móvil, tablet y táctil de lo compartido |
-| `apps/app/ui/modules/*.css`, `apps/admin/ui/admin.css` | Solo lo propio de cada pantalla |
+| `apps/app/features/*/*.css`, `apps/admin/ui/admin.css` | Solo lo propio de cada pantalla |
 | `packages/ui/src/motion.css` | Movimiento, siempre al final |
 
 - Tres superficies: `--surface-sunken` (menú y columnas), `--canvas` (fondo de la pantalla) y `--card` (tarjetas).

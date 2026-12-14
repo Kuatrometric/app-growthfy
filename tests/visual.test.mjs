@@ -1,5 +1,5 @@
 // Vara visual (docs/STYLE-GUIDE.md §10): los criterios V1…V25 que se pueden mirar sin abrir el navegador.
-// Lee el CSS (packages/ui/src/*.css, apps/*/ui/*.css, apps/app/ui/modules/*.css) y las vistas HTML (apps/app/views/*.html, apps/portal/portal.html, apps/admin/admin.html, apps/app/index.html)
+// Lee el CSS (packages/ui/src/*.css, apps/*/ui/*.css, apps/app/features/*/*.css) y las vistas HTML (apps/app/features/*/*.html, apps/portal/portal.html, apps/admin/admin.html, apps/app/index.html)
 // con un parser mínimo, sin dependencias. El HTML que arma el JS (charts.js, alertas) no se mira acá: queda para las capturas.
 // Cada excepción va en la lista de su test con el motivo. `lint-allow` en un comentario de la misma línea también deja pasar un caso.
 import { test } from 'node:test';
@@ -11,8 +11,10 @@ import { fileURLToPath } from 'node:url';
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const read = f => readFileSync(path.join(ROOT, f), 'utf8');
 const list = (dir, ext) => readdirSync(path.join(ROOT, dir)).filter(f => f.endsWith(ext)).sort().map(f => path.join(dir, f));
-const CSS = [...list('packages/ui/src', '.css'), ...list('apps/app/ui', '.css'), ...list('apps/portal/ui', '.css'), ...list('apps/admin/ui', '.css'), ...list('apps/app/ui/modules', '.css')];
-const HTML = [...list('apps/app/views', '.html'), 'apps/portal/portal.html', 'apps/admin/admin.html', 'apps/app/index.html'];
+// Archivos de las pantallas (apps/app/features/<id>/), sin los tests.
+const features = ext => readdirSync(path.join(ROOT, 'apps/app/features')).sort().flatMap(id => list(`apps/app/features/${id}`, ext));
+const CSS = [...list('packages/ui/src', '.css'), ...list('apps/app/ui', '.css'), ...list('apps/portal/ui', '.css'), ...list('apps/admin/ui', '.css'), ...features('.css')];
+const HTML = [...features('.html'), 'apps/portal/portal.html', 'apps/admin/admin.html', 'apps/app/index.html'];
 const fail = (bad, title) => assert.equal(bad.length, 0, `${title} (docs/STYLE-GUIDE.md §10):\n` + bad.slice(0, 60).join('\n'));
 
 /* ───────────────────────── CSS: reglas hoja con su selector, declaraciones, línea y @media ───────────────────────── */
@@ -236,7 +238,7 @@ test('V4 · la monoespaciada solo aparece en código; las cifras usan .tnum', ()
 
 test('V5 · ningún font-weight pide un peso que la fuente no carga', () => {
   const bad = [];
-  const links = HTML.filter(f => !f.startsWith('apps/app/views/')).map(f => [f, /fonts\.googleapis\.com\/css2\?([^"]+)"/.exec(read(f))?.[1]]).filter(x => x[1]);
+  const links = HTML.filter(f => !f.startsWith('apps/app/features/')).map(f => [f, /fonts\.googleapis\.com\/css2\?([^"]+)"/.exec(read(f))?.[1]]).filter(x => x[1]);
   assert.ok(links.length >= 3, 'No encontré el <link> de Google Fonts en las páginas');
   let inter = null, mono = null;
   for (const [f, q] of links) {
@@ -270,7 +272,7 @@ test('V6 · el subtítulo del page-head tiene medida de lectura (≤ 80ch) y tex
 // a 1024 px quedan ~300 px. Cuentan el texto fijo y cada variante de x-text; la pista de atajos (.kbd-hint) se oculta sola.
 test('V28 · el subtítulo de cada pantalla entra en un renglón (≤ 80 caracteres por variante)', () => {
   const bad = [];
-  for (const f of list('apps/app/views', '.html')) {
+  for (const f of features('.html')) {
     const src = read(f);
     for (const m of src.matchAll(/<div class="page-head[^"]*"[^>]*>[\s\S]*?<p\b((?:[^>"]|"[^"]*")*)>([\s\S]*?)<\/p>/g)) {
       const xt = /x-text="([^"]*)"/.exec(m[1]);
@@ -448,8 +450,8 @@ test('V21 · contraste de los tokens de tokens.css en claro y en oscuro', () => 
 });
 
 // Barras y puntos de estado: en la misma fila (padre o abuelo) tiene que haber un .state, un .pace-text o texto (fijo o con x-text).
-// Excepción: el punto de una pestaña de Configuración (apps/app/views/agency.html) marca que adentro hay un error o un aviso; el detalle está en la pestaña.
-const STATE_OK = n => n.file === 'apps/app/views/agency.html' && inside(n, a => a.attrs?.role === 'tab');
+// Excepción: el punto de una pestaña de Configuración (apps/app/features/agency/agency.html) marca que adentro hay un error o un aviso; el detalle está en la pestaña.
+const STATE_OK = n => n.file === 'apps/app/features/agency/agency.html' && inside(n, a => a.attrs?.role === 'tab');
 test('V22 · un estado nunca va solo por color: barras y puntos llevan palabra al lado', () => {
   const bad = [];
   for (const n of elements()) {
@@ -505,7 +507,7 @@ test('V25 · una sola acción primaria rellena visible en el page-head y la tool
     for (const h of heads) for (const b of walk(h)) if (has(b, 'btn') && !b.lintAllow && (b.attrs['data-variant'] == null || b.attrs['data-variant'] === 'primary') && b.attrs[':data-variant'] == null) prim.add(b);
     const fixed = [...prim].filter(b => ![b, ...ancestors(b)].some(a => a.attrs?.['x-show'] != null || a.attrs?.['x-if'] != null || has(a, 'show-sm') || has(a, 'hide-sm')));
     // Las páginas sueltas (portal, backoffice) tienen varias secciones: ahí se cuenta por page-head.
-    const scopes = file.startsWith('apps/app/views/') ? [fixed] : heads.filter(h => has(h, 'page-head')).map(h => fixed.filter(b => ancestors(b).includes(h)));
+    const scopes = file.startsWith('apps/app/features/') ? [fixed] : heads.filter(h => has(h, 'page-head')).map(h => fixed.filter(b => ancestors(b).includes(h)));
     for (const sc of scopes) if (sc.length > 1) bad.push(`${file}: ${sc.length} botones primarios siempre visibles (${sc.map(b => b.line).join(', ')}): dejar uno y pasar el resto a outline/ghost`);
   }
   fail(bad, 'Más de una acción primaria');
@@ -542,7 +544,7 @@ const SHARED = ['btn', 'chip-btn', 'badge', 'input', 'select', 'field', 'card', 
 const SHAPE = /^(height|min-height|max-height|padding(-[\w-]+)?|font|font-size|font-weight|line-height|border-radius|gap|row-gap|column-gap|letter-spacing|border-width)$/;
 test('§11 · los módulos no redefinen tamaño ni forma de un componente compartido', () => {
   const bad = [];
-  for (const r of RULES.filter(r => r.file.startsWith('apps/app/ui/modules/'))) {
+  for (const r of RULES.filter(r => r.file.startsWith('apps/app/features/'))) {
     const props = Object.keys(r.decls).filter(p => SHAPE.test(p));
     if (!props.length) continue;
     for (const s of r.sels) {

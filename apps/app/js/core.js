@@ -4,7 +4,7 @@ import { demo } from '../../../packages/ui/src/core.js';
 import { routes } from './routes.js';
 export * from '../../../packages/ui/src/core.js';
 
-export const modules = routes.filter(m => demo || !m.demoOnly).map(m => ({ ...m, template: '/apps/app/views/' + m.id + '.html' }));
+export const modules = routes.filter(m => demo || !m.demoOnly).map(m => ({ ...m, template: '/apps/app/features/' + m.id + '/' + m.id + '.html' }));
 // Los metadatos están en routes.js. El módulo aporta la lógica al importarse.
 export function register(m) {
   const route = modules.find(x => x.id === m.id);

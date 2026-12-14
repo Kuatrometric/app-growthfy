@@ -38,8 +38,8 @@ export async function collect() {
 
   const screens = routes.map(r => ({
     ...r,
-    module: `apps/app/js/modules/${r.id}.js`, view: `apps/app/views/${r.id}.html`,
-    hasModule: exists(`apps/app/js/modules/${r.id}.js`), hasView: exists(`apps/app/views/${r.id}.html`),
+    module: `apps/app/features/${r.id}/${r.id}.js`, view: `apps/app/features/${r.id}/${r.id}.html`,
+    hasModule: exists(`apps/app/features/${r.id}/${r.id}.js`), hasView: exists(`apps/app/features/${r.id}/${r.id}.html`),
   }));
 
   const migrations = list('apps/api/supabase/migrations', f => f.endsWith('.sql')).map(f => {
@@ -70,6 +70,7 @@ export async function collect() {
 
   const tests = {
     node: list('tests', f => f.endsWith('.test.mjs')),
+    features: list('apps/app/features', f => statSync(path.join(ROOT, 'apps/app/features', f)).isDirectory()).flatMap(id => list(`apps/app/features/${id}`, f => f.endsWith('.test.mjs')).map(f => `${id}/${f}`)),
     browser: list('tests', f => f.endsWith('-browser.js')),
     sql: list('apps/api/supabase/tests', f => f.endsWith('.test.sql')),
     local: list('apps/api/supabase/tests/local', f => f.endsWith('.mjs')),
@@ -142,7 +143,7 @@ export function render(d) {
 
   p(`## Pantallas (${d.screens.length}, \`apps/app/js/routes.js\`)`, '', '| id | Ruta | Nombre | Grupo | Permiso para verla | Notas |', '|---|---|---|---|---|---|');
   for (const s of d.screens) p(`| \`${s.id}\` | ${s.path ? '`#/' + s.path + '`' : '—'} | ${cell(s.label)} | ${typeof s.group === 'function' ? 'según permisos' : cell(s.group)} | ${perm(s)} | ${cell(flags(s))} |`);
-  p('', 'Cada pantalla es `apps/app/js/modules/<id>.js` (realApi + demoApi + componente) y `apps/app/views/<id>.html`. Páginas aparte: `apps/portal/portal.html` (`apps/portal/js/`), `apps/admin/admin.html` (`apps/admin/js/`), `apps/app/privacidad.html`.', '');
+  p('', 'Cada pantalla es una carpeta `apps/app/features/<id>/`: `<id>.js` (realApi + demoApi + componente), `<id>.html` (la vista), y si los tiene `<id>.css` y sus tests `*.test.mjs`. Páginas aparte: `apps/portal/portal.html` (`apps/portal/js/`), `apps/admin/admin.html` (`apps/admin/js/`), `apps/app/privacidad.html`.', '');
 
   p(`## Lógica pura (${d.dataFiles.length}, \`packages/core/src/\`)`, '', '| Archivo | Qué dice su encabezado |', '|---|---|');
   for (const f of d.dataFiles) p(`| \`${f.file}\` | ${cell(f.summary) || '—'} |`);
@@ -167,7 +168,7 @@ export function render(d) {
   p('');
 
   p('## Tests', '',
-    `- Node: **${d.tests.node.length}** archivos \`tests/*.test.mjs\`, más \`tests/smoke.mjs\` (los corre \`npm test\`).`,
+    `- Node: **${d.tests.node.length}** archivos transversales \`tests/*.test.mjs\` y **${d.tests.features.length}** junto a su pantalla \`apps/app/features/<id>/*.test.mjs\`, más \`tests/smoke.mjs\` (los corre \`npm test\`).`,
     `- Navegador: **${d.tests.browser.length}** recorridos \`tests/*-browser.js\` (${d.tests.browser.map(f => '`' + f + '`').join(', ')}).`,
     `- SQL: **${d.tests.sql.length}** archivos \`apps/api/supabase/tests/*.test.sql\` sobre Postgres embebido (\`cd apps/api/supabase/tests/local && npm install && npm test\`).`,
     `- De punta a punta con Postgres local: ${d.tests.local.map(f => '`' + f + '`').join(', ')}.`, '');

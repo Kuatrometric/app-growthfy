@@ -10,10 +10,10 @@ globalThis.Alpine = { store: () => app };
 const { modules } = await import('../apps/app/js/core.js');
 const { demoDb } = await import('../packages/client/src/demo/db.js');
 const A = await import('../packages/core/src/agency.js');
-const { buildAgencyMetrics } = await import('../apps/app/js/modules/home.js');
-const { buildAgencyReports } = await import('../apps/app/js/modules/reports.js');
-const C = await import('../apps/app/js/modules/clients.js');
-const P = await import('../apps/app/js/modules/projects.js');
+const { buildAgencyMetrics } = await import('../apps/app/features/home/home.js');
+const { buildAgencyReports } = await import('../apps/app/features/reports/reports.js');
+const C = await import('../apps/app/features/clients/clients.js');
+const P = await import('../apps/app/features/projects/projects.js');
 const client = { id: 'cliente', name: 'Cliente', status: 'active', started_on: month };
 const project = { id: 'proyecto', name: 'Mensual', client_id: client.id, kind: 'retainer', status: 'active', start_on: month,
   fee_cents: 300000, currency: 'USD', hours_budget_minutes: 1200, pricing: 'fixed', rollover: 'none' };

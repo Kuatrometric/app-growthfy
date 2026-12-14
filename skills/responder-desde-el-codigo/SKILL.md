@@ -27,7 +27,7 @@ El inventario (`docs/INVENTARIO.md`) sale del código y un test lo mantiene al d
 
 | Tema | Fuente que decide | Copias que deben coincidir |
 |---|---|---|
-| Pantallas, rutas, permisos para verlas | `apps/app/js/routes.js` | `apps/app/views/<id>.html`, `apps/app/js/modules/<id>.js` |
+| Pantallas, rutas, permisos para verlas | `apps/app/js/routes.js` | `apps/app/features/<id>/<id>.html`, `apps/app/features/<id>/<id>.js` |
 | Permisos y roles | Migraciones (`private.has_perm`, `rbac_permission`) | `packages/core/src/rbac.js` (lo verifica `tests/rbac.test.mjs`) |
 | Tablas, columnas, RLS | La última migración que toca la tabla | `docs/DATA-MODEL.md` |
 | Métricas (MRR, margen, utilización) | `agency_metrics`, `agency_reports` (SQL) | `packages/core/src/agency.js`, la demo |
@@ -60,4 +60,4 @@ Si no hay diferencias con la documentación, la última sección se omite.
 | Lee una función SQL en la migración que la creó | Buscar la última migración que la redefine |
 | Mira solo `packages/core/` para una regla de negocio | Mirar también la base, que es la que decide |
 | Corrige el código para que coincida con un doc | Avisar la diferencia; el doc se corrige |
-| «Existe el campo X» sin abrir la vista | Encontrarlo en `apps/app/views/` o decir que no está |
+| «Existe el campo X» sin abrir la vista | Encontrarlo en `apps/app/features/<id>/<id>.html` o decir que no está |

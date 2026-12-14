@@ -25,7 +25,7 @@ test('el inventario ve lo que hay: pantallas, migraciones, funciones, permisos y
 
 test('problems() detecta una migración sin rollback, un rollback huérfano y versiones repetidas', () => {
   const fake = {
-    screens: [{ id: 'x', module: 'apps/app/js/modules/x.js', view: 'apps/app/views/x.html', hasModule: false, hasView: true }],
+    screens: [{ id: 'x', module: 'apps/app/features/x/x.js', view: 'apps/app/features/x/x.html', hasModule: false, hasView: true }],
     migrations: [
       { file: '20990101000100_a.sql', base: '20990101000100_a', version: '20990101000100', rollback: false },
       { file: '20990101000100_b.sql', base: '20990101000100_b', version: '20990101000100', rollback: true },

@@ -7,19 +7,19 @@ Supabase con RLS y un modo demo (`?demo`) que funciona sin backend. Antes de esc
 - `packages/ui/src/core.js` (helpers, `LABELS`, `register`, `instanceOf`), `packages/core/src/rbac.js` (permisos), `apps/app/js/shell.js` (store `app`).
 - `packages/core/src/agency.js`: todos los cálculos (consumo, rollover, ingreso, margen, MRR, utilización, facturas, CUIT). **No reimplementes cálculos**: usá estas funciones. Si falta una, escribila en tu módulo como función pura y avisá en tu reporte.
 - `packages/client/src/demo/db.js` y `packages/client/src/demo/seed.js`: la base en memoria de la demo y sus datos.
-- Un módulo ya hecho como referencia de estilo (p. ej. `apps/app/js/modules/projects.js` + `apps/app/views/projects.html`, `tasks.js`, `team.js`, `reports.js`).
+- Un módulo ya hecho como referencia de estilo (p. ej. `apps/app/features/projects/projects.js` + `apps/app/features/projects/projects.html`, `tasks.js`, `team.js`, `reports.js`).
 
 ## Archivos de un módulo
 
 | archivo | qué va |
 |---|---|
 | `apps/app/js/routes.js` | catálogo de rutas, permisos, orden, etiquetas, insignias y nombre de Alpine si difiere del id |
-| `apps/app/js/modules/<id>.js` | `realApi`, `demoApi`, el componente de Alpine y `register({...})` |
-| `apps/app/views/<id>.html` | la vista (se monta dentro de `<div data-module="<id>" x-data="<id>">`) |
-| `apps/app/ui/modules/<archivo>.css` | estilos propios (ya enlazado en `apps/app/index.html`; ver la lista) |
-| `tests/<id>.test.mjs` | tests de funciones puras del módulo (opcional, recomendado) |
+| `apps/app/features/<id>/<id>.js` | `realApi`, `demoApi`, el componente de Alpine y `register({...})` |
+| `apps/app/features/<id>/<id>.html` | la vista (se monta dentro de `<div data-module="<id>" x-data="<id>">`) |
+| `apps/app/features/<id>/<id>.css` | estilos propios (se enlaza en `apps/app/index.html`) |
+| `apps/app/features/<id>/*.test.mjs` | tests de funciones puras del módulo (opcional, recomendado; `npm test` los corre y el build no los publica) |
 
-Hojas de estilo ya enlazadas: `import.css`, `connections.css`, `home.css`, `clients.css`, `projects.css`, `tasks.css`, `time.css`, `billing.css` (facturación + gastos), `team.css` (equipo + configuración), `crm.css` (oportunidades), `proposals.css`, `content.css`, `capacity.css`, `reports.css`, `strategy.css`. El portal público (`apps/portal/portal.html`) usa `apps/portal/ui/portal.css`.
+Todo lo de una pantalla vive en su carpeta. Una pantalla no importa de la carpeta de otra: lo compartido va a `apps/app/js/` o a un paquete. Hojas de estilo ya enlazadas: las de `apps/app/features/*/` (la de `invoices` cubre facturación y gastos; la de `team`, equipo y configuración). El portal público (`apps/portal/portal.html`) usa `apps/portal/ui/portal.css`.
 
 **Cada módulo se queda en sus archivos.** No edites `apps/app/index.html`, `packages/ui/src/core.js`, `apps/app/js/shell.js`, `apps/app/js/main.js`, `packages/core/src/rbac.js`, `apps/app/js/alerts.js`, `packages/core/src/*`, `packages/client/src/demo/*`, las capas compartidas de `packages/ui/src/` (`tokens`, `base`, `components`, `shell`, `patterns`, `states`, `responsive`),
 `packages/ui/src/icons.svg` ni `docs/*`: los comparten todos. Si necesitás un cambio ahí (un ícono, un dato de demo, una columna),
@@ -56,7 +56,7 @@ register({ id: 'clients', component: clientsPage,
   search: q => instanceOf('clients')?.search(q) || [], commands: () => instanceOf('clients')?.commands() || [] });
 ```
 
-- Declarar `id`, `path`, `label`, `icon`, `group`, `order` y `permission` en `apps/app/js/routes.js`. Para un id reservado como `import`, usar también `dataName: 'importPage'`. El id identifica los archivos `apps/app/js/modules/<id>.js` y `apps/app/views/<id>.html`.
+- Declarar `id`, `path`, `label`, `icon`, `group`, `order` y `permission` en `apps/app/js/routes.js`. Para un id reservado como `import`, usar también `dataName: 'importPage'`. El id identifica la carpeta `apps/app/features/<id>/` y sus archivos `<id>.js` y `<id>.html`.
 - `apps/app/js/views.js` puede iniciar un controlador para contadores o búsquedas antes de montar su HTML. Durante `init` los elementos de `$refs` pueden faltar. Para un panel sin navegación, usar `await app().readyView(id, true)`.
 - `realApi` habla con Supabase (tablas y RPC de `DATA-MODEL.md`; filtrá siempre por `tenant_id = app().tenant.id`). Las personas se leen de
   `db.from(app().memberTable)`: la vista `member_public` (sin costos) o `member` si la persona ve tarifas (`app().canSeeRates`).
@@ -136,7 +136,7 @@ Las alertas de la campana se recalculan solas cada minuto y además con `reason:
 Horas es un módulo opcional. `app().hoursOn` (en vistas `$store.app.hoursOn`; en un componente conviene un getter `get hoursOn() { return app().hoursOn; }`) dice si la agencia carga horas.
 Con `hoursOn === false` un módulo **no muestra nada que dependa de horas cargadas**: consumo y rollover, utilización, realización, sobreservicio, tarifa efectiva, costo y tarifa por hora, estimaciones, cronómetro ni accesos a Horas. No alcanza con esconder el enlace a la pantalla.
 
-- El proyecto se mide por **entregables**: `A.deliverableProgress(project, period, deliverables, logs, { today })` con las filas de `project_deliverable` y `deliverable_log` (docs/DATA-MODEL.md → «Entregables»). Textos de ritmo: «Atrasado / Al día / Completo»; sin entregables, «Sin entregables definidos». Referencia: `apps/app/js/modules/projects.js` (`showDl`, `dlTone`) y su pestaña «Entregables».
+- El proyecto se mide por **entregables**: `A.deliverableProgress(project, period, deliverables, logs, { today })` con las filas de `project_deliverable` y `deliverable_log` (docs/DATA-MODEL.md → «Entregables»). Textos de ritmo: «Atrasado / Al día / Completo»; sin entregables, «Sin entregables definidos». Referencia: `apps/app/features/projects/projects.js` (`showDl`, `dlTone`) y su pestaña «Entregables».
 - Leé esas tablas tolerando que no existan (migración sin aplicar) o que falte `proyectos:view`: listas vacías.
 - Los valores guardados que solo sirven con horas (horas incluidas, rollover, umbrales de consumo) se ocultan pero no se borran: al volver a encender Horas reaparecen.
 - `openImport('time')` y los métodos públicos de `time` se ignoran con el módulo apagado.
@@ -157,14 +157,14 @@ Inicio muestra los mismos grupos (`$store.alerts.groups`) y al tocar uno de vari
 - Íconos: `<svg class="i"><use href="/ui/icons.svg#nombre"/></svg>`. Los disponibles están en `packages/ui/src/icons.svg` (`grep -o 'symbol id="[^"]*"' packages/ui/src/icons.svg`).
 - Consumo de horas: `<div class="burn pace-warn"><span :style="'width:' + pct + '%'"></span><i :style="'left:' + elapsed + '%'"></i></div>` y `.pace-dot`/`.pace-text` con `pace-ok|warn|over`.
 - Montos: `<span class="money">`; positivos/negativos `.pos`/`.neg`.
-- Gráficos: `packages/ui/src/charts.js` (`curve`, `columns`, `hbars`, `stack100`, `heatmap`, `lanes`), SVG propio, sin librerías (ver su uso en `apps/app/js/modules/home.js` y `apps/app/js/modules/reports.js`).
+- Gráficos: `packages/ui/src/charts.js` (`curve`, `columns`, `hbars`, `stack100`, `heatmap`, `lanes`), SVG propio, sin librerías (ver su uso en `apps/app/features/home/home.js` y `apps/app/features/reports/reports.js`).
   `hbars` acepta `clip: [min, max]` para que un valor extremo no aplaste a los demás (la barra llega al borde con una marca de corte y el rótulo muestra el valor real; lo usa «Margen por cliente» con ±100 %).
 - Móvil primero: tiene que verse bien a 375 px (tablas → tarjetas). Atajos de teclado con `<kbd>` (`/` busca, `c` crea).
 - Textos en español rioplatense (voseo: «Creá», «Elegí»), cortos y concretos. Los errores dicen qué pasó y qué hacer.
 
 ## Cómo probar
 
-1. `node --check apps/app/js/modules/<id>.js` y `npm test` (tests puros + smoke del servidor).
+1. `node --check apps/app/features/<id>/<id>.js` y `npm test` (tests puros + smoke del servidor).
 2. En navegador real (Chrome headless, levanta su propio servidor en un puerto libre; **usá puertos libres, no fijos**):
    ```sh
    node tests/browser-check.mjs '#/clientes'                                  # texto visible + errores de consola

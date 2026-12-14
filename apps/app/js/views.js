@@ -24,7 +24,7 @@ export function createViews(Alpine, modules) {
   async function init(m) {
     // Una importación fallida puede quedar en la caché de módulos del navegador.
     const n = attempts.get(m.id) || 0;
-    const code = await import('./modules/' + m.id + '.js' + (n ? '?retry=' + n : ''));
+    const code = await import('../features/' + m.id + '/' + m.id + '.js' + (n ? '?retry=' + n : ''));
     if (m.id === 'notifications') Alpine.data('notifyAgency', code.notifyAgency);
     if (!m.component) throw new Error('Falta el controlador de ' + m.label);
     Alpine.data(m.dataName || m.id, m.component);
