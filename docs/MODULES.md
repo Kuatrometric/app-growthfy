@@ -13,7 +13,8 @@ Supabase con RLS y un modo demo (`?demo`) que funciona sin backend. Antes de esc
 
 | archivo | qué va |
 |---|---|
-| `apps/app/js/routes.js` | catálogo de rutas, permisos, orden, etiquetas, insignias y nombre de Alpine si difiere del id |
+| `packages/core/src/screens.js` | catálogo de pantallas: ruta, permisos, orden, etiqueta, ícono y grupo del menú (`navGroups`, `tabItems`); lo usan Alpine y React |
+| `apps/app/js/routes.js` | lo propio de Alpine sobre el catálogo: contadores del menú (`badge`) y nombre de Alpine si difiere del id (`dataName`) |
 | `apps/app/features/<id>/<id>.js` | el componente de Alpine y `register({...})`; le habla a la base con `api()` de `packages/client/src/<id>/index.js` |
 | `apps/app/features/<id>/<id>.html` | la vista (se monta dentro de `<div data-module="<id>" x-data="<id>">`) |
 | `apps/app/features/<id>/<id>.css` | estilos propios (se enlaza en `apps/app/index.html`) |
@@ -73,7 +74,7 @@ register({ id: 'clients', component: clientsPage,
   search: q => instanceOf('clients')?.search(q) || [], commands: () => instanceOf('clients')?.commands() || [] });
 ```
 
-- Declarar `id`, `path`, `label`, `icon`, `group`, `order` y `permission` en `apps/app/js/routes.js`. Para un id reservado como `import`, usar también `dataName: 'importPage'`. El id identifica la carpeta `apps/app/features/<id>/` y sus archivos `<id>.js` y `<id>.html`.
+- Declarar `id`, `path`, `label`, `icon`, `group`, `order` y `permission` en `packages/core/src/screens.js`. El contador del menú (`badge`) y, para un id reservado como `import`, `dataName: 'importPage'` van en `apps/app/js/routes.js`. El id identifica la carpeta `apps/app/features/<id>/` y sus archivos `<id>.js` y `<id>.html`.
 - `apps/app/js/views.js` puede iniciar un controlador para contadores o búsquedas antes de montar su HTML. Durante `init` los elementos de `$refs` pueden faltar. Para un panel sin navegación, usar `await app().readyView(id, true)`.
 - `realApi` habla con Supabase (tablas y RPC de `DATA-MODEL.md`; filtrá siempre por `tenant_id = app().tenant.id`). Las personas se leen de
   `db.from(app().memberTable)`: la vista `member_public` (sin costos) o `member` si la persona ve tarifas (`app().canSeeRates`).

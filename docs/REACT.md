@@ -70,13 +70,23 @@ Las dependencias van en una sola dirección, `lib/` y `components/` → `feature
 - **`features/session`**: la consulta `['session']` lee la sesión guardada de Supabase y `current_context` (o la persona de la demo) con `packages/client/src/session`, y arma con `sessionView` (`session/model.js`) lo mismo que leen los dominios con `app()`: `me`, `tenant`, `settings`, `has`, `hasAny`, `memberTable`, `today` y `hoursOn`. `SessionGate` muestra el login hasta que hay sesión y pasa `has` a `<Can>` y `usePermission`. `UserMenu` muestra quién está adentro y permite salir.
 - Para usar un dominio: `import { api } from '@growthfy/client/<id>/index.js'` dentro de `features/<id>/api/`. La función de la consulta llama a `api().<método>(tid())`.
 
+## El shell
+
+`app/layout/` arma el marco con las mismas clases que la app de Alpine (`sidebar`, `app-main`, `topbar`, `crumbs`, `page`, `app-tabbar`):
+
+- **Menú:** `nav.ts` toma el catálogo de `packages/core/src/screens.js` y lo filtra con `navGroups`, la misma regla que el shell de Alpine (permisos, módulos encendidos en la agencia y pantallas de la demo). Una pantalla que está en `MIGRATED` abre su ruta de React; las demás llevan a la app de Alpine (`/#/<path>`, con `?demo` si corresponde). `WEB_ONLY` suma las pantallas que solo existen acá (Permisos).
+- **Teléfono:** la barra inferior muestra los cuatro accesos de `tabItems` y «Más», que abre el menú. Elegir algo, tocar afuera o Escape lo cierran.
+- **Pie del menú:** la persona, su rol y «Cerrar sesión» (en la demo, «Salir de la demo»).
+- **Íconos:** `components/icon.tsx` usa el sprite de `packages/ui/src/icons.svg`, que Vite publica como archivo.
+- En desarrollo (`npm run dev:web`) los links a Alpine no abren, porque Vite no sirve la app de Alpine. Para probarlos hay que usar el build (`node tools/build.mjs --demo`).
+
 ## Sumar una feature
 
 1. `src/features/<id>/api/get-<algo>.ts`: el tipo de lo que devuelve, las claves con `createQueryKeys('<id>')`, la función que trae los datos, su `queryOptions()` y el hook (`useSuspenseQuery`). Ejemplo: `features/permissions/api/get-permissions.ts`.
 2. Las escrituras van en un archivo por acción (`api/update-<algo>.ts`) con `useMutation`, y al terminar invalidan su clave (`queryClient.invalidateQueries({ queryKey: keys.lists() })`).
 3. `src/features/<id>/components/`: los componentes leen los datos con el hook, no con `fetch`.
 4. `src/features/<id>/index.ts`: lo que se ofrece al resto de la app.
-5. `src/app/routes/<id>.tsx`: la ruta con `loader: ({ context }) => context.queryClient.ensureQueryData(...)`, sumada al árbol de `src/app/router.ts` y, si va en el menú, al `nav` de `routes/root.tsx`. Como el router está registrado (`Register` en `router.ts`), un `<Link to>` a una ruta que no existe no compila.
+5. `src/app/routes/<id>.tsx`: la ruta con `loader: ({ context }) => context.queryClient.ensureQueryData(...)`, sumada al árbol de `src/app/router.ts`. Si reemplaza una pantalla de Alpine, su id va en `MIGRATED` (`app/layout/nav.ts`) con la misma ruta (`/gastos`); si es nueva, en `WEB_ONLY`. Como el router está registrado (`Register` en `router.ts`), un `<Link to>` a una ruta que no existe no compila.
 6. Lo que se calcula va en una función pura, en `packages/core/` si es regla de negocio, y se prueba con `node --test`.
 7. `npm run typecheck`, `npm run lint:arch`, `npm test` y `node tools/inventario.mjs`.
 
@@ -96,5 +106,5 @@ node tools/build.mjs --demo     # el sitio completo: arma apps/web en dist/web/
 ## Lo que falta (a propósito)
 
 - **Lo que el login de Alpine tiene y este no:** crear una agencia, recuperar la contraseña, aceptar una invitación y elegir persona en la demo. Mientras tanto se hacen en la app principal (`/`).
-- **Menú y shell compartidos** con la app de Alpine, y **migrar pantallas**: de a una, cuando haga falta.
+- **Migrar pantallas**: de a una, cuando haga falta. **El shell no tiene todavía** la paleta ⌘K, los contadores del menú, las notificaciones, el cronómetro ni el selector de tema.
 - **Tests de componentes** con DOM (Vitest y Testing Library): por ahora se prueba la lógica pura y se revisa en el navegador.

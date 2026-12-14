@@ -27,7 +27,7 @@ El inventario (`docs/INVENTARIO.md`) sale del código y un test lo mantiene al d
 
 | Tema | Fuente que decide | Copias que deben coincidir |
 |---|---|---|
-| Pantallas, rutas, permisos para verlas | `apps/app/js/routes.js` | `apps/app/features/<id>/<id>.html`, `apps/app/features/<id>/<id>.js` |
+| Pantallas, rutas, permisos para verlas | `packages/core/src/screens.js` | `apps/app/features/<id>/<id>.html`, `apps/app/features/<id>/<id>.js` |
 | Permisos y roles | Migraciones (`private.has_perm`, `rbac_permission`) | `packages/core/src/rbac.js` (lo verifica `tests/rbac.test.mjs`) |
 | Tablas, columnas, RLS | La última migración que toca la tabla | `docs/DATA-MODEL.md` |
 | Métricas (MRR, margen, utilización) | `agency_metrics`, `agency_reports` (SQL) | `packages/core/src/agency.js`, la demo |

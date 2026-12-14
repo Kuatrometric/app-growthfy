@@ -4,6 +4,7 @@ import { demoContext, DEMO_PERSONAS, setDemoPersona, demoSettings } from '../../
 import { setLogging, logEvent, recentEvents, clientContext } from './devlog.js';
 import { api as sessionApi } from '../../../packages/client/src/session/index.js';
 import { includes } from '../../../packages/core/src/rbac.js';
+import { navGroups, tabItems } from '../../../packages/core/src/screens.js';
 import { readStoredTimer, fmtClock, clockAria, titleWithTimer } from '../../../packages/core/src/timer.js';
 import { SERVICES, TEAM_SIZES, normalizeProfile } from '../../../packages/core/src/onboarding.js';
 import { withThemeTransition } from '../../../packages/ui/src/motion.js';
@@ -32,7 +33,6 @@ const pageFromHash = (can = () => true) => {
  */
 const pl = (n, one, other) => n + ' ' + (n === 1 ? one : other);
 /** Orden de preferencia para la barra del teléfono; las que la persona no puede abrir (o están apagadas) se saltean. */
-const TAB_PRIORITY = ['home', 'tasks', 'time', 'clients', 'projects', 'content', 'invoices'];
 
 const BADGE_META = {
   clients: { hide: true }, projects: { hide: true },
@@ -433,25 +433,15 @@ export function createShell(views) {
     // ---- navegación
     /** Los cuatro accesos de la barra del teléfono: las pantallas de todos los días, entre las que la persona puede abrir (si falta alguna, entra la siguiente). */
     get tabItems() {
-      const all = this.nav.flatMap(g => g.items).filter(m => !m.soon);
-      const pick = TAB_PRIORITY.map(id => all.find(m => m.id === id)).filter(Boolean);
-      for (const m of all) if (pick.length < 4 && !pick.includes(m)) pick.push(m);
-      return pick.slice(0, 4);
+      return tabItems(this.nav);
     },
     get nav() {
-      const groups = [];
       const dev = this.isDev;   // se lee primero: así Alpine vuelve a armar el menú cuando cambia
       // menu: false = no va en el menú lateral pero sigue en ⌘K y por URL (Estrategia vive en la ficha del cliente: parent 'clients')
-      for (const m of modules.filter(x => !x.hidden && x.menu !== false && isOn(x) && (!x.devOnly || dev))) {
-        const allowed = m.soon || !m.permission || this.hasAny(...[].concat(m.permission));
-        if (!allowed) continue;
-        const label = m.soon ? 'Próximamente' : typeof m.group === 'function' ? m.group(this) : m.group;   // group(app): según los permisos
-        let g = groups.find(x => x.label === label);
-        if (!g) groups.push(g = { label, items: [] });
+      return navGroups(modules, { has: p => this.has(p), isOn, isDev: dev }).map(g => ({ label: g.label, items: g.items.map(m => {
         const meta = BADGE_META[m.id], n = m.badge ? Number(m.badge()) || 0 : 0, show = m.badge && !meta?.hide && n > 0;
-        g.items.push({ ...m, label: this.modLabel(m), count: show ? n : null, tone: meta?.tone || 'mine', countTitle: show ? (meta?.title ? meta.title(n) : String(n)) : '' });
-      }
-      return groups.sort((a, b) => (a.label === 'Próximamente') - (b.label === 'Próximamente'));
+        return { ...m, label: this.modLabel(m), count: show ? n : null, tone: meta?.tone || 'mine', countTitle: show ? (meta?.title ? meta.title(n) : String(n)) : '' };
+      }) }));
     },
     /** Ir a un módulo. Si hay un panel abierto con cambios sin guardar, pregunta antes de irse (y cierra el panel si se confirma). */
     async go(id) {
