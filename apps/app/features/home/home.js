@@ -7,7 +7,7 @@
 import { app, cfg, helpers, register, instanceOf, modules, store } from '../../js/core.js';
 import * as A from '../../../../packages/core/src/agency.js';
 import * as viz from '../../../../packages/ui/src/charts.js';
-import { sampleInfo, loadSampleData, removeSampleData } from '../../js/sample-data.js';
+import { sampleInfo, loadSampleData, removeSampleData } from '../../../../packages/client/src/sample/index.js';
 import { esc } from '../../../../packages/core/src/text.js';
 import { api } from '../../../../packages/client/src/home/index.js';
 import { alertConfig, r1, weekOf } from '../../../../packages/client/src/home/model.js';
@@ -281,7 +281,7 @@ function homePage() {
       if (st.key === 'import') { if (await app().go('import')) instanceOf('import')?.openImport('clients'); return; }
       return this.openIn(st.module, st.method);
     },
-    // ---- datos de ejemplo (apps/app/js/sample-data.js)
+    // ---- datos de ejemplo (packages/client/src/sample/)
     get hasSample() { return !!this.sample?.count; },
     get canSample() { return this.can('agencia:manage'); },
     async loadSample() {

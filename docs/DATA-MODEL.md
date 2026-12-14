@@ -1097,7 +1097,7 @@ Claves en uso: `home.setup_hidden` (`true` = «Ocultar esta guía» de Inicio). 
 - Con `p_keep_used = true` conserva lo usado, las filas de ejemplo de las que depende (cliente, proyecto, tarea, factura…) y sus hijos de ejemplo que se borrarían en cascada (onboarding, historial de fees, líneas); borra el resto. Lo conservado deja de estar registrado: pasa a ser dato de la agencia.
 - Nunca deja la base a medias: todo corre en una transacción y el borrado no saltea los disparadores de la base.
 - Después de borrar (del todo o quedándose con lo usado) se pueden volver a cargar.
-- La demo hace lo mismo en memoria (`apps/app/js/sample-data.js` + `packages/core/src/sample.js`, con las relaciones de `SAMPLE_FKS`), con los mismos mensajes.
+- La demo hace lo mismo en memoria (`packages/client/src/sample/demo.js` + `packages/core/src/sample.js`, con las relaciones de `SAMPLE_FKS`), con los mismos mensajes.
 # Importación de datos desde planillas (migración 20261118000100)
 
 Módulo **Importar datos** (`apps/app/features/import/import.js`, parseo puro en `packages/core/src/import.js`): clientes, proyectos, horas y facturas históricas desde un CSV

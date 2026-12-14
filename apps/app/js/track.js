@@ -3,6 +3,7 @@
 // el sitio de origen (solo el dominio), las UTM de la campaña y el tipo de dispositivo. Respeta «No rastrear» (DNT) y nunca rompe la app.
 // Real: track_visit (migración 20261113000100_backoffice.sql). Demo y sin base: no hace nada.
 import { demo, db } from './core.js';
+import { api } from '../../../packages/client/src/telemetry/index.js';
 
 const KEY = 'gf:vid';
 const visitorId = () => {
@@ -32,7 +33,7 @@ export function trackVisit(path = '') {
     last = path;
     if (!utm) { const q = new URLSearchParams(location.search); utm = { s: q.get('utm_source'), m: q.get('utm_medium'), c: q.get('utm_campaign') }; }
     const first = !trackVisit.sent; trackVisit.sent = true;
-    db.rpc('track_visit', { p_visitor: vid, p_path: String(path).slice(0, 100), p_referrer: first ? referrerHost() : null,
+    api().visit({ p_visitor: vid, p_path: String(path).slice(0, 100), p_referrer: first ? referrerHost() : null,
       p_utm_source: first ? utm.s : null, p_utm_medium: first ? utm.m : null, p_utm_campaign: first ? utm.c : null, p_device: device() }).then(() => {}, () => {});
   } catch (_) { /* las visitas nunca rompen la app */ }
 }

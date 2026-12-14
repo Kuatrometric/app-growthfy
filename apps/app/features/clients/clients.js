@@ -10,7 +10,7 @@ import { waLink, telHref, textOrNull } from '../../../../packages/core/src/text.
 import { shareUrl } from '../../../../packages/core/src/share.js';
 import { mergeDemoLinks } from '../../../../packages/client/src/demo/links.js';
 import { strategyCompleteness, missingSections, brandGuide } from '../../../../packages/core/src/strategy.js';
-import { sampleInfo } from '../../js/sample-data.js';
+import { sampleInfo } from '../../../../packages/client/src/sample/index.js';
 import { EXPORT_COUNTRIES } from '../../../../packages/core/src/arca.js';
 import { confirmsName } from '../../../../packages/core/src/delete.js';
 import { api } from '../../../../packages/client/src/clients/index.js';

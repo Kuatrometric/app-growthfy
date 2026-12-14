@@ -1,14 +1,9 @@
-// Datos de ejemplo en la cuenta (docs/DATA-MODEL.md → «Datos de ejemplo»): cargar, borrar y saber qué filas son de ejemplo.
-// Lo usan Inicio (aviso y primeros pasos), Clientes (marca «Ejemplo») y Configuración. En producción, las RPC load_sample_data /
-// remove_sample_data y la tabla sample_record; en la demo, lo mismo en memoria con las mismas reglas y mensajes (packages/core/src/sample.js).
-import { demo, db, check, emitChange } from './core.js';
-import { demoDb, table, requirePerm, delay, fail, demoMeId, demoToday, ONBOARDING_TEMPLATE, nowIso } from '../../../packages/client/src/demo/db.js';
-import * as A from '../../../packages/core/src/agency.js';
-import { planRemoval } from '../../../packages/core/src/sample.js';
+// sample: datos de ejemplo en la demo (?demo), en memoria, con las mismas reglas y mensajes que load_sample_data / remove_sample_data
+// (packages/core/src/sample.js). Misma interfaz que ./real.js (lo vigila tests/client-contract.test.mjs).
+import { demoDb, table, requirePerm, delay, fail, demoMeId, demoToday, ONBOARDING_TEMPLATE, nowIso } from '../demo/db.js';
+import * as A from '../../../core/src/agency.js';
+import { planRemoval } from '../../../core/src/sample.js';
 
-const tid = () => window.Alpine?.store('app')?.tenant?.id;
-
-// ---------------------------------------------------------------- demo
 const records = () => (demoDb.sample_record ||= []);
 const track = (t, rows) => { for (const r of rows) records().push({ table_name: t, row_id: r.id, position: records().length + 1 }); };
 const isWorkday = d => { const w = new Date(A.dayNum(d) * 864e5).getUTCDay(); return w !== 0 && w !== 6; };
@@ -78,36 +73,8 @@ function demoRemove(keepUsed) {
   return { removed, kept: plan.keep.size };
 }
 
-// ---------------------------------------------------------------- interfaz común
-let cache = null;   // { tenant, promise }
-/** Qué filas son de ejemplo: { count, has(table, id), ids(table) }. null si la base todavía no tiene la migración (no se muestra nada). */
-export function sampleInfo({ fresh = false } = {}) {
-  const t = demo ? 'demo' : tid();
-  if (!fresh && cache && cache.tenant === t) return cache.promise;
-  const promise = (async () => {
-    let rows;
-    if (demo) { await delay(40); rows = records().map(r => ({ table_name: r.table_name, row_id: r.row_id })); }
-    else {
-      try { rows = check(await db.from('sample_record').select('table_name, row_id').eq('tenant_id', t).limit(2000)) || []; }
-      catch (_) { return null; }
-    }
-    const set = new Set(rows.map(r => r.table_name + ':' + r.row_id));
-    return { count: rows.length, has: (table, id) => set.has(table + ':' + id), ids: table => rows.filter(r => r.table_name === table).map(r => r.row_id) };
-  })();
-  cache = { tenant: t, promise };
-  return promise;
-}
-const changed = () => {
-  cache = null;
-  for (const table of ['sample_record', 'client', 'project', 'task', 'time_entry', 'invoice']) emitChange(table);
+export const demoApi = {
+  async records() { await delay(40); return records().map(r => ({ table_name: r.table_name, row_id: r.row_id })); },
+  async load() { await delay(350); return demoLoad(); },
+  async remove(keepUsed = false) { await delay(300); return demoRemove(keepUsed); },
 };
-/** Carga el set de ejemplo (agencia:manage). Devuelve los conteos. */
-export async function loadSampleData() {
-  const out = demo ? (await delay(350), demoLoad()) : check(await db.rpc('load_sample_data'));
-  changed(); return out;
-}
-/** Borra los datos de ejemplo. Si hay cosas reales colgando, falla con hint = 'keep_used' salvo que keepUsed sea true. */
-export async function removeSampleData(keepUsed = false) {
-  const out = demo ? (await delay(300), demoRemove(keepUsed)) : check(await db.rpc('remove_sample_data', { p_keep_used: keepUsed }));
-  changed(); return out;
-}

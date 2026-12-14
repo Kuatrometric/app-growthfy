@@ -1,7 +1,8 @@
 // Shell de la app: sesión, agencia activa, navegación, tema y paleta ⌘K. Las alertas de la campana están en alerts.js.
 import { cfg, demo, db, configured, check, store, helpers, modules, todayIn, authLink, applyLocale, pageGuards, instanceOf } from './core.js';
-import { demoContext, DEMO_PERSONAS, setDemoPersona, delay, demoSettings } from '../../../packages/client/src/demo/db.js';
+import { demoContext, DEMO_PERSONAS, setDemoPersona, demoSettings } from '../../../packages/client/src/demo/db.js';
 import { setLogging, logEvent, recentEvents, clientContext } from './devlog.js';
+import { api as sessionApi } from '../../../packages/client/src/session/index.js';
 import { includes } from '../../../packages/core/src/rbac.js';
 import { readStoredTimer, fmtClock, clockAria, titleWithTimer } from '../../../packages/core/src/timer.js';
 import { SERVICES, TEAM_SIZES, normalizeProfile } from '../../../packages/core/src/onboarding.js';
@@ -244,12 +245,9 @@ export function createShell(views) {
 
     /** Persona, agencia, configuración y permisos en una sola llamada (current_context, docs/DATA-MODEL.md). */
     async loadContext() {
-      const ctx = check(await db.rpc('current_context'));
-      if (!ctx?.member) { const e = new Error('Sin agencia'); e.code = 'NO_AGENCY'; throw e; }
-      const t = ctx.tenant || {};
-      this.ctxSettings = ctx.settings || null;
-      return { me: { ...ctx.member, roleName: ctx.member.role_name || '', permissions: ctx.permissions || [] },
-               tenant: { ...t, logo: /^https?:/.test(t.logo_url || '') ? t.logo_url : null } };
+      const { me, tenant, settings } = await sessionApi().context();
+      this.ctxSettings = settings;
+      return { me, tenant };
     },
 
     /** Vuelve a leer los permisos del usuario (por ejemplo, si un administrador cambió su rol). */
@@ -287,7 +285,7 @@ export function createShell(views) {
     /** ¿La cuenta es de un desarrollador? (is_app_developer en la base). Si la migración no está, nadie lo es. */
     async loadDev() {
       let dev = false;
-      try { dev = demo ? false : !!check(await db.rpc('is_app_developer')); } catch (_) { dev = false; }
+      try { dev = await sessionApi().isDeveloper(); } catch (_) { dev = false; }
       devMode = this.isDev = dev;
       this.page = this.resolvePage();
     },
@@ -369,7 +367,7 @@ export function createShell(views) {
     /** create_agency con el perfil (sin perfil, p_profile queda en NULL: todos los módulos). */
     async rpcCreateAgency(agency, name) {
       const profile = this.signupProfile;
-      return check(await db.rpc('create_agency', { p_name: agency, p_member_name: name, ...(profile ? { p_profile: profile } : {}) }));
+      return sessionApi().createAgency(agency, name, profile);
     },
 
     async setPassword() {
@@ -583,8 +581,7 @@ export function createShell(views) {
       this.report.busy = true; this.report.error = '';
       const context = { ...clientContext(), module: this.pageLabel, role: this.me?.roleName || '', app: cfg.APP_NAME || '', errors: recentEvents().slice(-10) };
       try {
-        if (demo) await delay(400);
-        else check(await db.rpc('submit_bug_report', { p_message: text, p_page: this.page || '', p_context: context }));
+        await sessionApi().submitReport(text, this.page || '', context);
         this.report.done = true;
         window.dispatchEvent(new CustomEvent('gf:bug-reported'));
       } catch (e) {

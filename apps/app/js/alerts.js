@@ -2,32 +2,14 @@
 // y el estado por persona (leída / pospuesta) se guarda en alert_state. Se recalculan al entrar, cada minuto y cuando un
 // módulo avisa que cambiaron datos (evento `gf:data-changed`).
 // La campana las muestra agrupadas por cliente (packages/core/src/alert-groups.js) y el número rojo cuenta solo las críticas sin leer.
-import { app, demo, db, check, helpers, instanceOf } from './core.js';
-import { computeAlerts, CATEGORIES, categoryOf } from '../../../packages/core/src/alerts.js';
-import { groupAlerts, missingRefs, emptyIndex, REF_TABLES } from '../../../packages/core/src/alert-groups.js';
-import { demoDb, demoMeId, demoPerms, demoToday } from '../../../packages/client/src/demo/db.js';
+import { app, helpers, instanceOf } from './core.js';
+import { CATEGORIES, categoryOf } from '../../../packages/core/src/alerts.js';
+import { groupAlerts, missingRefs, emptyIndex } from '../../../packages/core/src/alert-groups.js';
+import { api } from '../../../packages/client/src/alerts/index.js';
 
-const demoState = new Map();   // event_key → { read_at, snoozed_until }
 const MUTE_KEY = 'gf:alerts-muted';
 // Índice para saber de qué cliente es cada alerta (fuera del store: Alpine no necesita observarlo; `refsVersion` avisa cuándo cambió).
 let refIdx = emptyIndex();
-/** Mismas filas en la demo y en la base: { tabla: [{ id, client_id, … }] } solo para los ids que faltan. */
-const refsApi = {
-  async fetch(need, tid) {
-    const out = {};
-    await Promise.all(Object.entries(need).filter(([, ids]) => ids.size).map(async ([k, ids]) => {
-      const [table, cols] = REF_TABLES[k];
-      try { out[k] = check(await db.from(table).select(cols).eq('tenant_id', tid).in('id', [...ids])) || []; } catch (_) { out[k] = []; }
-    }));
-    return out;
-  },
-};
-const demoRefsApi = {
-  async fetch(need) {
-    const src = { project: demoDb.projects, invoice: demoDb.invoice, task: demoDb.task, deal: demoDb.deal, proposal: demoDb.proposal, content: demoDb.content_item, client: demoDb.clients };
-    return Object.fromEntries(Object.entries(need).map(([k, ids]) => [k, (src[k] || []).filter(r => ids.has(r.id))]));
-  },
-};
 /** Nombre corto de cada categoría para «Silenciar …» desde un grupo de la campana. */
 const CAT_SHORT = { burn: 'consumo de horas', billing: 'facturación', contracts: 'contratos y ajustes', work: 'tareas y horas', clients: 'onboarding',
   sales: 'comercial', content: 'contenidos', capacity: 'capacidad' };
@@ -88,11 +70,11 @@ export function createAlerts() {
     toggleGroup(g) { this.expanded = { ...this.expanded, [g.key]: !this.expanded[g.key] }; },
     /** Completa el índice de clientes de las alertas (dos vueltas: tarea → proyecto y propuesta → oportunidad, y después los nombres). */
     async loadRefs() {
-      const api = demo ? demoRefsApi : refsApi, tid = app()?.tenant?.id;
+      const tid = app()?.tenant?.id;
       for (let round = 0; round < 3; round++) {
         const need = missingRefs(this.all, refIdx);
         if (!Object.values(need).some(x => x.size)) break;
-        const rows = await api.fetch(need, tid);
+        const rows = await api().refs(need, tid);
         for (const [k, ids] of Object.entries(need)) for (const id of ids) refIdx[k].set(id, (rows[k] || []).find(r => r.id === id) || {});
       }
       this.refsVersion++;
@@ -102,12 +84,7 @@ export function createAlerts() {
       if (app()?.view !== 'app') { this.all = []; return; }
       this.loading = true;
       try {
-        if (demo) {
-          const list = computeAlerts(demoDb, { id: demoMeId(), permissions: demoPerms() }, { today: demoToday(), config: demoDb.settings.alert_config });
-          this.all = list.map(a => ({ ...a, id: a.event_key, ...(demoState.get(a.event_key) || {}) }));
-        } else {
-          this.all = (check(await db.rpc('current_alerts')) || []).map(a => ({ ...a, id: a.event_key }));
-        }
+        this.all = await api().list();
         this.error = '';
         await this.loadRefs().catch(() => {});   // sin el índice se agrupa por entidad: la campana sigue andando
       } catch (e) { this.error = this.msg(e); }
@@ -116,8 +93,7 @@ export function createAlerts() {
 
     async setState(a, patch) {
       Object.assign(a, patch);
-      if (demo) { demoState.set(a.event_key, { ...(demoState.get(a.event_key) || {}), ...patch }); return; }
-      try { check(await db.rpc('set_alert_state', { p_event_key: a.event_key, p_read: !!a.read_at, p_snoozed_until: a.snoozed_until || null })); }
+      try { await api().setState(a); }
       catch (e) { app().toast('error', 'No se pudo guardar el estado de la alerta', this.msg(e)); }
     },
     markRead(a) { return this.setState(a, { read_at: new Date().toISOString() }); },
