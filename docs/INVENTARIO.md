@@ -198,7 +198,7 @@ Se aplican en orden de nombre. Última versión: `20261224001400`; una migració
 
 ## Tests
 
-- Node: **39** archivos transversales `tests/*.test.mjs` y **23** junto a su pantalla `apps/app/features/<id>/*.test.mjs`, más `tests/smoke.mjs` (los corre `npm test`).
+- Node: **40** archivos transversales `tests/*.test.mjs` y **23** junto a su pantalla `apps/app/features/<id>/*.test.mjs`, más `tests/smoke.mjs` (los corre `npm test`).
 - Navegador: **6** recorridos `tests/*-browser.js` (`invoice-browser.js`, `login-browser.js`, `meta-publish-browser.js`, `profitability-browser.js`, `routes-browser.js`, `views-browser.js`).
 - SQL: **73** archivos `apps/api/supabase/tests/*.test.sql` sobre Postgres embebido (`cd apps/api/supabase/tests/local && npm install && npm test`).
 - De punta a punta con Postgres local: `creative-image-e2e.mjs`, `mcp-e2e.mjs`, `meta-publish-e2e.mjs`, `run.mjs`, `webhook-e2e.mjs`.

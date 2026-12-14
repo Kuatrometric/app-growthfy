@@ -17,6 +17,10 @@
     "build": "node tools/build.mjs",
     "build:demo": "node tools/build.mjs --demo",
     "inventario": "node tools/inventario.mjs",
-    "sync:shared": "node tools/sync-shared.mjs"
+    "sync:shared": "node tools/sync-shared.mjs",
+    "lint:arch": "depcruise apps packages --config .dependency-cruiser.cjs"
+  },
+  "devDependencies": {
+    "dependency-cruiser": "18.9.1"
   }
 }

@@ -31,7 +31,9 @@ Sistema operativo para agencias de marketing: clientes, proyectos mensuales y pu
 
 ```bash
 node tools/server.mjs                              # http://127.0.0.1:8410 (demo: /?demo)
-npm test                                     # tests de Node + smoke del servidor (incluye inventario y skills)
+npm install                                  # una vez: dependency-cruiser (solo desarrollo)
+npm test                                     # tests de Node + smoke del servidor (incluye inventario, skills y arquitectura)
+npm run lint:arch                            # solo las reglas de arquitectura (.dependency-cruiser.cjs)
 node tools/inventario.mjs                  # regenera docs/INVENTARIO.md
 cd apps/api/supabase/tests/local && npm install && npm test   # migraciones, rollbacks y tests SQL en Postgres embebido
 node tests/browser-check.mjs '#/clientes' --shot <archivo>.png   # demo en Chrome headless (WIDTH=390 para móvil)
@@ -45,6 +47,7 @@ node tools/build.mjs --write-vercel                # si cambió un script en lí
 - **Base:** cada cambio es migración + rollback + test SQL + su fila en `apps/api/supabase/README.md`, con la versión después de la última. Ver `skills/nueva-migracion`.
 - **Demo y base, misma interfaz:** `demoApi` devuelve y falla igual que `realApi`.
 - **Secretos:** en el navegador solo claves públicas. Ver `skills/cuidar-datos-sensibles`.
+- **Arquitectura:** `.dependency-cruiser.cjs` hace cumplir los límites, y `npm test` falla si se rompen (`tests/architecture.test.mjs`; también `npm run lint:arch`). `packages/core` no importa de nada fuera de sí mismo. Ningún paquete importa de `apps/`. Una app no importa de otra. Una pantalla de `apps/app/features/<id>/` no importa de otra (los tests sí pueden). Las Edge Functions solo importan `_shared/`, nunca `packages/`. Si una regla falla, lo compartido sube a un paquete: no se agrega una excepción.
 - **Git:** rama por tarea desde `origin/main`, PR a `main` con squash, Conventional Commits con la descripción en español. No se mergea sin pedido explícito. Ver `skills/ramas-y-releases`.
 
 ## Antes de dar algo por terminado
