@@ -1,5 +1,5 @@
 // Datos de ejemplo: reglas puras del borrado (las mismas que public.remove_sample_data, migración 20261117000100_onboarding.sql).
-// Las usa la demo (js/sample-data.js) y tests/sample.test.mjs. Sin DOM ni Alpine.
+// Las usa la demo (apps/app/js/sample-data.js) y tests/sample.test.mjs. Sin DOM ni Alpine.
 
 /** «1 tarea» / «3 tareas»: lo mismo que private.sample_label. */
 export const SAMPLE_LABELS = {

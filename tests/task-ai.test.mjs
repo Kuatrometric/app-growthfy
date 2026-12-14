@@ -9,9 +9,9 @@ const SQL0 = readFileSync(new URL('../apps/api/supabase/migrations/2026121200010
 // la regla del brief vive en 20261213000100 (título + descripción); el resto, en 20261212000100
 const BRIEF_SQL = readFileSync(new URL('../apps/api/supabase/migrations/20261213000100_task_ai_brief.sql', import.meta.url), 'utf8');
 const SQL = SQL0 + BRIEF_SQL;
-const HTML = readFileSync(new URL('../views/tasks.html', import.meta.url), 'utf8');
-const JS = readFileSync(new URL('../js/modules/tasks.js', import.meta.url), 'utf8');
-const ICONS = readFileSync(new URL('../ui/icons.svg', import.meta.url), 'utf8');
+const HTML = readFileSync(new URL('../apps/app/views/tasks.html', import.meta.url), 'utf8');
+const JS = readFileSync(new URL('../apps/app/js/modules/tasks.js', import.meta.url), 'utf8');
+const ICONS = readFileSync(new URL('../packages/ui/src/icons.svg', import.meta.url), 'utf8');
 
 test('los mismos estados y etiquetas en la base y en la app', () => {
   const check = SQL.match(/task_ai_run_status_check CHECK \(status IN \(([^)]*)\)\)/)[1].match(/'([a-z_]+)'/g).map(s => s.slice(1, -1));

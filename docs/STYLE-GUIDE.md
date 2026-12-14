@@ -74,7 +74,7 @@ Contraste mínimo 4,5:1 en tema claro y oscuro; objetivos táctiles/clic ≥ 32 
 - **Toasts:** éxito (verde), error (rojo, más permanente), info (azul): se distinguen a simple vista.
 - **Confirmaciones:** destructivas piden escribir el nombre; reversibles (archivar) piden confirmar y ofrecen deshacer.
 - **Selectores de proyecto/cliente:** siempre «Cliente · Proyecto».
-- **Íconos: una acción, un ícono** (sprite `ui/icons.svg`, sin `id` repetidos):
+- **Íconos: una acción, un ícono** (sprite `packages/ui/src/icons.svg`, sin `id` repetidos):
 
 | Acción o significado | Ícono | No usar |
 |---|---|---|
@@ -98,13 +98,13 @@ Campos con `<label>`; botones de ícono con `aria-label`; errores con `aria-inva
 - `.page-actions`: acciones del page-head, siempre a la derecha (la primaria al final). El último hijo de `.page-head` ya se alinea a la derecha solo.
 - `.cl-tabs.page-tabs[role=tablist]` con `button[role=tab][aria-selected]` y `<span class="tab-count">`: las pestañas de una pantalla (Equipo, Configuración, Consola). El segmentado queda para filtros.
 - Toasts: `app.toast('success' | 'error' | 'info', título, detalle)`. Cada categoría tiene color de borde e ícono propios; el error dura 10 s y usa `role="alert"`.
-- Menú de la barra lateral: `BADGE_META` en `js/shell.js` decide qué módulos llevan número y qué cuenta (`data-tone="mine|alert|info"`, con `title`). Los inventarios no llevan número.
+- Menú de la barra lateral: `BADGE_META` en `apps/app/js/shell.js` decide qué módulos llevan número y qué cuenta (`data-tone="mine|alert|info"`, con `title`). Los inventarios no llevan número.
 - `[role=menuitemradio][aria-checked=true]` muestra un check y fondo suave (tema y persona de la demo).
-- `utilPace(pct)`, `UTIL_BANDS`, `UTIL_TEXT` y `UTIL_LEGEND` (`js/core.js`): el semáforo de utilización de Equipo e Inicio (verde 60–100 % «En rango», naranja < 60 % «Baja», rojo > 100 % «Sobrecarga»). La barra va con su `.state` (ícono + palabra).
-- `.state[data-tone="ok|warn|over|info"]` (`ui/patterns.css`, `ui/portal.css`): estado con ícono y palabra junto a una barra, celda o KPI. Una cifra va en color solo si lleva ícono y texto; lo pendiente es `warning`, lo vencido o excedido `danger`.
-- `figParts(texto)` (`js/core.js`): parte una cifra de KPI en moneda, número y unidad para achicar «US$» y «/mes» (`.cur`, `.unit`).
+- `utilPace(pct)`, `UTIL_BANDS`, `UTIL_TEXT` y `UTIL_LEGEND` (`packages/ui/src/core.js`): el semáforo de utilización de Equipo e Inicio (verde 60–100 % «En rango», naranja < 60 % «Baja», rojo > 100 % «Sobrecarga»). La barra va con su `.state` (ícono + palabra).
+- `.state[data-tone="ok|warn|over|info"]` (`packages/ui/src/patterns.css`, `apps/portal/ui/portal.css`): estado con ícono y palabra junto a una barra, celda o KPI. Una cifra va en color solo si lleva ícono y texto; lo pendiente es `warning`, lo vencido o excedido `danger`.
+- `figParts(texto)` (`packages/ui/src/core.js`): parte una cifra de KPI en moneda, número y unidad para achicar «US$» y «/mes» (`.cur`, `.unit`).
 - `.pw-field` + `.pw-toggle`: campo de contraseña con «mostrar». `.tnum`: números tabulares sin pasar a monoespaciada.
-- **Primeros pasos** (Inicio): `setupSteps(counts, can, { sample, hasImport })` en `js/modules/home.js` arma la guía de una agencia nueva (cliente → proyecto → equipo → horas → factura), solo con los pasos que la persona puede hacer. Se oculta sola al completarse o con «Ocultar esta guía», que se guarda **en la persona** (`set_ui_pref('home.setup_hidden', true)`: vale en cualquier dispositivo; si la base no lo tiene, en el navegador).
+- **Primeros pasos** (Inicio): `setupSteps(counts, can, { sample, hasImport })` en `apps/app/js/modules/home.js` arma la guía de una agencia nueva (cliente → proyecto → equipo → horas → factura), solo con los pasos que la persona puede hacer. Se oculta sola al completarse o con «Ocultar esta guía», que se guarda **en la persona** (`set_ui_pref('home.setup_hidden', true)`: vale en cualquier dispositivo; si la base no lo tiene, en el navegador).
   Dos pasos **opcionales** (badge «Opcional», no cuentan para el progreso): «Probá con datos de ejemplo» (con `agencia:manage`) y «Importá tus datos desde una planilla» (solo si el registro de módulos tiene `import` y todavía no hay clientes; abre `openImport('clients')`). Los datos de ejemplo no cuentan como pasos hechos.
 - **Datos de ejemplo:** mientras haya, Inicio muestra el aviso info «Estás viendo datos de ejemplo · Borrarlos» y los clientes llevan el badge `secondary` «Ejemplo». Si el borrado encuentra cosas reales colgando, el diálogo lo explica y el botón pasa a «Borrar el resto y quedarme con eso».
 - **Alta:** las preguntas del perfil (servicios con `.chip-btn` + ✓, tamaño con `.segmented`) son opcionales y dicen «Opcional»; nunca frenan el alta.
@@ -117,10 +117,10 @@ Campos con `<label>`; botones de ícono con `aria-label`; errores con `aria-inva
 - **Menú:** Estrategia vive en la ficha del cliente (pestaña «Estrategia»; módulo con `menu: false`). «Reportar un error» está en el menú de la persona.
 - **Gráficos con un valor extremo:** escala recortada (`hbars` con `clip`), barra con marca de corte y el valor real en el rótulo, más una nota que lo explica debajo del gráfico.
 - **Inicio:** en escritorio el orden es franja «Mi semana» (`.home-week`, para quien ve las finanzas) → KPIs → «Para hoy» → proyectos mensuales a todo el ancho (una línea por proyecto) → gráficos (MRR a lo ancho; margen y utilización en dos columnas parejas). «Para hoy» son tarjetas de lista (`.home-card`: título de tarjeta (`--title-card-size` / `--title-card-weight` / `--title-card-track`) con contador, filas de borde a borde): «Necesitan atención» a la izquierda a todo el alto, «Mis tareas» y «Cobranzas vencidas» apiladas a la derecha. En el teléfono «Mis tareas» (con las horas de la semana) va primero.
-- **Tipografía e íconos:** fuente **Inter** (la de shadcn/ui, con eje óptico) con `cv05` (l con cola) y `cv11` (a de un piso) para que no se confundan l / I / 1; Geist Mono para lo monoespaciado. Íconos **Lucide** (`ui/icons.svg`) con trazo **1,75**, más fino y prolijo que el 2 por defecto.
+- **Tipografía e íconos:** fuente **Inter** (la de shadcn/ui, con eje óptico) con `cv05` (l con cola) y `cv11` (a de un piso) para que no se confundan l / I / 1; Geist Mono para lo monoespaciado. Íconos **Lucide** (`packages/ui/src/icons.svg`) con trazo **1,75**, más fino y prolijo que el 2 por defecto.
 
 ## 8. Terminación visual (noviembre 2026)
-Vive en las capas compartidas de `ui/` (§11); los tokens están en `ui/tokens.css`. Sigue siendo Basecoat: solo se ajustan tokens, superficies y tipografía. Grises, radios y sombras siguen a Untitled UI (github.com/untitleduico/react, MIT): se tomaron sus tokens, no sus componentes React ni su violeta de marca.
+Vive en las capas compartidas de `packages/ui/src/` (§11); los tokens están en `packages/ui/src/tokens.css`. Sigue siendo Basecoat: solo se ajustan tokens, superficies y tipografía. Grises, radios y sombras siguen a Untitled UI (github.com/untitleduico/react, MIT): se tomaron sus tokens, no sus componentes React ni su violeta de marca.
 - **Lienzo y tarjetas:** la app va sobre `--canvas` (blanco; **negro puro, OLED,** en oscuro) y las superficies (`.card`, `.viz-panel`, `.kpi`, `.list-wrap`, `.stats`, `.proj`…) se separan con borde fino (`--border`) y `--shadow-card` (sombra xs); en oscuro van en gris casi negro. Radio de 12 px en tarjetas (`--card-radius`) y de 8 px en botones, campos y chips. La barra lateral y la superior tienen el color del lienzo y llevan borde (`--border`).
 - **Marca monocroma:** `--primary` y `--brand` son tinta (casi negro, texto blanco) en claro y blanco con texto negro en oscuro: la acción principal, los links, el foco y lo elegido no llevan color. El botón principal lleva borde interior, un hilo de luz y el filo inferior (`--skeu`). El color queda para los estados (verde, ámbar, rojo, azul de info y transferencias, violeta de «Pagado por cuenta del cliente» y «En revisión») y para los gráficos.
 - **Botones secundarios:** `data-variant="outline"` y `"secondary"` son blancos con borde (`--border-strong`), sombra xs y el filo inferior. Los chips de filtro, igual; el filtro activo se marca en gris (`--brand-tint`, `--brand-edge`, `--brand-text`). Todos los botones van en semibold.
@@ -132,17 +132,17 @@ Vive en las capas compartidas de `ui/` (§11); los tokens están en `ui/tokens.c
 - **Gráficos:** la serie principal (`--viz-c1`: MRR, ingresos, expansión) va en naranja (`--chart-accent`, #d97757) en claro y en oscuro; la segunda serie (`--viz-c2`: costo) en azul. Positivo / negativo siguen en azul / rojo para no confundir el naranja con el rojo.
 
 ## 9. Movimiento (noviembre 2026)
-Vive en `ui/motion.css` (se carga último en la app, el backoffice, el portal y la pantalla de OAuth) y `js/motion.js`. El movimiento confirma, orienta o da continuidad; nunca decora.
+Vive en `packages/ui/src/motion.css` (se carga último en la app, el backoffice, el portal y la pantalla de OAuth) y `packages/ui/src/motion.js`. El movimiento confirma, orienta o da continuidad; nunca decora.
 - **Tokens:** `--ease-out` (entradas y respuestas), `--ease-spring` (rebote mínimo: insignias, interruptores, íconos de avisos), `--dur-1` 120 ms (hover, color), `--dur-2` 180 ms (presionar, popovers), `--dur-3` 260 ms (pantallas, diálogos). Nada pasa de 400 ms salvo la entrada de un gráfico.
 - **Solo se animan** opacity, translate, scale, rotate, colores y sombras. Las entradas usan `animation-fill-mode: backwards` para no dejar un transform puesto (rompería los `fixed`/`sticky` de adentro).
-- **Regla de oro: se anima lo que llega o cambia, nunca lo que solo se vuelve a mostrar.** Las animaciones CSS se reinician cada vez que `x-show` muestra una sección; por eso en CSS solo va la entrada de la pantalla, y todo el contenido lo anima `js/motion.js` con Web Animations (`element.animate`), que corren una vez.
+- **Regla de oro: se anima lo que llega o cambia, nunca lo que solo se vuelve a mostrar.** Las animaciones CSS se reinician cada vez que `x-show` muestra una sección; por eso en CSS solo va la entrada de la pantalla, y todo el contenido lo anima `packages/ui/src/motion.js` con Web Animations (`element.animate`), que corren una vez.
 - **Cambio de sección:** la pantalla entera aparece con un solo fundido de 200 ms (sube 4 px), sin cascada. Al volver a una sección ya cargada no se repite nada más: un ítem que ya se mostró y vuelve en el primer 1,5 s (la vista vació y rellenó su lista al recargar) no entra otra vez.
 - **Contenido que llega:** lo que inserta un `x-for`/`x-if` entra en cascada de 28 ms (las filas de tabla solo con fundido); vuelve a pasar al filtrar y al mover una tarjeta de columna. Un bloque que `x-show` muestra dentro de una pantalla abierta (pestaña, lista que terminó de cargar, estado vacío) sube y aparece; las barras de progreso que llegan crecen desde cero. Sin cascada en menús, segmentados, `select`, diálogos ni paneles.
 - **Esqueletos:** aparecen con 150 ms de demora (si los datos llegan rápido no hay parpadeo) y brillan en vez de parpadear.
 - **Cifras** (`.stat-value`, `.kpi-value`, `.rp-kpi-value`, `.bo-kpi-value`, contadores de columnas y pestañas, valores escritos en los gráficos): cuentan hasta su valor en 700 ms cuando llegan y cuando cambian (de la anterior a la nueva), con el formato de la vista. No se animan horas con «:» ni fracciones. Dígitos de ancho fijo.
-- **Gráficos** (`js/charts.js`, `enterChart`): solo con datos nuevos (`dataChanged`: primer dibujo, otro período u otro filtro; no al redibujar por ancho). Grilla y ejes se funden; las barras crecen desde la base en cascada (`bar()` marca cada una con su origen); las líneas se dibujan; los puntos y los recuadros aparecen al final. Al señalar una categoría o fila, las demás se apagan al 40 %.
+- **Gráficos** (`packages/ui/src/charts.js`, `enterChart`): solo con datos nuevos (`dataChanged`: primer dibujo, otro período u otro filtro; no al redibujar por ancho). Grilla y ejes se funden; las barras crecen desde la base en cascada (`bar()` marca cada una con su origen); las líneas se dibujan; los puntos y los recuadros aparecen al final. Al señalar una categoría o fila, las demás se apagan al 40 %.
 - **Botones:** se hunden al 97 % al presionar (90 % los de ícono). Los íconos anticipan la acción al pasar el mouse: la flecha avanza, el «+» y la «×» giran, «Actualizar» da media vuelta, descargar baja.
-- **Ocupado:** un botón deshabilitado cuyo texto termina en «…» («Guardando…») recibe `aria-busy="true"` (`js/motion.js`, sin tocar las vistas) y muestra un indicador giratorio.
+- **Ocupado:** un botón deshabilitado cuyo texto termina en «…» («Guardando…») recibe `aria-busy="true"` (`packages/ui/src/motion.js`, sin tocar las vistas) y muestra un indicador giratorio.
 - **Superficies con acción** (proyectos, tareas, KPIs que llevan a otra pantalla) se levantan 1 px al pasar el mouse. Avatares apilados: el señalado se adelanta 2 px. Completar: la marca salta apenas y el título se apaga con fundido.
 - **Campos:** el borde y el anillo de foco se encienden con fundido; un campo con `aria-invalid="true"` se sacude una vez.
 - **Capas:** diálogos que escalan desde 95 % con fondo apenas desenfocado; paneles laterales en 340 ms con el contenido entrando 80 ms después; popovers que nacen desde el lado del botón; tooltips con 250 ms de demora; avisos que suben con un leve resorte.
@@ -170,7 +170,7 @@ La guía manda sobre la opinión de quien revisa: lo que acá está decidido no 
 **Controles y layout**
 - **V10** 🧪 Todo control de la toolbar y del page-head (buscador, selects, chips, segmentado, botones chicos y de ícono) mide `var(--control-h)` (32 px). En pantallas táctiles crece a 40 px.
 - **V11** Las acciones del page-head arrancan a la altura del h1, a la derecha; en el teléfono ocupan todo el ancho, la primaria al final, nada cortado.
-- **V12** 🧪 Nada se desplaza de costado sin pista: toda tira con `scrollbar-width: none` se funde en el borde (`mask-image` con `.has-more`, que pone `js/scroll-fade.js`).
+- **V12** 🧪 Nada se desplaza de costado sin pista: toda tira con `scrollbar-width: none` se funde en el borde (`mask-image` con `.has-more`, que pone `packages/ui/src/scroll-fade.js`).
 - **V13** Ningún dato clave (persona, cifra, monto, título de pieza o proyecto) se recorta con «…» a 1280 ni a 390 px; el placeholder del buscador se lee entero.
 - **V14** 🧪 en parte. Los contadores en 0 no se muestran en pestañas, cabeceras ni menú; en un segmentado de filtros van todos o ninguno (el 0 con `data-zero`, sin pastilla). Un ícono de riesgo con valor 0 pasa a neutro. En las columnas de un tablero el 0 sí se muestra.
 - **V15** 🧪 La pista de atajos se oculta entera: todo `<kbd>` del page-head está en un botón o dentro de `.kbd-hint`.
@@ -197,15 +197,15 @@ El CSS se carga siempre en este orden, después de Basecoat:
 
 | Archivo | Qué va |
 |---|---|
-| `ui/tokens.css` | Colores, escala, radios y sombras, en claro y oscuro |
-| `ui/base.css` | Elementos HTML, utilidades y escalas |
-| `ui/components.css` | Botones, campos, badges, avisos, tablas, tonos e íconos |
-| `ui/shell.css` | Login, menú, barra superior, página, paleta y campana |
-| `ui/patterns.css` | KPI, filtros, tablero, lista, Gantt y gráficos |
-| `ui/states.css` | Vacío, carga y sin permiso |
-| `ui/responsive.css` | Móvil, tablet y táctil de lo compartido |
-| `ui/modules/*.css`, `ui/admin.css` | Solo lo propio de cada pantalla |
-| `ui/motion.css` | Movimiento, siempre al final |
+| `packages/ui/src/tokens.css` | Colores, escala, radios y sombras, en claro y oscuro |
+| `packages/ui/src/base.css` | Elementos HTML, utilidades y escalas |
+| `packages/ui/src/components.css` | Botones, campos, badges, avisos, tablas, tonos e íconos |
+| `packages/ui/src/shell.css` | Login, menú, barra superior, página, paleta y campana |
+| `packages/ui/src/patterns.css` | KPI, filtros, tablero, lista, Gantt y gráficos |
+| `packages/ui/src/states.css` | Vacío, carga y sin permiso |
+| `packages/ui/src/responsive.css` | Móvil, tablet y táctil de lo compartido |
+| `apps/app/ui/modules/*.css`, `apps/admin/ui/admin.css` | Solo lo propio de cada pantalla |
+| `packages/ui/src/motion.css` | Movimiento, siempre al final |
 
 - Tres superficies: `--surface-sunken` (menú y columnas), `--canvas` (fondo de la pantalla) y `--card` (tarjetas).
 - Densidad: los controles de las barras y el menú miden `--control-h` (32 px; 40 px en pantallas táctiles). Los filtros en reposo van sin borde ni relleno.

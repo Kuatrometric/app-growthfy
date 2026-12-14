@@ -7,9 +7,9 @@ import { readFileSync } from 'node:fs';
 globalThis.window ??= {};
 globalThis.location ??= { search: '?demo', hash: '' };
 const D = await import('../packages/core/src/delete.js');
-const DEMO = await import('../js/demo/db.js');
-const CRM = await import('../js/modules/crm.js');
-const PROPS = await import('../js/modules/proposals.js');
+const DEMO = await import('../packages/client/src/demo/db.js');
+const CRM = await import('../apps/app/js/modules/crm.js');
+const PROPS = await import('../apps/app/js/modules/proposals.js');
 
 const deal = { id: 'd1', title: 'Web Bodegon', stage: 'proposal', archived_at: '2026-11-20T10:00:00Z' };
 const rows = {
@@ -78,7 +78,7 @@ test('los textos de la interfaz son los mismos que los de la base', () => {
 });
 
 test('nada en el front borra oportunidades ni propuestas con un DELETE directo', () => {
-  for (const f of ['../js/modules/crm.js', '../js/modules/proposals.js']) {
+  for (const f of ['../apps/app/js/modules/crm.js', '../apps/app/js/modules/proposals.js']) {
     const src = readFileSync(new URL(f, import.meta.url), 'utf8');
     assert.doesNotMatch(src, /from\('(deal|proposal)'\)\.delete\(/, f);
   }

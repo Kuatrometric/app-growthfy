@@ -1,5 +1,5 @@
 // Vara visual (docs/STYLE-GUIDE.md §10): los criterios V1…V25 que se pueden mirar sin abrir el navegador.
-// Lee el CSS (ui/*.css, ui/modules/*.css) y las vistas HTML (views/*.html, portal.html, admin.html, index.html)
+// Lee el CSS (packages/ui/src/*.css, apps/*/ui/*.css, apps/app/ui/modules/*.css) y las vistas HTML (apps/app/views/*.html, apps/portal/portal.html, apps/admin/admin.html, apps/app/index.html)
 // con un parser mínimo, sin dependencias. El HTML que arma el JS (charts.js, alertas) no se mira acá: queda para las capturas.
 // Cada excepción va en la lista de su test con el motivo. `lint-allow` en un comentario de la misma línea también deja pasar un caso.
 import { test } from 'node:test';
@@ -11,8 +11,8 @@ import { fileURLToPath } from 'node:url';
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const read = f => readFileSync(path.join(ROOT, f), 'utf8');
 const list = (dir, ext) => readdirSync(path.join(ROOT, dir)).filter(f => f.endsWith(ext)).sort().map(f => path.join(dir, f));
-const CSS = [...list('ui', '.css'), ...list('ui/modules', '.css')];
-const HTML = [...list('views', '.html'), 'portal.html', 'admin.html', 'index.html'];
+const CSS = [...list('packages/ui/src', '.css'), ...list('apps/app/ui', '.css'), ...list('apps/portal/ui', '.css'), ...list('apps/admin/ui', '.css'), ...list('apps/app/ui/modules', '.css')];
+const HTML = [...list('apps/app/views', '.html'), 'apps/portal/portal.html', 'apps/admin/admin.html', 'apps/app/index.html'];
 const fail = (bad, title) => assert.equal(bad.length, 0, `${title} (docs/STYLE-GUIDE.md §10):\n` + bad.slice(0, 60).join('\n'));
 
 /* ───────────────────────── CSS: reglas hoja con su selector, declaraciones, línea y @media ───────────────────────── */
@@ -105,7 +105,7 @@ const BASECOAT = {   // basecoat-css@1.1.0 (CDN, no está en el repo): solo los 
   dark: { '--background': 'oklch(.145 0 0)', '--foreground': 'oklch(.985 0 0)', '--card': 'oklch(.205 0 0)', '--muted': 'oklch(.269 0 0)', '--destructive': 'oklch(.704 .191 22.216)' },
 };
 function themeVars(dark) {
-  const theme = parseCss('ui/tokens.css').filter(r => !r.media);
+  const theme = parseCss('packages/ui/src/tokens.css').filter(r => !r.media);
   const pick = sel => Object.fromEntries(theme.filter(r => r.sels.includes(sel)).flatMap(r => Object.entries(r.decls).filter(([k]) => k.startsWith('--'))));
   // Mismo orden que la cascada: Basecoat se carga antes que tokens.css, y :root y .dark están en <html> con la misma especificidad.
   return dark ? { ...BASECOAT.root, ...BASECOAT.dark, ...pick(':root'), ...pick('.dark') } : { ...BASECOAT.root, ...pick(':root') };
@@ -180,12 +180,12 @@ const ratio = (a, b) => { const [x, y] = [lum(a), lum(b)].sort((p, q) => q - p);
 const KPI_VALUE = /\.(stat|kpi|rp-kpi|bo-kpi)-value(?![\w-])/;
 test('V1 · el h1 es más grande que la cifra de KPI, y las cifras de KPI usan var(--kpi-size)', () => {
   const bad = [];
-  const theme = parseCss('ui/tokens.css');
+  const theme = parseCss('packages/ui/src/tokens.css');
   for (const r of theme.filter(r => r.decls['--h1-size'] || r.decls['--kpi-size'])) {
     const h1 = toPx(r.decls['--h1-size'] || ''), kpi = toPx(r.decls['--kpi-size'] || '');
     if (h1 == null || kpi == null || h1 <= kpi) bad.push(`${where(r)} ${r.media}: --h1-size (${r.decls['--h1-size']}) tiene que ser mayor que --kpi-size (${r.decls['--kpi-size']}) y los dos van juntos`);
   }
-  if (!theme.some(r => r.decls['--h1-size'])) bad.push('ui/tokens.css: falta --h1-size');
+  if (!theme.some(r => r.decls['--h1-size'])) bad.push('packages/ui/src/tokens.css: falta --h1-size');
   // Excepción: la 2.ª cifra de un par (`.x-kpi-value + .x-kpi-value`) es contexto y va chica, como .money-pair (V9).
   for (const r of RULES) for (const s of r.sels) {
     if (!KPI_VALUE.test(subject(s)) || /\+\s*[^,]*-value/.test(s)) continue;
@@ -236,7 +236,7 @@ test('V4 · la monoespaciada solo aparece en código; las cifras usan .tnum', ()
 
 test('V5 · ningún font-weight pide un peso que la fuente no carga', () => {
   const bad = [];
-  const links = HTML.filter(f => !f.startsWith('views/')).map(f => [f, /fonts\.googleapis\.com\/css2\?([^"]+)"/.exec(read(f))?.[1]]).filter(x => x[1]);
+  const links = HTML.filter(f => !f.startsWith('apps/app/views/')).map(f => [f, /fonts\.googleapis\.com\/css2\?([^"]+)"/.exec(read(f))?.[1]]).filter(x => x[1]);
   assert.ok(links.length >= 3, 'No encontré el <link> de Google Fonts en las páginas');
   let inter = null, mono = null;
   for (const [f, q] of links) {
@@ -270,7 +270,7 @@ test('V6 · el subtítulo del page-head tiene medida de lectura (≤ 80ch) y tex
 // a 1024 px quedan ~300 px. Cuentan el texto fijo y cada variante de x-text; la pista de atajos (.kbd-hint) se oculta sola.
 test('V28 · el subtítulo de cada pantalla entra en un renglón (≤ 80 caracteres por variante)', () => {
   const bad = [];
-  for (const f of list('views', '.html')) {
+  for (const f of list('apps/app/views', '.html')) {
     const src = read(f);
     for (const m of src.matchAll(/<div class="page-head[^"]*"[^>]*>[\s\S]*?<p\b((?:[^>"]|"[^"]*")*)>([\s\S]*?)<\/p>/g)) {
       const xt = /x-text="([^"]*)"/.exec(m[1]);
@@ -307,8 +307,8 @@ test('V8 · un pie de KPI es una línea de contexto: sin <br>, sin abreviaturas 
 const CONTROL = [/\.toolbar\b[^,]*(\.input|\.select|\.btn|\.chip-btn|input|select)/, /\.search-field input/, /^\.chip-btn$/, /^\.segmented$/, /\.page-head\b[^,]*(\.segmented|\.btn)/, /\.toolbar\b[^,]*\.segmented$/];
 test('V10 · los controles de la toolbar y del page-head miden var(--control-h)', () => {
   const bad = [];
-  const theme = parseCss('ui/tokens.css').find(r => r.decls['--control-h']);
-  if (theme?.decls['--control-h'] !== '2rem') bad.push(`ui/tokens.css: --control-h: ${theme?.decls['--control-h'] || '(falta)'} → 2rem (32 px)`);
+  const theme = parseCss('packages/ui/src/tokens.css').find(r => r.decls['--control-h']);
+  if (theme?.decls['--control-h'] !== '2rem') bad.push(`packages/ui/src/tokens.css: --control-h: ${theme?.decls['--control-h'] || '(falta)'} → 2rem (32 px)`);
   for (const r of RULES) {
     if (/pointer:\s*coarse/.test(r.media)) continue;
     for (const s of r.sels) {
@@ -321,7 +321,7 @@ test('V10 · los controles de la toolbar y del page-head miden var(--control-h)'
 
 test('V12 · nada se desplaza de costado sin pista: scrollbar-width: none lleva fundido (mask-image)', () => {
   const bad = [];
-  const strips = /STRIPS\s*=\s*'([^']+)'/.exec(read('js/scroll-fade.js'))[1].split(',').map(s => s.trim());
+  const strips = /STRIPS\s*=\s*'([^']+)'/.exec(read('packages/ui/src/scroll-fade.js'))[1].split(',').map(s => s.trim());
   const masks = RULES.filter(r => r.decls['mask-image'] || r.decls['-webkit-mask-image']);
   for (const r of RULES) {
     if (r.decls['scrollbar-width'] !== 'none' || !/auto|scroll/.test(r.decls['overflow-x'] || r.decls.overflow || '')) continue;
@@ -332,8 +332,8 @@ test('V12 · nada se desplaza de costado sin pista: scrollbar-width: none lleva 
         const cls = alt.match(/\.[\w-]+/g) || [];
         const has = ms => cls.every(c => new RegExp(c.replace('.', '\\.') + '(?![\\w-])').test(ms));
         const m = masks.find(x => x.sels.some(has));
-        if (!m) { bad.push(`${where(r)}: ${alt} se desplaza sin scrollbar y sin fundido (sumarlo a la regla .has-more de ui/app.css)`); continue; }
-        if (/\.has-more/.test(m.sel) && !strips.some(has)) bad.push(`${where(r)}: ${alt} tiene fundido con .has-more pero no está en STRIPS de js/scroll-fade.js`);
+        if (!m) { bad.push(`${where(r)}: ${alt} se desplaza sin scrollbar y sin fundido (sumarlo a la regla .has-more de apps/app/ui/app.css)`); continue; }
+        if (/\.has-more/.test(m.sel) && !strips.some(has)) bad.push(`${where(r)}: ${alt} tiene fundido con .has-more pero no está en STRIPS de packages/ui/src/scroll-fade.js`);
       }
     }
   }
@@ -408,13 +408,13 @@ test('V18 · ningún «·» de CSS queda colgando al principio de un renglón', 
 const STATE_VAR = /var\(--(success|warning|danger|destructive|brand|accent-2|transfer|income|expense|info|pace-(ok|warn|over))\b/;
 const SOFT_OK = [
   /\.empty-state\b[^,]*\.ic\b/,   // ilustración del estado vacío: un dibujo grande del tipo de vacío (nunca hubo datos, sin permiso), no un estado chico
-  /^\.alert\[data-variant/,         // aviso en línea: superficie con su tinte propio y el texto oscurecido aparte (ui/app.css, «Avisos»)
+  /^\.alert\[data-variant/,         // aviso en línea: superficie con su tinte propio y el texto oscurecido aparte (apps/app/ui/app.css, «Avisos»)
   /^\.crm-mark\b/,                  // marca de etapa del CRM: color de identidad de la etapa (--st), no un estado
 ];
 test('V20 · texto e íconos de estado sobre fondo suave usan el par --X-soft / --X-on-soft', () => {
   const bad = [];
   for (const r of RULES) {
-    if (r.file === 'ui/tokens.css' || SOFT_OK.some(re => re.test(r.sel))) continue;
+    if (r.file === 'packages/ui/src/tokens.css' || SOFT_OK.some(re => re.test(r.sel))) continue;
     const bg = r.decls.background || r.decls['background-color'] || '';
     if (/color-mix\([^;]*currentColor/i.test(bg)) bad.push(`${where(r)}: fondo con color-mix(… currentColor …) → var(--X-soft)`);
     else if (/color-mix\(/.test(bg) && STATE_VAR.test(bg) && STATE_VAR.test(r.decls.color || '')) bad.push(`${where(r)}: color ${r.decls.color} sobre ${bg.slice(0, 60)} → var(--X-on-soft) sobre var(--X-soft)`);
@@ -448,8 +448,8 @@ test('V21 · contraste de los tokens de tokens.css en claro y en oscuro', () => 
 });
 
 // Barras y puntos de estado: en la misma fila (padre o abuelo) tiene que haber un .state, un .pace-text o texto (fijo o con x-text).
-// Excepción: el punto de una pestaña de Configuración (views/agency.html) marca que adentro hay un error o un aviso; el detalle está en la pestaña.
-const STATE_OK = n => n.file === 'views/agency.html' && inside(n, a => a.attrs?.role === 'tab');
+// Excepción: el punto de una pestaña de Configuración (apps/app/views/agency.html) marca que adentro hay un error o un aviso; el detalle está en la pestaña.
+const STATE_OK = n => n.file === 'apps/app/views/agency.html' && inside(n, a => a.attrs?.role === 'tab');
 test('V22 · un estado nunca va solo por color: barras y puntos llevan palabra al lado', () => {
   const bad = [];
   for (const n of elements()) {
@@ -505,7 +505,7 @@ test('V25 · una sola acción primaria rellena visible en el page-head y la tool
     for (const h of heads) for (const b of walk(h)) if (has(b, 'btn') && !b.lintAllow && (b.attrs['data-variant'] == null || b.attrs['data-variant'] === 'primary') && b.attrs[':data-variant'] == null) prim.add(b);
     const fixed = [...prim].filter(b => ![b, ...ancestors(b)].some(a => a.attrs?.['x-show'] != null || a.attrs?.['x-if'] != null || has(a, 'show-sm') || has(a, 'hide-sm')));
     // Las páginas sueltas (portal, backoffice) tienen varias secciones: ahí se cuenta por page-head.
-    const scopes = file.startsWith('views/') ? [fixed] : heads.filter(h => has(h, 'page-head')).map(h => fixed.filter(b => ancestors(b).includes(h)));
+    const scopes = file.startsWith('apps/app/views/') ? [fixed] : heads.filter(h => has(h, 'page-head')).map(h => fixed.filter(b => ancestors(b).includes(h)));
     for (const sc of scopes) if (sc.length > 1) bad.push(`${file}: ${sc.length} botones primarios siempre visibles (${sc.map(b => b.line).join(', ')}): dejar uno y pasar el resto a outline/ghost`);
   }
   fail(bad, 'Más de una acción primaria');
@@ -536,13 +536,13 @@ test('V26 · las cifras de KPI no van en verde ni en naranja', () => {
 /* ═════════════════════════ Estructura del CSS (§11) ═════════════════════════ */
 
 // Un módulo ubica un componente compartido (ancho, márgenes, orden, posición) y lo tiñe por contexto, pero no le cambia
-// tamaño ni forma: eso va en una variante de ui/components.css o ui/patterns.css (§11). Se mira el sujeto del selector,
+// tamaño ni forma: eso va en una variante de packages/ui/src/components.css o packages/ui/src/patterns.css (§11). Se mira el sujeto del selector,
 // sin pseudoclases (.x:has(> .badge) no tiene como sujeto al badge).
 const SHARED = ['btn', 'chip-btn', 'badge', 'input', 'select', 'field', 'card', 'tab', 'tabs', 'segmented', 'alert', 'tbl', 'av', 'client-mark', 'dialog', 'drawer', 'toolbar'];
 const SHAPE = /^(height|min-height|max-height|padding(-[\w-]+)?|font|font-size|font-weight|line-height|border-radius|gap|row-gap|column-gap|letter-spacing|border-width)$/;
 test('§11 · los módulos no redefinen tamaño ni forma de un componente compartido', () => {
   const bad = [];
-  for (const r of RULES.filter(r => r.file.startsWith('ui/modules/'))) {
+  for (const r of RULES.filter(r => r.file.startsWith('apps/app/ui/modules/'))) {
     const props = Object.keys(r.decls).filter(p => SHAPE.test(p));
     if (!props.length) continue;
     for (const s of r.sels) {
@@ -554,19 +554,19 @@ test('§11 · los módulos no redefinen tamaño ni forma de un componente compar
   assert.equal(bad.length, 0, 'Módulos que redefinen un componente compartido (docs/STYLE-GUIDE.md §11):\n' + bad.join('\n'));
 });
 
-// Las dos formas de KPI (.stat en las franjas, .kpi en las tarjetas de Inicio) comparten una sola anatomía en ui/patterns.css:
+// Las dos formas de KPI (.stat en las franjas, .kpi en las tarjetas de Inicio) comparten una sola anatomía en packages/ui/src/patterns.css:
 // la tipografía del rótulo, la cifra y el pie. Fuera de ahí nadie la vuelve a declarar (la tarjeta solo agrega lo suyo).
 const KPI_PART = /\.(stat|kpi)-(label|value|foot)(?![\w-])/;
 const KPI_TYPE = /^(font|font-size|font-weight|font-family|letter-spacing)$/;   // el color por estado lo cuida V26
 test('§11 · rótulo, cifra y pie de KPI se definen una sola vez para .stat y .kpi', () => {
   const bad = [];
-  for (const r of RULES.filter(r => r.file !== 'ui/patterns.css')) {
+  for (const r of RULES.filter(r => r.file !== 'packages/ui/src/patterns.css')) {
     const props = Object.keys(r.decls).filter(p => KPI_TYPE.test(p));
     if (!props.length) continue;
-    for (const s of r.sels) if (KPI_PART.test(subject(s).replace(/::?[\w-]+(\((?:[^()]|\([^()]*\))*\))?/g, ''))) bad.push(`${where(r)}: ${props.join(', ')} → anatomía compartida en ui/patterns.css`);
+    for (const s of r.sels) if (KPI_PART.test(subject(s).replace(/::?[\w-]+(\((?:[^()]|\([^()]*\))*\))?/g, ''))) bad.push(`${where(r)}: ${props.join(', ')} → anatomía compartida en packages/ui/src/patterns.css`);
   }
-  const shared = new Set(RULES.filter(r => r.file === 'ui/patterns.css' && r.decls['font-size']).map(r => /^:is\(\.stat-(label|value|foot), \.kpi-\1\)$/.exec(r.sel)?.[1]).filter(Boolean));
-  assert.equal(shared.size, 3, 'falta la anatomía compartida :is(.stat-label, .kpi-label), :is(.stat-value, .kpi-value) y :is(.stat-foot, .kpi-foot) en ui/patterns.css');
+  const shared = new Set(RULES.filter(r => r.file === 'packages/ui/src/patterns.css' && r.decls['font-size']).map(r => /^:is\(\.stat-(label|value|foot), \.kpi-\1\)$/.exec(r.sel)?.[1]).filter(Boolean));
+  assert.equal(shared.size, 3, 'falta la anatomía compartida :is(.stat-label, .kpi-label), :is(.stat-value, .kpi-value) y :is(.stat-foot, .kpi-foot) en packages/ui/src/patterns.css');
   assert.equal(bad.length, 0, 'Tipografía de KPI redefinida fuera de la anatomía compartida (docs/STYLE-GUIDE.md §11):\n' + bad.join('\n'));
 });
 
@@ -606,7 +606,7 @@ test('V27 · en el teléfono, lo fijo o pegado abajo deja lugar a la barra de ac
 
 test('§11 · tamaños de letra y radios con su token', () => {
   const bad = [];
-  for (const r of RULES.filter(r => r.file !== 'ui/tokens.css')) {
+  for (const r of RULES.filter(r => r.file !== 'packages/ui/src/tokens.css')) {
     const fs = r.decls['font-size'] && noImp(r.decls['font-size']).trim();
     if (FS_SCALE[fs]) bad.push(`${where(r)}: font-size: ${fs} → var(--${FS_SCALE[fs]})`);
     const br = r.decls['border-radius'] && noImp(r.decls['border-radius']).trim();
@@ -616,13 +616,13 @@ test('§11 · tamaños de letra y radios con su token', () => {
   // Fuera de la escala solo lo que se exhibe o se imprime: títulos grandes (.lg h1, .st-ed-title, .st-font-sample), los comprobantes
   // impresos (.ps-*, .pps-*), el texto de los gráficos SVG (.viz-*), la letra del avatar mínimo (.av.xxs) y @media print.
   const DISPLAY = /\.lg h1|\.st-ed-title|\.st-font-sample|\.p?ps-|\.viz-|\.av\.xxs/;
-  for (const r of RULES.filter(r => r.file !== 'ui/tokens.css' && !/print/.test(r.media) && !DISPLAY.test(r.sel))) {
+  for (const r of RULES.filter(r => r.file !== 'packages/ui/src/tokens.css' && !/print/.test(r.media) && !DISPLAY.test(r.sel))) {
     const fs = r.decls['font-size'] && noImp(r.decls['font-size']).trim();
     if (fs && /^[\d.]+(rem|px)$/.test(fs) && !FS_SCALE[fs]) bad.push(`${where(r)}: font-size: ${fs} fuera de la escala → el --fs-* más cercano`);
   }
   // Espaciado: gap, padding y margin con un valor de la escala van con su --space-N (N = px)
   const SPACE = { '0.125rem': 2, '0.25rem': 4, '0.375rem': 6, '0.5rem': 8, '0.625rem': 10, '0.75rem': 12, '0.875rem': 14, '1rem': 16, '1.25rem': 20, '1.5rem': 24, '2rem': 32, '2.5rem': 40, '3rem': 48 };
-  for (const r of RULES.filter(r => r.file !== 'ui/tokens.css'))
+  for (const r of RULES.filter(r => r.file !== 'packages/ui/src/tokens.css'))
     for (const [k, v] of Object.entries(r.decls)) {
       if (!/^((row-|column-)?gap|padding|margin)(-|$)/.test(k)) continue;
       for (const [, x] of noImp(v).matchAll(/(?<![\w.(-])(\d*\.?\d+rem)\b/g)) if (SPACE[x]) bad.push(`${where(r)}: ${k}: ${x} → var(--space-${SPACE[x]})`);

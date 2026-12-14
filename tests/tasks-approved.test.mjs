@@ -6,14 +6,14 @@ import { readFileSync } from 'node:fs';
 
 globalThis.window ??= globalThis;
 globalThis.location ??= { search: '?demo', hash: '', pathname: '/' };
-const T = await import('../js/modules/tasks.js');
-const { LABELS } = await import('../js/core.js');
+const T = await import('../apps/app/js/modules/tasks.js');
+const { LABELS } = await import('../packages/ui/src/core.js');
 
 const SQL = readFileSync(new URL('../apps/api/supabase/migrations/20261210000100_task_approved.sql', import.meta.url), 'utf8');
-const HTML = readFileSync(new URL('../views/tasks.html', import.meta.url), 'utf8');
-const CSS = ['base', 'components', 'shell', 'patterns', 'states', 'responsive'].map(f => readFileSync(new URL(`../ui/${f}.css`, import.meta.url), 'utf8')).join('\n');
-const THEME = readFileSync(new URL('../ui/tokens.css', import.meta.url), 'utf8');
-const ICONS = readFileSync(new URL('../ui/icons.svg', import.meta.url), 'utf8');
+const HTML = readFileSync(new URL('../apps/app/views/tasks.html', import.meta.url), 'utf8');
+const CSS = ['base', 'components', 'shell', 'patterns', 'states', 'responsive'].map(f => readFileSync(new URL(`../packages/ui/src/${f}.css`, import.meta.url), 'utf8')).join('\n');
+const THEME = readFileSync(new URL('../packages/ui/src/tokens.css', import.meta.url), 'utf8');
+const ICONS = readFileSync(new URL('../packages/ui/src/icons.svg', import.meta.url), 'utf8');
 
 test('columnas: Pendiente → Aprobada → En curso → En revisión → Terminada', () => {
   assert.deepEqual(T.COLUMNS.map(c => c.key), ['pending', 'approved', 'in_progress', 'review', 'done']);

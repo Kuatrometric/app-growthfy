@@ -1,9 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { viewLoader } from '../js/views.js';
-import { routes } from '../js/routes.js';
+import { viewLoader } from '../apps/app/js/views.js';
+import { routes } from '../apps/app/js/routes.js';
 
-const page = { id: 'clients', template: '/views/clients.html' };
+const page = { id: 'clients', template: '/apps/app/views/clients.html' };
 test('dos accesos simultáneos montan la misma pantalla una sola vez y esperan a que esté lista', async () => {
   let calls = 0, mounted = 0, ready = false, finish;
   const wait = new Promise(resolve => { finish = resolve; });
@@ -34,7 +34,7 @@ test('fallo de red, HTTP o HTML incorrecto afectan solo a una ruta y siempre se 
     if (result instanceof Error) throw result;
     return result;
   });
-  const content = { id: 'content', template: '/views/content.html' };
+  const content = { id: 'content', template: '/apps/app/views/content.html' };
   while (failed.length) {
     await assert.rejects(load(content));
     await load(page);
@@ -64,11 +64,11 @@ test('un controlador que falla con la plantilla en vuelo solo vuelve a montarse 
 test('cada ruta es única y Bots se limita a la demo', async () => {
   globalThis.window = { APP_CONFIG: {} };
   globalThis.location = { hash: '', search: '' };
-  const { modules } = await import('../js/core.js');
+  const { modules } = await import('../apps/app/js/core.js');
   assert.equal(modules.some(m => m.id === 'bots'), false);
   assert.equal(modules.length, routes.length - 1);
   assert.equal(new Set(modules.filter(m => m.path).map(m => m.path)).size, modules.filter(m => m.path).length);
   assert.ok(modules.every(m => !m.component), 'la sesión todavía no tiene que importar módulos');
-  await import('../js/modules/bots.js');
+  await import('../apps/app/js/modules/bots.js');
   assert.equal(modules.some(m => m.id === 'bots'), false);
 });

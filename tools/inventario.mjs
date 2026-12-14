@@ -33,13 +33,13 @@ function summary(rel, marker) {
 const DOCS = ['README.md', 'apps/api/supabase/README.md', 'apps/api/supabase/functions/README.md', ...list('docs', f => f.endsWith('.md') && f !== 'INVENTARIO.md').map(f => 'docs/' + f)];
 
 export async function collect() {
-  const { routes } = await import(pathToFileURL(path.join(ROOT, 'js/routes.js')).href);
+  const { routes } = await import(pathToFileURL(path.join(ROOT, 'apps/app/js/routes.js')).href);
   const { CATALOG } = await import(pathToFileURL(path.join(ROOT, 'packages/core/src/rbac.js')).href);
 
   const screens = routes.map(r => ({
     ...r,
-    module: `js/modules/${r.id}.js`, view: `views/${r.id}.html`,
-    hasModule: exists(`js/modules/${r.id}.js`), hasView: exists(`views/${r.id}.html`),
+    module: `apps/app/js/modules/${r.id}.js`, view: `apps/app/views/${r.id}.html`,
+    hasModule: exists(`apps/app/js/modules/${r.id}.js`), hasView: exists(`apps/app/views/${r.id}.html`),
   }));
 
   const migrations = list('apps/api/supabase/migrations', f => f.endsWith('.sql')).map(f => {
@@ -85,14 +85,14 @@ export async function collect() {
     prev.where.add(where); prev.sri.add(sri ? 'sí' : 'no');
     cdn.set(key, prev);
   };
-  for (const page of list('.', f => f.endsWith('.html'))) {
+  for (const page of ['apps/app/index.html', 'apps/app/privacidad.html', 'apps/portal/portal.html', 'apps/admin/admin.html']) {
     for (const [tag] of read(page).matchAll(/<(?:script|link)\b[^>]*>/gi)) {
       const url = tag.match(/(?:src|href)="([^"]+)"/)?.[1];
       if (url) addCdn(url, page, /\bintegrity=/.test(tag));
     }
   }
   const walk = rel => list(rel).flatMap(f => (isDir(`${rel}/${f}`) ? walk(`${rel}/${f}`) : f.endsWith('.js') ? [`${rel}/${f}`] : []));
-  for (const file of walk('js')) for (const [url] of read(file).matchAll(/https:\/\/cdn\.jsdelivr\.net\/npm\/[^'"`\s)]+/g)) addCdn(url, file, false);
+  for (const file of ['apps/app/js', 'apps/portal/js', 'apps/admin/js', 'packages/ui/src', 'packages/client/src'].flatMap(walk)) for (const [url] of read(file).matchAll(/https:\/\/cdn\.jsdelivr\.net\/npm\/[^'"`\s)]+/g)) addCdn(url, file, false);
 
   const docs = DOCS.filter(exists).map(rel => ({ file: rel, title: (read(rel).match(/^#\s+(.+)$/m) || [])[1] || '' }));
   const skills = list('skills', f => exists(`skills/${f}/SKILL.md`));
@@ -140,9 +140,9 @@ export function render(d) {
   p(`- Edge Functions que no figuran en \`apps/api/supabase/functions/README.md\`: **${noFnReadme.length} de ${d.functions.length}**${noFnReadme.length ? ': ' + noFnReadme.map(f => '`' + f.name + '`').join(', ') : ''}.`);
   p('');
 
-  p(`## Pantallas (${d.screens.length}, \`js/routes.js\`)`, '', '| id | Ruta | Nombre | Grupo | Permiso para verla | Notas |', '|---|---|---|---|---|---|');
+  p(`## Pantallas (${d.screens.length}, \`apps/app/js/routes.js\`)`, '', '| id | Ruta | Nombre | Grupo | Permiso para verla | Notas |', '|---|---|---|---|---|---|');
   for (const s of d.screens) p(`| \`${s.id}\` | ${s.path ? '`#/' + s.path + '`' : '—'} | ${cell(s.label)} | ${typeof s.group === 'function' ? 'según permisos' : cell(s.group)} | ${perm(s)} | ${cell(flags(s))} |`);
-  p('', 'Cada pantalla es `js/modules/<id>.js` (realApi + demoApi + componente) y `views/<id>.html`. Páginas aparte: `portal.html` (`js/portal/`), `admin.html` (`js/admin/`), `privacidad.html`.', '');
+  p('', 'Cada pantalla es `apps/app/js/modules/<id>.js` (realApi + demoApi + componente) y `apps/app/views/<id>.html`. Páginas aparte: `apps/portal/portal.html` (`apps/portal/js/`), `apps/admin/admin.html` (`apps/admin/js/`), `apps/app/privacidad.html`.', '');
 
   p(`## Lógica pura (${d.dataFiles.length}, \`packages/core/src/\`)`, '', '| Archivo | Qué dice su encabezado |', '|---|---|');
   for (const f of d.dataFiles) p(`| \`${f.file}\` | ${cell(f.summary) || '—'} |`);

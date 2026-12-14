@@ -205,11 +205,11 @@ test('margen a la fecha: el mes en curso prorratea lo fijo; el mes cerrado queda
   assert.equal(closed.in_progress, false); assert.equal(closed.revenue_to_date, closed.revenue);
 });
 
-// ---------------------------------------------------------------- Configuración sin Horas (js/modules/agency.js; importa core.js, que lee window/location)
+// ---------------------------------------------------------------- Configuración sin Horas (apps/app/js/modules/agency.js; importa core.js, que lee window/location)
 test('Configuración sin Horas: umbrales que se ocultan y aviso al apagar el módulo', async () => {
   globalThis.window ??= globalThis;
   globalThis.location ??= { search: '?demo', hash: '' };
-  const { ALERT_RULES, HOURS_ALERT_KEYS, alertRulesFor, hoursOffNote, alertProblem, ALERT_DEFAULTS } = await import('../js/modules/agency.js');
+  const { ALERT_RULES, HOURS_ALERT_KEYS, alertRulesFor, hoursOffNote, alertProblem, ALERT_DEFAULTS } = await import('../apps/app/js/modules/agency.js');
   assert.equal(alertRulesFor(true), ALERT_RULES); assert.equal(alertRulesFor(), ALERT_RULES);
   assert.deepEqual(alertRulesFor(false).map(r => r.key), ['invoice_overdue_grace_days', 'contract_notice_days', 'adjust_notice_days']);
   assert.ok(HOURS_ALERT_KEYS.every(k => ALERT_RULES.some(r => r.key === k)), 'las claves de horas existen');

@@ -1,4 +1,4 @@
-// Agrupación de las alertas de la campana (js/alerts.js): por cliente, o por la entidad cuando no tiene cliente.
+// Agrupación de las alertas de la campana (apps/app/js/alerts.js): por cliente, o por la entidad cuando no tiene cliente.
 // Funciones puras: las reglas y sus textos siguen en packages/core/src/alerts.js (y en current_alerts); acá solo se ordena lo que ya llegó.
 // `idx` es un índice de búsqueda armado por el store: { project, invoice, task, deal, proposal, content, client } → Map(id → fila).
 

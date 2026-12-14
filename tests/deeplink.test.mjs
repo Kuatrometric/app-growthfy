@@ -3,7 +3,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { routes } from '../js/routes.js';
+import { routes } from '../apps/app/js/routes.js';
 import { deepLink } from '../packages/core/src/deeplink.js';
 
 const read = f => readFileSync(new URL('../' + f, import.meta.url), 'utf8');
@@ -17,8 +17,8 @@ test('deepLink: solo «#/<pantalla>/<uuid>»', () => {
 });
 
 test('el shell abre la entidad con el método del módulo (TARGETS de alerts.js) y deja el hash en la pantalla', () => {
-  const sh = read('js/shell.js');
-  assert.match(read('js/alerts.js'), /export const TARGETS = \{/);
+  const sh = read('apps/app/js/shell.js');
+  assert.match(read('apps/app/js/alerts.js'), /export const TARGETS = \{/);
   assert.match(sh, /import \{ TARGETS \} from '\.\/alerts\.js';/);
   assert.match(sh, /this\.page = next;\s+if \(this\.view === 'app'\) this\.openPage\(\);/);
   assert.match(sh, /await this\.readyView\(id\).*location\.hash !== hash/);
@@ -32,10 +32,10 @@ test('cada ruta que arman los webhooks es una pantalla de la app con su método 
   const used = [...new Set([...sql.matchAll(/'#\/([a-z-]+)/g)].map(x => x[1]))].sort();
   assert.deepEqual(used, ['conexiones', 'contenidos', 'dev', 'facturacion', 'tareas']);
   for (const p of used) assert.ok(paths.has(p), 'no existe la pantalla #/' + p);
-  const alerts = read('js/alerts.js');
+  const alerts = read('apps/app/js/alerts.js');
   for (const [p, method] of [['tareas', 'openTask'], ['contenidos', 'openItem'], ['facturacion', 'openInvoice']]) {
     assert.match(alerts, new RegExp(`module: '${paths.get(p)}', method: '${method}'`));
-    assert.match(read(`js/modules/${{ tasks: 'tasks', content: 'content', invoices: 'invoices' }[paths.get(p)]}.js`), new RegExp(`async ${method}\\(`));
+    assert.match(read(`apps/app/js/modules/${{ tasks: 'tasks', content: 'content', invoices: 'invoices' }[paths.get(p)]}.js`), new RegExp(`async ${method}\\(`));
   }
 });
 
@@ -43,8 +43,8 @@ test('cada ruta que arman los webhooks es una pantalla de la app con su método 
 // tuviera su método en TARGETS, el shell limpiaba el hash a «#/estrategia» sin abrir nada (al recargar o con un link pegado).
 test('«#/estrategia/<uuid>» abre el editor de ese cliente: Estrategia tiene su método en TARGETS', () => {
   assert.deepEqual(deepLink('#/estrategia/' + ID), { path: 'estrategia', id: ID });
-  assert.match(read('js/alerts.js'), /strategy: \{ module: 'strategy', method: 'openStrategy'/);
-  const st = read('js/modules/strategy.js');
+  assert.match(read('apps/app/js/alerts.js'), /strategy: \{ module: 'strategy', method: 'openStrategy'/);
+  const st = read('apps/app/js/modules/strategy.js');
   assert.match(st, /async openStrategy\(/);
   assert.match(st, /history\.replaceState\(null, '', '#\/estrategia\/' \+ encodeURIComponent\(client_id\)\)/);
   assert.match(st, /addEventListener\('hashchange'/, 'con la pantalla abierta, un hash nuevo (ids de la demo) también abre el editor');

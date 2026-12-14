@@ -6,11 +6,11 @@ import assert from 'node:assert/strict';
 
 globalThis.window ??= globalThis;
 globalThis.location ??= { search: '?demo', hash: '', pathname: '/' };
-const S = await import('../js/modules/strategy.js');
+const S = await import('../apps/app/js/modules/strategy.js');
 const D = await import('../packages/core/src/strategy.js');
-const { demoDb, setDemoPersona, table } = await import('../js/demo/db.js');
-const { demoPortalGet, demoPortalAct, _resetRate } = await import('../js/portal/demo.js');
-const { validateAction, portalStrategy } = await import('../js/portal/model.js');
+const { demoDb, setDemoPersona, table } = await import('../packages/client/src/demo/db.js');
+const { demoPortalGet, demoPortalAct, _resetRate } = await import('../apps/portal/js/demo.js');
+const { validateAction, portalStrategy } = await import('../apps/portal/js/model.js');
 
 const rejects = async (p, msg, code) => assert.rejects(p, e => { assert.equal(e.message, msg); if (code) assert.equal(e.code, code); return true; });
 
@@ -163,7 +163,7 @@ test('portalLink de la demo: solo cuenta un link de portal activo del cliente', 
 });
 
 test('los placeholders del editor no son ejemplos de un cliente real', () => {
-  const src = readFileSync(new URL('../js/modules/strategy.js', import.meta.url), 'utf8');
+  const src = readFileSync(new URL('../apps/app/js/modules/strategy.js', import.meta.url), 'utf8');
   assert.ok(!/Panadería|Villa Urquiza|medialunas/i.test(src.slice(src.indexOf('const TEXTS'), src.indexOf('const NEW_ROW'))));
 });
 

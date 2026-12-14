@@ -18,12 +18,12 @@ Orden de autoridad: migraciones y código → tests → `docs/INVENTARIO.md` (ge
 
 Sistema operativo para agencias de marketing: clientes, proyectos mensuales y puntuales, tareas, horas, facturación (con ARCA), gastos, rentabilidad, portal del cliente, conectores de datos y un servidor MCP para asistentes de IA. Es multi-agencia: cada agencia es un tenant aislado por RLS en Supabase.
 
-- **Navegador sin build:** HTML, Alpine y Basecoat por CDN (versiones en el inventario). `index.html` (la app), `portal.html` (portal del cliente, sin login), `admin.html` (backoffice del equipo de Growthfy), `privacidad.html`.
-- **Pantallas:** `js/routes.js` las declara; cada una es `js/modules/<id>.js` (con `realApi`, `demoApi` y el componente) y `views/<id>.html`, que se cargan al abrirla (`js/views.js`). Cómo se escribe una: `docs/MODULES.md`.
+- **Navegador sin build:** HTML, Alpine y Basecoat por CDN (versiones en el inventario). `apps/app/index.html` (la app), `apps/portal/portal.html` (portal del cliente, sin login), `apps/admin/admin.html` (backoffice del equipo de Growthfy), `apps/app/privacidad.html`. El navegador pide cada archivo con su ruta del repo (`/apps/app/js/main.js`, `/packages/ui/src/tokens.css`); solo las páginas salen en la raíz (`/`, `/portal.html`, `/admin`, `/privacidad.html`; `ENTRY_PAGES` en `tools/site.mjs`).
+- **Pantallas:** `apps/app/js/routes.js` las declara; cada una es `apps/app/js/modules/<id>.js` (con `realApi`, `demoApi` y el componente) y `apps/app/views/<id>.html`, que se cargan al abrirla (`apps/app/js/views.js`). Cómo se escribe una: `docs/MODULES.md`.
 - **Lógica pura:** `packages/core/` (reglas de negocio y permisos, sin DOM ni red, probada con Node) y `packages/connectors/` (GA4, Google Ads, Meta Ads, Search Console, cliente MCP); `packages/mcp/` tiene la lógica del servidor MCP (el navegador no la usa). La app importa `core` y `connectors` por ruta relativa; las Edge Functions usan la copia **generada** `apps/api/supabase/functions/_shared/` (`node tools/sync-shared.mjs`; `npm test` falla si quedó vieja, y no se edita a mano).
 - **Base:** `apps/api/supabase/migrations/` (Postgres, RLS, RPC), cada una con su `apps/api/supabase/rollback/*_drop.sql` y tests en `apps/api/supabase/tests/`. Permisos `módulo:acción` en la base y replicados en `packages/core/src/rbac.js`.
 - **Edge Functions:** `apps/api/supabase/functions/` (Deno).
-- **Demo:** `?demo` corre todo en memoria (`js/demo/`), sin backend.
+- **Demo:** `?demo` corre todo en memoria (`packages/client/src/demo/`), sin backend.
 - **Servidor local y build:** `tools/server.mjs` y `tools/build.mjs`, solo Node; cabeceras y CSP en `tools/site.mjs`.
 
 ## Comandos

@@ -6,11 +6,22 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 export const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-/** Carpetas y archivos que se publican. Todo lo demás (tools/, apps/, packages/, supabase/, tests/, docs/, .env…) nunca se sirve. */
-export const PUBLIC_DIRS = ['ui', 'assets', 'js', 'views', 'packages'];
-/** De packages/ se publica solo lo que carga el navegador: las fuentes (src/). Nunca package.json, README ni nada fuera de src/. */
-export const isPublicPath = rel => { const p = rel.split(path.sep).join('/'); return !p.startsWith('packages/') || /^packages\/[^/]+\/src\//.test(p); };
-export const PUBLIC_FILES = ['index.html', 'portal.html', 'admin.html', 'privacidad.html'];   // portal.html: vista pública para clientes (link privado con token); admin.html: backoffice del producto (solo cuentas de app_developer; se abre en /admin); privacidad.html: política de privacidad pública (la piden Meta y Google)
+/** Carpetas que se publican, con la misma ruta que en el repo (así los imports relativos resuelven igual en disco, en el servidor y en dist/). Todo lo demás (tools/, apps/api, supabase/, tests/, docs/, .env…) nunca se sirve. */
+export const PUBLIC_DIRS = ['apps', 'packages'];
+/** Paquetes que carga el navegador. Los de servidor (packages/mcp, que tools/sync-shared.mjs copia a las Edge Functions) nunca se publican. */
+export const BROWSER_PACKAGES = ['core', 'connectors', 'ui', 'client'];
+const pkgs = BROWSER_PACKAGES.join('|');
+/** Qué se publica dentro de esas carpetas: de cada app solo js/, ui/, views/ y assets/; de cada paquete solo src/. Nunca package.json, README ni el HTML de entrada (que sale en la raíz). */
+export const isPublicPath = rel => { const p = rel.split(path.sep).join('/'); return /^apps\/(app|portal|admin)\/(js|ui|views|assets)\//.test(p) || new RegExp(`^packages/(${pkgs})/src/`).test(p); };
+/** Carpetas por las que se baja para llegar a lo público (para que el build no cree carpetas vacías de apps/api, etc.). */
+export const isPublicDir = rel => { const p = rel.split(path.sep).join('/'); return /^(apps|packages)$/.test(p) || /^apps\/(app|portal|admin)(\/|$)/.test(p) || new RegExp(`^packages/(${pkgs})(/|$)`).test(p); };
+/** Páginas HTML de entrada: URL pública → archivo del repo. apps/portal/portal.html: vista pública para clientes (link privado con token); /admin (o apps/admin/admin.html): backoffice del producto (solo cuentas de app_developer); apps/app/privacidad.html: política de privacidad pública (la piden Meta y Google). */
+export const ENTRY_PAGES = {
+  '/index.html': 'apps/app/index.html',
+  '/portal.html': 'apps/portal/portal.html',
+  '/admin.html': 'apps/admin/admin.html',
+  '/privacidad.html': 'apps/app/privacidad.html',
+};
 
 // Claves públicas que el navegador puede ver. Nunca agregar secretos acá: la service_role queda en Supabase.
 export const CONFIG_KEYS = {
@@ -44,7 +55,7 @@ export function looksSecret(key = '') { return key.includes('service_role') || k
 
 /** Las páginas HTML que se sirven (la CSP cubre a todas: sus scripts en línea se autorizan por hash). */
 export function publicHtml() {
-  return PUBLIC_FILES.filter(f => f.endsWith('.html')).map(f => readFileSync(path.join(ROOT, f), 'utf8'));
+  return Object.values(ENTRY_PAGES).map(f => readFileSync(path.join(ROOT, f), 'utf8'));
 }
 
 export function inlineScriptHashes(html) {
@@ -57,7 +68,7 @@ export function inlineScriptHashes(html) {
 
 /**
  * CSP: solo lo que la app carga (ella misma, jsDelivr para Alpine/Basecoat/supabase-js, Google Fonts y Supabase).
- * 'unsafe-eval' lo necesita Alpine (evalúa las expresiones de las vistas). Los scripts en línea (el del tema en index.html) se autorizan por su hash, de todas las páginas públicas.
+ * 'unsafe-eval' lo necesita Alpine (evalúa las expresiones de las vistas). Los scripts en línea (el del tema en apps/app/index.html) se autorizan por su hash, de todas las páginas públicas.
  */
 export function csp(pages = publicHtml()) {
   const hashes = [...new Set([pages].flat().flatMap(inlineScriptHashes))];

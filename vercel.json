@@ -60,7 +60,7 @@
       ]
     },
     {
-      "source": "/js/:path*",
+      "source": "/apps/:path*",
       "headers": [
         {
           "key": "Cache-Control",
@@ -70,24 +70,6 @@
     },
     {
       "source": "/packages/:path*",
-      "headers": [
-        {
-          "key": "Cache-Control",
-          "value": "public, max-age=0, must-revalidate"
-        }
-      ]
-    },
-    {
-      "source": "/views/:path*",
-      "headers": [
-        {
-          "key": "Cache-Control",
-          "value": "public, max-age=0, must-revalidate"
-        }
-      ]
-    },
-    {
-      "source": "/ui/:path*",
       "headers": [
         {
           "key": "Cache-Control",

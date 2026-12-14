@@ -7,25 +7,25 @@ import { fileURLToPath } from 'node:url';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const read = f => readFileSync(path.join(ROOT, f), 'utf8');
-const sharedCss = () => ['base', 'components', 'shell', 'patterns', 'states', 'responsive'].map(f => read(`ui/${f}.css`)).join('\n');
+const sharedCss = () => ['base', 'components', 'shell', 'patterns', 'states', 'responsive'].map(f => read(`packages/ui/src/${f}.css`)).join('\n');
 
 test('toasts: éxito, error e info tienen estilo propio', () => {
   const css = sharedCss();
   for (const c of ['success', 'error', 'info']) assert.match(css, new RegExp(`\\.toast\\[data-category="${c}"\\]`), c);
-  assert.match(read('js/shell.js'), /category === 'error' \? 10000/, 'el error dura más');
+  assert.match(read('apps/app/js/shell.js'), /category === 'error' \? 10000/, 'el error dura más');
 });
 test('estados vacíos: variantes never / filter / denied', () => {
   const css = sharedCss();
   for (const k of ['never', 'filter', 'denied']) assert.match(css, new RegExp(`\\.empty-state\\[data-kind="${k}"\\]`), k);
 });
 test('menú: los inventarios no llevan número y cada número dice qué cuenta', () => {
-  const sh = read('js/shell.js');
+  const sh = read('apps/app/js/shell.js');
   assert.match(sh, /clients: \{ hide: true \}, projects: \{ hide: true \}/);
   assert.match(sh, /invoices: \{ tone: 'alert'/);
-  assert.match(read('index.html'), /:title="m\.countTitle"/);
+  assert.match(read('apps/app/index.html'), /:title="m\.countTitle"/);
 });
 test('pestañas de pantalla: un solo componente (.cl-tabs) en Bots, Equipo, Configuración y Consola', () => {
-  for (const f of ['views/bots.html', 'views/team.html', 'views/agency.html', 'views/dev.html']) {
+  for (const f of ['apps/app/views/bots.html', 'apps/app/views/team.html', 'apps/app/views/agency.html', 'apps/app/views/dev.html']) {
     const html = read(f);
     assert.match(html, /class="cl-tabs page-tabs" role="tablist"/, f);
     assert.doesNotMatch(html, /class="tabbar"/, f);

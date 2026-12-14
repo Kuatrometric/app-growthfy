@@ -7,8 +7,8 @@ import { computeAlerts, HOURS_RULES, CATEGORIES, moduleOn } from '../packages/co
 // core.js lee window/location al importarse: se simula un navegador mínimo en modo demo.
 globalThis.window ??= globalThis;
 globalThis.location ??= { search: '?demo', hash: '', pathname: '/' };
-const { summarize, validateDeliverable, deliveryTone, DELIVERY_TEXT } = await import('../js/modules/projects.js');
-const { buildSeed } = await import('../js/demo/seed.js');
+const { summarize, validateDeliverable, deliveryTone, DELIVERY_TEXT } = await import('../apps/app/js/modules/projects.js');
+const { buildSeed } = await import('../packages/client/src/demo/seed.js');
 
 const today = '2026-11-12';
 const monthly = { id: 'p1', client_id: 'c1', name: 'Mensual Uno', kind: 'retainer', status: 'active', start_on: '2026-09-01', end_on: null, owner_id: 'm2', fee_cents: 10000000, currency: 'ARS', hours_budget_minutes: 1200 };

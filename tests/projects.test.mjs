@@ -1,11 +1,11 @@
-// node --test tests/projects.test.mjs — funciones puras del módulo Proyectos (js/modules/projects.js)
+// node --test tests/projects.test.mjs — funciones puras del módulo Proyectos (apps/app/js/modules/projects.js)
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 
 // core.js lee window/location al importarse: se simula un navegador mínimo en modo demo.
 globalThis.window ??= globalThis;
 globalThis.location ??= { search: '?demo', hash: '', pathname: '/' };
-const P = await import('../js/modules/projects.js');
+const P = await import('../apps/app/js/modules/projects.js');
 const A = await import('../packages/core/src/agency.js');
 
 const retainer = (extra = {}) => ({ id: 'p1', client_id: 'c1', name: 'Social + Ads', kind: 'retainer', status: 'active', currency: 'ARS', fee_cents: 90000000, pricing: 'fixed',
@@ -195,7 +195,7 @@ test('meses cerrados: sin semáforo de ritmo; el mes en curso sí', () => {
 });
 
 test('la rentabilidad de un proyecto en pausa conserva el ingreso de los meses cerrados', async t => {
-  const { modules } = await import('../js/core.js');
+  const { modules } = await import('../apps/app/js/core.js');
   const previous = window.Alpine;
   t.after(() => { if (previous) window.Alpine = previous; else delete window.Alpine; });
   const app = { today: '2026-12-11', hoursOn: true, has: perm => ['proyectos:view', 'finanzas:view', 'proyectos:fees'].includes(perm) };
@@ -211,7 +211,7 @@ test('la rentabilidad de un proyecto en pausa conserva el ingreso de los meses c
 });
 
 // ---------------------------------------------------------------- corregir el fee (public.correct_project_fee)
-const { table, setDemoPersona } = await import('../js/demo/db.js');
+const { table, setDemoPersona } = await import('../packages/client/src/demo/db.js');
 const fails = async (fn, re) => assert.rejects(fn, e => { assert.match(e.message, re); return true; });
 
 test('feeTramo: el vigente hoy (o el primero si no empezó), hasta el mes antes del siguiente', () => {

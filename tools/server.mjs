@@ -1,13 +1,13 @@
 // Servidor de desarrollo de Growthfy, sin dependencias (http, fs, path de Node).
-// Sirve index.html, ui/, assets/, js/, packages/*/src/ y views/; genera /config.js desde variables de entorno (o .env); cualquier otra ruta
-// es una ruta de la app y devuelve index.html. Toda la lógica de negocio vive en Supabase (o en js/demo/ con ?demo).
+// Sirve las páginas de entrada (/, /portal.html, /admin, /privacidad.html), apps/<app>/{js,ui,views,assets}/ y packages/*/src/ con la misma ruta que tienen en el repo; genera /config.js desde variables de entorno (o .env); cualquier otra ruta
+// es una ruta de la app y devuelve apps/app/index.html. Toda la lógica de negocio vive en Supabase (o en packages/client/src/demo/ con ?demo).
 //
 // Uso: node tools/server.mjs        (PORT=8410 por defecto, HOST=127.0.0.1)
 import http from 'node:http';
 import { createReadStream } from 'node:fs';
 import { stat, readFile } from 'node:fs/promises';
 import path from 'node:path';
-import { ROOT, PUBLIC_DIRS, PUBLIC_FILES, isPublicPath, loadEnvFile, configJs, securityHeaders } from './site.mjs';
+import { ROOT, PUBLIC_DIRS, ENTRY_PAGES, isPublicPath, loadEnvFile, configJs, securityHeaders } from './site.mjs';
 
 loadEnvFile();
 const PORT = Number(process.env.PORT) || 8410;
@@ -37,8 +37,7 @@ function publicFile(pathname) {
   if (!inside || inside.startsWith('..') || path.isAbsolute(inside)) return null;
   const parts = inside.split(path.sep);
   if (parts.some(p => p.startsWith('.'))) return null;
-  if (parts.length === 1 ? !PUBLIC_FILES.includes(parts[0]) : !PUBLIC_DIRS.includes(parts[0])) return null;
-  if (!isPublicPath(inside)) return null;   // de packages/ solo sale src/
+  if (!PUBLIC_DIRS.includes(parts[0]) || !isPublicPath(inside)) return null;   // de apps/ y packages/ solo sale lo público
   return file;
 }
 
@@ -59,12 +58,13 @@ const server = http.createServer(async (req, res) => {
     const { pathname } = new URL(req.url, 'http://localhost');
     if (pathname === '/config.js') return send(res, 200, configJs(), MIME['.js']);
     if (pathname === '/healthz') return send(res, 200, JSON.stringify({ ok: true, service: 'growthfy' }), MIME['.json']);
-    const file = publicFile(pathname === '/' ? '/index.html' : pathname === '/admin' ? '/admin.html' : pathname);
+    const entry = ENTRY_PAGES[pathname === '/' ? '/index.html' : pathname === '/admin' ? '/admin.html' : pathname];
+    const file = entry ? path.join(ROOT, entry) : publicFile(pathname);
     if (file && await serveFile(req, res, file)) return;
-    // Un archivo pedido con extensión (o algo oculto como /.git o /.env) que no es público es un 404; el resto son rutas de la app: index.html.
+    // Un archivo pedido con extensión (o algo oculto como /.git o /.env) que no es público es un 404; el resto son rutas de la app: apps/app/index.html.
     if ((path.extname(pathname) && pathname !== '/index.html') || /(^|\/)\./.test(safeDecode(pathname))) return send(res, 404, 'No encontrado', 'text/plain; charset=utf-8');
     headers = securityHeaders();   // por si cambió un script en línea
-    await serveFile(req, res, path.join(ROOT, 'index.html'));
+    await serveFile(req, res, path.join(ROOT, ENTRY_PAGES['/index.html']));
   } catch (err) {
     console.error(err);
     if (!res.headersSent) send(res, 500, 'Error interno', 'text/plain; charset=utf-8'); else res.destroy();

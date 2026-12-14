@@ -8,7 +8,7 @@ import {
   computeBotStats, computeWeeklySummary, ensureDemoBots, applySavedBotsState, recordTaskBotRun, finishTaskBotRun,
   detectFlowIntent, executeDemoChatTurn, createCustomAgencyBot,
 } from '../packages/core/src/bots.js';
-import { buildSeed } from '../js/demo/seed.js';
+import { buildSeed } from '../packages/client/src/demo/seed.js';
 
 test('plantel inicial: 5 prendidos y 6 todavía apagados, todos compartidos (sin dueño individual)', () => {
   const on = BOT_CATALOG.filter(b => b.active);

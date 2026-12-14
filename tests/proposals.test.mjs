@@ -1,10 +1,10 @@
-// node --test tests/  — funciones puras de Propuestas (js/modules/proposals.js), sobre todo la conversión en cliente + proyectos.
+// node --test tests/  — funciones puras de Propuestas (apps/app/js/modules/proposals.js), sobre todo la conversión en cliente + proyectos.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 
 globalThis.window ??= { APP_CONFIG: { LOCALE: 'es-AR', CURRENCY: 'ARS' } };
 globalThis.location ??= { search: '?demo', hash: '', pathname: '/', origin: 'http://x' };
-const P = await import('../js/modules/proposals.js');
+const P = await import('../apps/app/js/modules/proposals.js');
 
 const sent = (extra = {}) => ({ id: 'p1', number: 7, title: 'Performance para Andes', status: 'sent', currency: 'USD', valid_until: '2026-11-20', deal_id: 'd1', client_id: null, ...extra });
 const items = [

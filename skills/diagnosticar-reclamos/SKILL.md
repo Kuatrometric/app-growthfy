@@ -29,7 +29,7 @@ El error más caro no es no encontrar la causa, sino afirmar una causa falsa con
 
 1. **Leer el reclamo.** Qué cuenta es, qué esperaba, qué pasó y cuándo. Extraé de la captura todo lo que se pueda: texto, URL, hora.
 2. **Ubicar la cuenta** en producción (solo lectura) y confirmar que es la correcta.
-3. **Reproducir** el flujo del usuario en el código: qué pantalla (`js/routes.js`), qué RPC o tabla y qué política de RLS o permiso (`packages/core/src/rbac.js`, migraciones). Si se puede, reproducirlo en la demo con `node tests/browser-check.mjs '#/<ruta>'`.
+3. **Reproducir** el flujo del usuario en el código: qué pantalla (`apps/app/js/routes.js`), qué RPC o tabla y qué política de RLS o permiso (`packages/core/src/rbac.js`, migraciones). Si se puede, reproducirlo en la demo con `node tests/browser-check.mjs '#/<ruta>'`.
 4. **Buscar la evidencia** en logs, eventos de analítica y estado en la base dentro de la ventana confirmada.
 5. **Escribir el diagnóstico:**
 

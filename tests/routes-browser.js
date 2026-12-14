@@ -2,7 +2,7 @@
 (async () => {
   const app = Alpine.store('app');
   if (!app.demo) throw new Error('Usá la demo');
-  const { modules, instanceOf } = await import('/js/core.js');
+  const { modules, instanceOf } = await import('/apps/app/js/core.js');
   const tested = [];
   const until = async cond => {
     for (let i = 0; i < 200; i++) {

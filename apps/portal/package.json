@@ -1,0 +1,7 @@
+{
+  "name": "@growthfy/portal",
+  "version": "0.2.0",
+  "private": true,
+  "description": "Portal del cliente de la agencia, sin login, por link privado (portal.html).",
+  "type": "module"
+}

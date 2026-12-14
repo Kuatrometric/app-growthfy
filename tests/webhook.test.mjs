@@ -194,7 +194,7 @@ test('las rutas nuevas son las mismas pantallas que ya usan los webhooks', () =>
 
 // 20261210000100_task_approved: task.approved (la señal para el bot) y la excepción de privacidad documentada.
 const APPROVED = readFileSync(new URL('../apps/api/supabase/migrations/20261210000100_task_approved.sql', import.meta.url), 'utf8');
-const PRIVACY = readFileSync(new URL('../privacidad.html', import.meta.url), 'utf8');
+const PRIVACY = readFileSync(new URL('../apps/app/privacidad.html', import.meta.url), 'utf8');
 const ROLLBACK = readFileSync(new URL('../apps/api/supabase/rollback/20261210000100_task_approved_drop.sql', import.meta.url), 'utf8');
 const typesOf = sql => sql.match(/webhook_event_type_check CHECK \(event_type IN \(([\s\S]*?)\)\)/)[1].match(/'([a-z_.]+)'/g).map(s => s.slice(1, -1));
 

@@ -1,11 +1,11 @@
-// node --test tests/  — funciones puras del módulo Clientes (js/modules/clients.js)
+// node --test tests/  — funciones puras del módulo Clientes (apps/app/js/modules/clients.js)
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 
 // core.js lee window/location al importarse: con ?demo no crea el cliente de Supabase.
 globalThis.window ??= {};
 globalThis.location ??= { search: '?demo', hash: '' };
-const C = await import('../js/modules/clients.js');
+const C = await import('../apps/app/js/modules/clients.js');
 const X = await import('../packages/core/src/text.js');
 
 const base = { name: 'Panadería López', tax_condition: 'RI', cuit: '30712345671', country: 'AR', currency: 'ARS', status: 'active', health: 'good' };
@@ -243,7 +243,7 @@ test('projectDelivery: avance de entregables del proyecto (sin el módulo Horas)
 });
 
 // ---------------------------------------------------------------- archivar y eliminar (20261220000100_client_delete)
-const { table, setDemoPersona } = await import('../js/demo/db.js');
+const { table, setDemoPersona } = await import('../packages/client/src/demo/db.js');
 const fails = async (fn, re) => assert.rejects(fn, e => { assert.match(e.message, re); return true; });
 
 test('deleteImpact: facturas, horas y gastos lo impiden; el resto se cuenta como lo que se borra o lo que queda sin cliente', () => {

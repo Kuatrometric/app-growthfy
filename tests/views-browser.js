@@ -4,13 +4,13 @@
   if (!app.demo) throw new Error('Usá la demo');
   const check = (condition, text) => { if (!condition) throw new Error(text); };
   const views = () => Array.from(document.querySelectorAll('[data-module]'), el => el.dataset.module);
-  const requested = () => performance.getEntriesByType('resource').filter(e => e.name.includes('/views/')).length;
+  const requested = () => performance.getEntriesByType('resource').filter(e => e.name.includes('/apps/app/views/')).length;
   const initial = { views: views(), requests: requested(), elements: document.querySelectorAll('*').length };
   check(initial.views.join() === 'home' && initial.requests === 1, 'Se descargaron vistas de más');
   const realFetch = window.fetch;
   let failed = 0;
   window.fetch = async (url, opts) => {
-    if (String(url).includes('/views/content.html')) { failed++; return new Response('Sin red', { status: 503 }); }
+    if (String(url).includes('/apps/app/views/content.html')) { failed++; return new Response('Sin red', { status: 503 }); }
     return realFetch(url, opts);
   };
   try {
@@ -28,11 +28,11 @@
   check(dialog, 'Falta el panel de notificaciones');
   dialog.close();
   // El enlace de una notificación puede llegar antes que la vista y los datos.
-  const { table } = await import('/js/demo/db.js');
+  const { table } = await import('/packages/client/src/demo/db.js');
   const id = crypto.randomUUID();
   table('task').insert({ ...table('task').list()[0], id });
   window.fetch = async (url, opts) => {
-    if (String(url).includes('/views/tasks.html')) await new Promise(r => setTimeout(r, 250));
+    if (String(url).includes('/apps/app/views/tasks.html')) await new Promise(r => setTimeout(r, 250));
     return realFetch(url, opts);
   };
   try {

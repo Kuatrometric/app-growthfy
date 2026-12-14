@@ -1,9 +1,9 @@
 // Portal público: forma de portal_get desde los datos de la demo, reglas de las acciones y markdown seguro.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { demoDb, demoToday } from '../js/demo/db.js';
-import { demoPortalGet, demoPortalAct, _resetRate } from '../js/portal/demo.js';
-import { buildPortal, hoursEnabled, portalDeliverables, GENERIC_ERROR, RATE_LIMIT, simpleMarkdown, validateAction, visibleContent, groupContent, kpiByChannel, linkUsable, nameKey, safeUrl } from '../js/portal/model.js';
+import { demoDb, demoToday } from '../packages/client/src/demo/db.js';
+import { demoPortalGet, demoPortalAct, _resetRate } from '../apps/portal/js/demo.js';
+import { buildPortal, hoursEnabled, portalDeliverables, GENERIC_ERROR, RATE_LIMIT, simpleMarkdown, validateAction, visibleContent, groupContent, kpiByChannel, linkUsable, nameKey, safeUrl } from '../apps/portal/js/model.js';
 
 const tok = kind => demoDb.share_link.find(l => l.kind === kind && !l.revoked_at).token;
 const tokFor = (kind, client) => demoDb.share_link.find(l => l.kind === kind && l.client_id === client).token;

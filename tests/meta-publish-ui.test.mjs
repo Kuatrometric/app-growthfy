@@ -9,8 +9,8 @@ globalThis.window = {
   supabase: { createClient: () => db }, Alpine: { store: () => app },
 };
 globalThis.location = { search: '', hash: '', pathname: '/' };
-await import('../js/modules/content.js');
-const { modules } = await import('../js/core.js');
+await import('../apps/app/js/modules/content.js');
+const { modules } = await import('../apps/app/js/core.js');
 const page = () => {
   const p = modules.find(m => m.id === 'content').component();
   Object.assign(p.pub, {
