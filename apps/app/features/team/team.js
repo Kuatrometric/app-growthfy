@@ -2,58 +2,19 @@
 // y roles con su matriz de permisos. La base protege lo importante (RLS + triggers): solo equipo:manage cambia personas y roles,
 // quien creó la agencia no se desactiva ni pierde el rol con «*», nadie se quita a sí mismo equipo:manage y siempre queda
 // alguien activo que administre el equipo. Acá se aplican las mismas reglas (teamProblem) para avisar antes de guardar.
-import { app, cfg, emitChange, demo, db, check, helpers, register, instanceOf, CURRENCIES, guardDialog, closeGuarded, focusFirstError, shortcutBlocked, functionError, isDenied } from '../../js/core.js';
-import { demoDb, table, requirePerm, demoHas, demoMeId, delay, clone, fail } from '../../../../packages/client/src/demo/db.js';
-import { CATALOG, GROUPS, PRESETS, CODES, IMPLIED, AI_ADMIN_PERMS, effective, matches, validPattern, sortPerms } from '../../../../packages/core/src/rbac.js';
+import { app, cfg, emitChange, demo, helpers, register, instanceOf, CURRENCIES, guardDialog, closeGuarded, focusFirstError, shortcutBlocked, isDenied } from '../../js/core.js';
+import { CATALOG, GROUPS, PRESETS, CODES, IMPLIED, AI_ADMIN_PERMS, effective, matches, sortPerms } from '../../../../packages/core/src/rbac.js';
 import * as A from '../../../../packages/core/src/agency.js';
-import { agentsApi } from './agents.js';
+import { api as agentsApi } from '../../../../packages/client/src/agents/index.js';
 import { agentProblem, endpointProblem, routineInstructions, authValue } from '../../../../packages/core/src/agents.js';
 import { mcpUrl, grokBotPrompt } from '../../../../packages/core/src/assistant.js';
+import { api } from '../../../../packages/client/src/team/index.js';
+import { EMAIL, MANAGE, memberFieldsProblem, permsOf, permsProblem, teamProblem, withMember, withRole } from '../../../../packages/client/src/team/model.js';
+export { memberFieldsProblem, permsProblem, teamProblem, withMember, withRole } from '../../../../packages/client/src/team/model.js';
 
-const MANAGE = 'equipo:manage';
 const LABEL = Object.fromEntries(CATALOG.map(c => [c.code, c.label]));
-const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const DAYS = 30;   // utilización: últimos 30 días hasta hoy
 const canSeeCosts = () => app().canSeeRates;
-
-// ---------------------------------------------------------------- reglas (funciones puras: las usa la demo, la vista y apps/app/features/team/team.test.mjs)
-const permsOf = (m, roles) => effective({ role: roles.find(r => r.id === m.role_id)?.perms || [], grants: m.grants || [], denies: m.denies || [] });
-/**
- * ¿Qué regla rompe pasar de `before` a `after`? ({ members, roles }). Devuelve el mensaje (el mismo que la base) o ''.
- *  · quien creó la agencia (is_owner) sigue activo y con un rol que tiene «*»;
- *  · si quien hace el cambio administraba el equipo, lo sigue haciendo;
- *  · queda al menos una persona activa con equipo:manage.
- */
-export function teamProblem(before, after, meId) {
-  for (const m of after.members.filter(x => x.is_owner)) {
-    if (m.active === false) return 'No se puede desactivar a quien creó la agencia.';
-    if (!(after.roles.find(r => r.id === m.role_id)?.perms || []).includes('*')) return 'Quien creó la agencia tiene que conservar un rol con todos los permisos («*»).';
-  }
-  const meBefore = before.members.find(x => x.id === meId), meAfter = after.members.find(x => x.id === meId);
-  if (meBefore && meAfter && permsOf(meBefore, before.roles).includes(MANAGE) && !(meAfter.active !== false && permsOf(meAfter, after.roles).includes(MANAGE)))
-    return 'No podés quitarte a vos mismo el permiso de administrar el equipo.';
-  if (!after.members.some(m => m.active !== false && permsOf(m, after.roles).includes(MANAGE))) return 'Tiene que quedar al menos una persona activa que administre el equipo.';
-  return '';
-}
-/** Estado después de cambiar una persona o un rol. */
-export const withMember = (s, id, patch) => ({ roles: s.roles, members: s.members.map(m => m.id === id ? { ...m, ...patch } : m) });
-export const withRole = (s, id, patch) => ({ members: s.members, roles: s.roles.map(r => r.id === id ? { ...r, ...patch } : r) });
-/** Valida una lista de patrones de permisos (rol o excepción). */
-export function permsProblem(list) {
-  const bad = (list || []).find(p => !validPattern(p));
-  return bad ? 'Permiso desconocido: ' + bad : '';
-}
-/** Valida los datos de una persona que se guardan. */
-export function memberFieldsProblem(p) {
-  if ('name' in p && String(p.name || '').trim().length < 2) return 'El nombre necesita al menos 2 caracteres.';
-  if ('weekly_capacity_minutes' in p && !(Number.isInteger(p.weekly_capacity_minutes) && p.weekly_capacity_minutes >= 0 && p.weekly_capacity_minutes <= 80 * 60))
-    return 'La capacidad semanal va de 0 a 80 horas.';
-  for (const k of ['cost_rate_cents', 'bill_rate_cents']) if (k in p && !(Number.isInteger(p[k]) && p[k] >= 0)) return 'Las tarifas son importes de 0 o más.';
-  if ('rate_currency' in p && !/^[A-Z]{3}$/.test(p.rate_currency || '')) return 'Elegí la moneda de las tarifas.';
-  const both = (p.grants || []).find(x => (p.denies || []).includes(x));
-  if (both) return `El permiso ${both} no puede estar agregado y quitado a la vez.`;
-  return permsProblem([...(p.grants || []), ...(p.denies || [])]);
-}
 
 /**
  * Grupos de permisos que se ofrecen en roles, matriz y excepciones. Con el módulo Horas apagado el grupo `horas` no se muestra
@@ -62,98 +23,6 @@ export function memberFieldsProblem(p) {
 export function permGroups(groups, { hours = true } = {}) { return hours ? groups : groups.filter(g => g.module !== 'horas'); }
 /** Cuántos permisos de `codes` están entre los grupos que se muestran (para «12 de 20 permisos» sin contar los ocultos). */
 export function countShown(codes, groups) { const shown = new Set(groups.flatMap(g => g.items.map(i => i.code))); return (codes || []).filter(c => shown.has(c)).length; }
-
-// ---------------------------------------------------------------- datos
-const realApi = {
-  async members(tid) { return check(await db.from(app().memberTable).select('*').eq('tenant_id', tid).order('name')); },
-  async roles(tid) { return check(await db.from('role').select('*').eq('tenant_id', tid).order('name')); },
-  async entries(tid, from, to) {
-    return check(await db.from('time_entry').select('member_id, date, minutes, billable').eq('tenant_id', tid).gte('date', from).lte('date', to));
-  },
-  /** Invitación por email (Edge Function invite-member): crea la cuenta de auth y el member juntos, o nada. */
-  async invite(a) {
-    const { data, error } = await db.functions.invoke('invite-member', { body: { email: a.email, name: a.name, role_id: a.role_id, title: a.title || null, redirect_to: location.origin + '/' } });
-    if (error) {
-      let m = (await functionError(error, 'invite-member')).message || error.message;
-      if (/duplicate|already|ya (existe|hay|está)/i.test(m || '')) m = 'Ya hay una persona con ese email.';
-      throw new Error(m);
-    }
-    return data?.member || data;
-  },
-  /** Reenvía la invitación (link nuevo; el anterior deja de servir) a alguien que todavía no entró. */
-  async resendInvite(memberId) {
-    const { error } = await db.functions.invoke('invite-member', { body: { resend_member_id: memberId, redirect_to: location.origin + '/' } });
-    if (error) {
-      throw new Error((await functionError(error, 'invite-member')).message || error.message);
-    }
-  },
-  /** Ids de quienes todavía no aceptaron la invitación (lo sabe auth.users, que solo lee la base). Sin la migración: nadie pendiente. */
-  async pendingInvites() {
-    const { data, error } = await db.rpc('team_pending_invites');
-    if (error) return [];
-    return (data || []).map(r => (typeof r === 'string' ? r : Object.values(r)[0]));
-  },
-  async updateMember(tid, id, patch) { return check(await db.from('member').update(patch).eq('tenant_id', tid).eq('id', id).select().single()); },
-  async createRole(tid, r) { return check(await db.from('role').insert({ tenant_id: tid, name: r.name, perms: r.perms, preset: null }).select().single()); },
-  async updateRole(tid, id, r) { return check(await db.from('role').update(r).eq('tenant_id', tid).eq('id', id).select().single()); },
-  async deleteRole(tid, id) { check(await db.from('role').delete().eq('tenant_id', tid).eq('id', id).select('id').single()); },
-};
-
-const demoState = () => ({ members: demoDb.members, roles: demoDb.roles });
-const demoGuard = after => { const p = teamProblem(demoState(), after, demoMeId()); if (p) fail(p); };
-const publicRow = m => { const { cost_rate_cents, ...rest } = m; return rest; };   // como la vista member_public
-const demoApi = {
-  async members() { await delay(); const rows = table('member').list(); return demoHas('finanzas:view') || demoHas(MANAGE) ? rows : rows.map(publicRow); },
-  async roles() { await delay(120); return table('role').list(); },
-  async entries(_, from, to) {
-    await delay(120); const me = demoMeId(), all = demoHas('horas:view_all');
-    return table('time_entry').list(e => e.date >= from && e.date <= to && (all || e.member_id === me)).map(({ member_id, date, minutes, billable }) => ({ member_id, date, minutes, billable }));
-  },
-  async invite(a) {
-    await delay(450); requirePerm(MANAGE, 'No tenés permiso para invitar personas.');
-    if (String(a.name || '').trim().length < 2) fail('El nombre necesita al menos 2 caracteres.');
-    if (!EMAIL.test(a.email || '')) fail('El email no es válido.');
-    if (demoDb.members.some(m => m.email.toLowerCase() === a.email.toLowerCase())) fail('Ya hay una persona con ese email.', '23505');
-    if (!demoDb.roles.some(r => r.id === a.role_id)) fail('El rol no existe.', 'P0002');
-    const s = demoDb.settings;
-    return table('member').insert({ auth_user_id: null, name: a.name.trim(), email: a.email.toLowerCase(), role_id: a.role_id, grants: [], denies: [], title: a.title || null,
-      cost_rate_cents: 0, bill_rate_cents: 0, rate_currency: s.currency || 'ARS', weekly_capacity_minutes: (Number(s.weekly_hours_default) || 40) * 60, active: true, is_owner: false });
-  },
-  async resendInvite(memberId) {
-    await delay(450); requirePerm(MANAGE, 'No tenés permiso para invitar personas.');
-    const m = table('member').list(x => x.id === memberId)[0];
-    if (!m) fail('No se encontró a esa persona.', 'P0002');
-    if (m.auth_user_id) fail('Esa persona ya aceptó la invitación: si no puede entrar, que use «¿Olvidaste tu contraseña?».');
-  },
-  async pendingInvites() { return table('member').list(m => !m.auth_user_id && m.kind !== 'ai').map(m => m.id); },
-  async updateMember(_, id, patch) {
-    await delay(); requirePerm(MANAGE, 'No tenés permiso para cambiar los datos del equipo.');
-    const cur = demoDb.members.find(m => m.id === id); if (!cur) fail('No existe o no tenés acceso.', 'P0002');
-    const p = memberFieldsProblem(patch); if (p) fail(p, '22023');
-    if (patch.role_id && !demoDb.roles.some(r => r.id === patch.role_id)) fail('El rol no existe.', 'P0002');
-    demoGuard(withMember(demoState(), id, patch));
-    return table('member').update(id, clone(patch));
-  },
-  async createRole(_, r) {
-    await delay(); requirePerm(MANAGE, 'No tenés permiso para crear roles.');
-    const p = permsProblem(r.perms); if (p) fail(p, '22023');
-    if (demoDb.roles.some(x => x.name.toLowerCase() === r.name.toLowerCase())) fail('Ya hay un rol con ese nombre.', '23505');
-    return table('role').insert({ name: r.name, perms: sortPerms(r.perms), preset: null });
-  },
-  async updateRole(_, id, r) {
-    await delay(); requirePerm(MANAGE, 'No tenés permiso para cambiar roles.');
-    const p = permsProblem(r.perms); if (p) fail(p, '22023');
-    if (r.name && demoDb.roles.some(x => x.id !== id && x.name.toLowerCase() === r.name.toLowerCase())) fail('Ya hay un rol con ese nombre.', '23505');
-    demoGuard(withRole(demoState(), id, r));
-    return table('role').update(id, { ...r, ...(r.perms ? { perms: sortPerms(r.perms) } : {}) });
-  },
-  async deleteRole(_, id) {
-    await delay(); requirePerm(MANAGE, 'No tenés permiso para eliminar roles.');
-    if (demoDb.members.some(m => m.role_id === id)) fail('No se puede eliminar un rol que tiene personas asignadas: reasignalas antes.', '23503');
-    table('role').remove(id);
-  },
-};
-const api = () => (demo ? demoApi : realApi);
 
 // ---------------------------------------------------------------- componente
 /** «Hay 2 cosas para revisar». */
@@ -217,7 +86,7 @@ function teamPage() {
       try {
         const [members, roles, entries, pendingIds] = await Promise.all([api().members(this.tid), api().roles(this.tid), this.hoursOn ? api().entries(this.tid, from, to) : [], api().pendingInvites(this.tid)]);
         if (gen !== this.gen) return;
-        // los agentes de IA no son personas del equipo: se administran en «Agentes de IA» (apps/app/features/team/agents.js)
+        // los agentes de IA no son personas del equipo: se administran en «Agentes de IA» (packages/client/src/agents/)
         const people = members.filter(m => m.kind !== 'ai');
         this.members = people; this.roles = roles; this.pendingIds = pendingIds; this.agentCount = members.filter(m => m.kind === 'ai' && m.active).length;
         await this.loadAgents();

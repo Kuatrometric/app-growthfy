@@ -1,38 +1,15 @@
-// Integrantes de IA (20261214000100_ai_agents, 20261215000100_ai_teammates): datos para Equipo (apps/app/features/team/team.js). Una IA es un integrante más
-// que entra por el MCP en vez de por email: su «contraseña» es su token (va a la bóveda de su Grok Bot) y, opcional, la rutina (URL + key del
-// webhook de su Grok Bot) a donde le llegan las tareas que se le asignan y los mensajes con @. Sin pantalla propia: todo se hace en Equipo.
-// Permisos (la base los vuelve a validar): crear y editar agentes pide equipo:manage, o ia:manage si el rol del agente no tiene permisos que
-// quien lo administra no tenga (20261218000100_no_money); el token y la rutina, lo mismo o ser su dueño.
-import { app, demo, db, check, functionError } from '../../js/core.js';
-import { demoDb, table, demoHas, demoPerms, demoMeId, delay, fail, deny, nowIso } from '../../../../packages/client/src/demo/db.js';
-import { effective } from '../../../../packages/core/src/rbac.js';
-import { agentProblem, endpointProblem } from '../../../../packages/core/src/agents.js';
+// agents: implementación de la demo (?demo) sobre la base en memoria. Devuelve y falla igual que ./real.js.
+import { agentProblem, endpointProblem } from '../../../core/src/agents.js';
+import { delay, demoDb, demoHas, demoMeId, demoPerms, deny, fail, nowIso, table } from '../demo/db.js';
+import { effective } from '../../../core/src/rbac.js';
 
 const MANAGE = 'equipo:manage', AI_MANAGE = 'ia:manage';
+
 /** Como private.ai_can_manage: equipo:manage, o ia:manage con un rol que no tenga permisos que la persona no tenga. */
 const demoCanManage = roleId => {
   if (demoHas(MANAGE)) return true;
   const r = demoDb.roles.find(x => x.id === roleId), mine = demoPerms();
   return demoHas(AI_MANAGE) && !!r && effective({ role: r.perms || [] }).every(c => mine.includes(c));
-};
-
-// ---------------------------------------------------------------- datos
-const realApi = {
-  async list() { return check(await db.rpc('list_ai_agents')) || []; },
-  async roles(tid) { return check(await db.from('role').select('id, name, perms').eq('tenant_id', tid).order('name')); },
-  async people(tid) { return check(await db.from(app().memberTable).select('id, name, active').eq('tenant_id', tid).eq('kind', 'human').eq('active', true).order('name')); },
-  async create(a) { return check(await db.rpc('create_ai_agent', { p_name: a.name, p_owner: a.owner, p_role: a.role })); },
-  async update(id, p) { return check(await db.rpc('update_ai_agent', { p_agent: id, p_name: p.name ?? null, p_role: p.role ?? null, p_owner: p.owner ?? null, p_active: p.active ?? null })); },
-  async createToken(id) { return check(await db.rpc('create_ai_agent_token', { p_agent: id })); },
-  async revokeTokens(id) { return check(await db.rpc('revoke_ai_agent_tokens', { p_agent: id })); },
-  /** Probar avisos (20261217000100): encola un aviso de prueba a su rutina; testStatus dice si llegó. */
-  async test(id) { return check(await db.rpc('test_ai_agent', { p_agent: id })); },
-  async testStatus(eventId) { return check(await db.rpc('ai_agent_test_status', { p_event: eventId })); },
-  async endpoint(id, body) {
-    const { data, error } = await db.functions.invoke('connections', { body: { action: 'agent_endpoint', agent_id: id, ...body } });
-    if (error) throw new Error((await functionError(error, 'connections')).message || error.message);
-    return data;
-  },
 };
 
 const agentRow = m => {
@@ -42,10 +19,14 @@ const agentRow = m => {
     role: role ? { id: role.id, name: role.name } : null, can_admin: admin,
     ...(admin ? { endpoint: m.endpoint || null, tokens: (m.tokens || []).filter(t => !t.revoked_at) } : {}) };
 };
+
 const demoAgent = id => { const m = demoDb.members.find(x => x.id === id && x.kind === 'ai'); if (!m) fail('No existe ese agente.', 'P0002'); return m; };
+
 const demoAdmin = m => { if (!(demoCanManage(m.role_id) || m.ai_owner_id === demoMeId())) deny('Solo quien administra el equipo o el dueño del agente pueden hacer esto.'); };
+
 const ROLE_TOO_BIG = 'Ese rol tiene permisos que vos no tenés: elegí uno con tus permisos o menos.';
-const demoApi = {
+
+export const demoApi = {
   async list() { await delay(150); return demoDb.members.filter(m => m.kind === 'ai').map(agentRow).sort((a, b) => (b.active - a.active) || a.name.localeCompare(b.name, 'es')); },
   async roles() { return table('role').list(); },
   async people() { return table('member').list(m => m.kind !== 'ai' && m.active !== false).map(({ id, name, active }) => ({ id, name, active })); },
@@ -87,7 +68,3 @@ const demoApi = {
     table('member').update(id, { endpoint }); return { endpoint };
   },
 };
-const api = () => (demo ? demoApi : realApi);
-
-/** Datos de los integrantes de IA (la pantalla es Equipo: apps/app/features/team/team.js). */
-export const agentsApi = () => api();
