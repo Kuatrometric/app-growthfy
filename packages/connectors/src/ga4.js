@@ -1,6 +1,6 @@
 // Conector de Google Analytics 4 (docs/DATA-MODEL.md → «Google Analytics 4»): reglas puras y cliente de las APIs de GA4 con la red inyectada.
 // Se apoya en search-console.js (mismo inicio de sesión con Google, mismos errores, mismas orquestaciones) y suma lo propio de GA4.
-// Las Edge Functions `connections` y `connections-hook` usan la copia generada en supabase/functions/_shared/ (`node tools/sync-shared.mjs`). Tests: tests/ga4.test.mjs.
+// Las Edge Functions `connections` y `connections-hook` usan la copia generada en apps/api/supabase/functions/_shared/ (`node tools/sync-shared.mjs`). Tests: tests/ga4.test.mjs.
 //
 // Qué trae: de cada propiedad asignada a un cliente, por mes, sesiones, eventos clave (lo que GA4 llamaba conversiones) e ingresos totales.
 // Se guardan en kpi_snapshot con el canal `web` y `source = 'ga4'`. Nunca pisa un mes cargado a mano.

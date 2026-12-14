@@ -1,12 +1,12 @@
 // Webhooks salientes hacia «Growthfy Watch»: armado del POST, firma opcional, tabla de reintentos, lote sin cortarse y sin filtrar la key
-// (supabase/functions/webhook-dispatch/webhook.js) y el receptor local de prueba (tools/webhook-receiver.mjs).
+// (apps/api/supabase/functions/webhook-dispatch/webhook.js) y el receptor local de prueba (tools/webhook-receiver.mjs).
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import * as W from '../supabase/functions/webhook-dispatch/webhook.js';
+import * as W from '../apps/api/supabase/functions/webhook-dispatch/webhook.js';
 import { startReceiver, verifySignature, safeEqual, parseArgs } from '../tools/webhook-receiver.mjs';
 
-const MIGRATION = readFileSync(new URL('../supabase/migrations/20261207000100_webhooks.sql', import.meta.url), 'utf8');
+const MIGRATION = readFileSync(new URL('../apps/api/supabase/migrations/20261207000100_webhooks.sql', import.meta.url), 'utf8');
 const DOC = readFileSync(new URL('../docs/WEBHOOKS.md', import.meta.url), 'utf8');
 const KEY = 'Bearer sk-watch-ultra-secreta-123';
 const ID = '0b6c1c9e-1111-4222-8333-944455556666';
@@ -163,7 +163,7 @@ test('receptor local: Authorization en tiempo constante, 401 si no coincide, dup
 });
 
 // 20261208000100_mcp_watch_reads: content.rescheduled y los campos alineados con list_content_calendar del MCP.
-const WATCH = readFileSync(new URL('../supabase/migrations/20261208000100_mcp_watch_reads.sql', import.meta.url), 'utf8');
+const WATCH = readFileSync(new URL('../apps/api/supabase/migrations/20261208000100_mcp_watch_reads.sql', import.meta.url), 'utf8');
 
 test('content.rescheduled: tipo propio, los 10 de antes siguen y todos están documentados', () => {
   const types = WATCH.match(/webhook_event_type_check CHECK \(event_type IN \(([\s\S]*?)\)\)/)[1].match(/'([a-z_.]+)'/g).map(s => s.slice(1, -1));
@@ -193,9 +193,9 @@ test('las rutas nuevas son las mismas pantallas que ya usan los webhooks', () =>
 });
 
 // 20261210000100_task_approved: task.approved (la señal para el bot) y la excepción de privacidad documentada.
-const APPROVED = readFileSync(new URL('../supabase/migrations/20261210000100_task_approved.sql', import.meta.url), 'utf8');
+const APPROVED = readFileSync(new URL('../apps/api/supabase/migrations/20261210000100_task_approved.sql', import.meta.url), 'utf8');
 const PRIVACY = readFileSync(new URL('../privacidad.html', import.meta.url), 'utf8');
-const ROLLBACK = readFileSync(new URL('../supabase/rollback/20261210000100_task_approved_drop.sql', import.meta.url), 'utf8');
+const ROLLBACK = readFileSync(new URL('../apps/api/supabase/rollback/20261210000100_task_approved_drop.sql', import.meta.url), 'utf8');
 const typesOf = sql => sql.match(/webhook_event_type_check CHECK \(event_type IN \(([\s\S]*?)\)\)/)[1].match(/'([a-z_.]+)'/g).map(s => s.slice(1, -1));
 
 test('task.approved: tipo propio, los 11 de antes siguen, todos documentados y la vuelta atrás deja los 11', () => {

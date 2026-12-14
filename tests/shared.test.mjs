@@ -1,4 +1,4 @@
-// node --test tests/  — las Edge Functions no tienen copias a mano de packages/: usan supabase/functions/_shared/, generado por tools/sync-shared.mjs.
+// node --test tests/  — las Edge Functions no tienen copias a mano de packages/: usan apps/api/supabase/functions/_shared/, generado por tools/sync-shared.mjs.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readdirSync, readFileSync, existsSync } from 'node:fs';
@@ -9,7 +9,7 @@ import { SHARED, SHARED_DIR, sharedProblems } from '../tools/sync-shared.mjs';
 const ls = dir => readdirSync(path.join(ROOT, dir), { withFileTypes: true });
 const packageFiles = pkg => ls(`packages/${pkg}/src`).filter(f => f.isFile() && f.name.endsWith('.js')).map(f => f.name);
 
-test('supabase/functions/_shared/ está al día (si falla: node tools/sync-shared.mjs)', () => {
+test('apps/api/supabase/functions/_shared/ está al día (si falla: node tools/sync-shared.mjs)', () => {
   assert.deepEqual(sharedProblems(), []);
 });
 
@@ -19,23 +19,23 @@ test('cada archivo de _shared/ trae el encabezado «generado, no editar»', () =
 
 test('ninguna Edge Function tiene una copia a mano de un archivo de packages/', () => {
   const names = new Set([...packageFiles('core'), ...packageFiles('connectors')]);
-  for (const fn of ls('supabase/functions').filter(d => d.isDirectory() && d.name !== '_shared'))
-    for (const f of ls(`supabase/functions/${fn.name}`).filter(f => f.isFile() && f.name.endsWith('.js')))
+  for (const fn of ls('apps/api/supabase/functions').filter(d => d.isDirectory() && d.name !== '_shared'))
+    for (const f of ls(`apps/api/supabase/functions/${fn.name}`).filter(f => f.isFile() && f.name.endsWith('.js')))
       if (names.has(f.name)) {
         // notify.js de la función y packages/core/src/notify.js no son copias: son dos archivos distintos con el mismo nombre
         assert.ok(fn.name === 'notify' && f.name === 'notify.js', `${fn.name}/${f.name} repite un archivo de packages/: importalo desde ../_shared/ (tools/sync-shared.mjs)`);
       }
 });
 
-test('todos los imports relativos de las Edge Functions apuntan a un archivo que existe y ninguno sale de supabase/functions/', () => {
+test('todos los imports relativos de las Edge Functions apuntan a un archivo que existe y ninguno sale de apps/api/supabase/functions/', () => {
   const files = [];
   const walk = dir => { for (const e of ls(dir)) e.isDirectory() ? walk(`${dir}/${e.name}`) : /\.(ts|js)$/.test(e.name) && files.push(`${dir}/${e.name}`); };
-  walk('supabase/functions');
+  walk('apps/api/supabase/functions');
   assert.ok(files.length > 10);
   for (const f of files) for (const m of readFileSync(path.join(ROOT, f), 'utf8').matchAll(/(?:from|import)\s*\(?\s*['"](\.\.?\/[^'"]+)['"]/g)) {
     const target = path.resolve(ROOT, path.dirname(f), m[1]);
     assert.ok(existsSync(target), `${f} importa ${m[1]}, que no existe`);
-    assert.ok(path.relative(path.join(ROOT, 'supabase/functions'), target).startsWith('..') === false, `${f} importa ${m[1]}, fuera de supabase/functions/`);
+    assert.ok(path.relative(path.join(ROOT, 'apps/api/supabase/functions'), target).startsWith('..') === false, `${f} importa ${m[1]}, fuera de apps/api/supabase/functions/`);
   }
 });
 

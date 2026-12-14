@@ -7,4 +7,4 @@ Regla: `apps/` = se despliega, `packages/` = se importa. Un paquete se justifica
 - `core/`: reglas de negocio puras y permisos (`src/rbac.js`).
 - `connectors/`: GA4, Google Ads, Meta Ads, Search Console, cliente MCP y reglas de conexiones.
 
-El navegador publica solo `packages/*/src/`. Las Edge Functions no importan de acá: usan la copia generada en `supabase/functions/_shared/` (`node tools/sync-shared.mjs`). El resto llega en las fases siguientes de la épica #2.
+El navegador publica solo `packages/*/src/`. Las Edge Functions no importan de acá: usan la copia generada en `apps/api/supabase/functions/_shared/` (`node tools/sync-shared.mjs`). El resto llega en las fases siguientes de la épica #2.

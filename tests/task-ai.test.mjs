@@ -5,9 +5,9 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 
 const AI = await import('../packages/core/src/task-ai.js');
-const SQL0 = readFileSync(new URL('../supabase/migrations/20261212000100_task_ai.sql', import.meta.url), 'utf8');
+const SQL0 = readFileSync(new URL('../apps/api/supabase/migrations/20261212000100_task_ai.sql', import.meta.url), 'utf8');
 // la regla del brief vive en 20261213000100 (título + descripción); el resto, en 20261212000100
-const BRIEF_SQL = readFileSync(new URL('../supabase/migrations/20261213000100_task_ai_brief.sql', import.meta.url), 'utf8');
+const BRIEF_SQL = readFileSync(new URL('../apps/api/supabase/migrations/20261213000100_task_ai_brief.sql', import.meta.url), 'utf8');
 const SQL = SQL0 + BRIEF_SQL;
 const HTML = readFileSync(new URL('../views/tasks.html', import.meta.url), 'utf8');
 const JS = readFileSync(new URL('../js/modules/tasks.js', import.meta.url), 'utf8');
@@ -100,7 +100,7 @@ test('el panel de la tarea se actualiza solo: Realtime de comentarios, tarea y c
   assert.match(JS, /table: 'task', filter: 'tenant_id=eq\.' \+ tid/);
   assert.match(JS, /async refreshComments\(/);
   assert.match(HTML, /unwatchTask\(\)/, 'al cerrar el panel se corta la suscripción');
-  const SQLRT = readFileSync(new URL('../supabase/migrations/20261216000100_realtime_tasks.sql', import.meta.url), 'utf8');
+  const SQLRT = readFileSync(new URL('../apps/api/supabase/migrations/20261216000100_realtime_tasks.sql', import.meta.url), 'utf8');
   assert.match(SQLRT, /ALTER PUBLICATION supabase_realtime ADD TABLE public\.%I/);
   for (const t of ['task_comment', 'task', 'task_ai_run']) assert.ok(SQLRT.includes(`'${t}'`), t);
 });

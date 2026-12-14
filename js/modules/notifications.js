@@ -3,7 +3,7 @@
 //    consentimiento, «Enviar prueba» y los últimos envíos. Cada persona edita solo lo suyo (RLS de notify_pref).
 //  * Sección «Notificaciones» de Configuración (componente `notifyAgency`, montado dentro de views/agency.html): canales de la agencia y los días y
 //    horas de los recordatorios y del resumen semanal. Escribe agencia:manage.
-// Contrato: docs/DATA-MODEL.md → «Notificaciones fuera de la app». Reglas puras: packages/core/src/notify.js. Envío: supabase/functions/notify.
+// Contrato: docs/DATA-MODEL.md → «Notificaciones fuera de la app». Reglas puras: packages/core/src/notify.js. Envío: apps/api/supabase/functions/notify.
 // En la demo todo vive en memoria y no sale ningún mensaje.
 import { app, demo, db, check, helpers, register, instanceOf, guardDialog, closeGuarded, focusFirstError, pageGuards, registerPageGuard, functionError, isDenied } from '../core.js';
 import { delay, fail, clone, demoMeId, demoDb, requirePerm, uid, minutesAgo } from '../demo/db.js';

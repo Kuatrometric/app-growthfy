@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import * as R from '../packages/core/src/arca.js';
 import { expectedShared } from '../tools/sync-shared.mjs';
-import * as C from '../supabase/functions/arca/crypto.js';
+import * as C from '../apps/api/supabase/functions/arca/crypto.js';
 
 const issuer = { name: 'Agencia Norte SRL', cuit: '30712345671', tax_condition: 'RI' };
 const client = { name: 'Cliente Uno', cuit: '30712345671', tax_condition: 'RI' };
@@ -13,8 +13,8 @@ const inv = { fiscal_type: 'A', currency: 'ARS', fx_rate: 1, tax_pct: 21, subtot
 const lines = [{ kind: 'fee', period: '2026-11-01', amount_cents: 10000000 }];
 const base = { invoice: inv, lines, client, issuer, today: '2026-11-12', point_of_sale: 3, cbte_nro: 6 };
 
-test('la Edge Function usa la copia generada del módulo (supabase/functions/_shared/arca.js)', () => {
-  assert.equal(readFileSync(new URL('../supabase/functions/_shared/arca.js', import.meta.url), 'utf8'), expectedShared().get('arca.js'));
+test('la Edge Function usa la copia generada del módulo (apps/api/supabase/functions/_shared/arca.js)', () => {
+  assert.equal(readFileSync(new URL('../apps/api/supabase/functions/_shared/arca.js', import.meta.url), 'utf8'), expectedShared().get('arca.js'));
 });
 
 test('Factura A de servicios en pesos: IVA discriminado, período del fee, CUIT del cliente', () => {

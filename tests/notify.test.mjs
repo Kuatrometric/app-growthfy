@@ -1,12 +1,12 @@
-// Notificaciones fuera de la app: catálogo y reglas (packages/core/src/notify.js) y armado / envío de mensajes (supabase/functions/notify/notify.js).
+// Notificaciones fuera de la app: catálogo y reglas (packages/core/src/notify.js) y armado / envío de mensajes (apps/api/supabase/functions/notify/notify.js).
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import * as N from '../packages/core/src/notify.js';
-import * as F from '../supabase/functions/notify/notify.js';
+import * as F from '../apps/api/supabase/functions/notify/notify.js';
 
-const MIGRATION = readFileSync(new URL('../supabase/migrations/20261116000100_notifications.sql', import.meta.url), 'utf8');
-const README = readFileSync(new URL('../supabase/functions/README.md', import.meta.url), 'utf8');
+const MIGRATION = readFileSync(new URL('../apps/api/supabase/migrations/20261116000100_notifications.sql', import.meta.url), 'utf8');
+const README = readFileSync(new URL('../apps/api/supabase/functions/README.md', import.meta.url), 'utf8');
 
 test('los tipos de aviso son los mismos en la base, la app y la función', () => {
   const sql = MIGRATION.match(/notify_kinds\(\) RETURNS text\[\][\s\S]*?ARRAY\[([^\]]+)\]/)[1].match(/'([a-z_]+)'/g).map(s => s.slice(1, -1));

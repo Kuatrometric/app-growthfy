@@ -228,6 +228,6 @@ Esto permite incluir los **5 bots base** con un tope mensual sano en el abono de
 ## 7. Secuencia de implementación de producción
 
 1. **Fase 1 (hecha en este prototipo):** UI unificada en `#/bots` (`Ahora · Bots · Trabajo · Semana` + inspector de VM `/workspace`), retiro de agentes externos de `Equipo`, asignación compartida en `Tareas` y persistencia para todo el equipo en `?demo`.
-2. **Fase 2 (migración SQL):** crear `bot_config`, `bot_sandbox`, `bot_run`, `bot_run_step`, `bot_memory`, `bots_agency_snapshot()` y el filtro de `scope_clients` en `assistant_call`, con su test SQL (`supabase/tests/67_bots.test.sql`).
+2. **Fase 2 (migración SQL):** crear `bot_config`, `bot_sandbox`, `bot_run`, `bot_run_step`, `bot_memory`, `bots_agency_snapshot()` y el filtro de `scope_clients` en `assistant_call`, con su test SQL (`apps/api/supabase/tests/67_bots.test.sql`).
 3. **Fase 3 (runtime en Vercel sin VM):** sumar dependencias en `package.json`, crear `/api/bots/webhook.ts`, `/api/bots/trigger.ts`, `/api/bots/approve.ts` y los primeros `WorkflowAgent` (`Vigía`, `Clasificador`, `Coordinador`, `Investigador`) conectados a **Vercel AI Gateway** y **Vercel Queues**, apuntando `WATCH_WEBHOOK_URL` de Supabase a `https://<dominio>/api/bots/webhook`.
 4. **Fase 4 (microVM en Vercel Sandbox + Drive):** publicar el snapshot dorado `growthfy-agency-base` con Node/Python/Playwright, aprovisionar el `Vercel Drive` `/workspace` al activar el primer paso con VM de cada agencia y encender `Redactor` con archivos reales y `Auditor Web` con Playwright.

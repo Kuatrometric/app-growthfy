@@ -8,8 +8,8 @@ import * as D from '../packages/connectors/src/connections.js';
 import { expectedShared } from '../tools/sync-shared.mjs';
 
 test('las Edge Functions usan la copia generada y comparten el cifrado', () => {
-  assert.equal(readFileSync(new URL('../supabase/functions/_shared/search-console.js', import.meta.url), 'utf8'), expectedShared().get('search-console.js'));
-  assert.equal(readFileSync(new URL('../supabase/functions/connections-hook/crypto.js', import.meta.url), 'utf8'), readFileSync(new URL('../supabase/functions/connections/crypto.js', import.meta.url), 'utf8'));
+  assert.equal(readFileSync(new URL('../apps/api/supabase/functions/_shared/search-console.js', import.meta.url), 'utf8'), expectedShared().get('search-console.js'));
+  assert.equal(readFileSync(new URL('../apps/api/supabase/functions/connections-hook/crypto.js', import.meta.url), 'utf8'), readFileSync(new URL('../apps/api/supabase/functions/connections/crypto.js', import.meta.url), 'utf8'));
   const p = D.providerOf('search_console');
   assert.ok(p.available && p.auth === 'oauth' && p.syncs);
   assert.equal(D.statusText({ provider: 'search_console' }), 'Falta conectar la cuenta'); assert.equal(D.statusText({ provider: 'mcp' }), 'Falta el token');

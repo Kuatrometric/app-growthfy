@@ -6,11 +6,11 @@ It is a multi-agency SaaS: each agency is a tenant, isolated by RLS in Supabase.
 - Research and scope: [docs/RESEARCH.md](docs/RESEARCH.md)
 - Data model, RPCs, metrics, and alerts (the contract): [docs/DATA-MODEL.md](docs/DATA-MODEL.md)
 - How to write a module: [docs/MODULES.md](docs/MODULES.md)
-- Database (migrations, permissions, SQL tests): [supabase/README.md](supabase/README.md)
-- AI Assistant (MCP server for Grok, Claude, or ChatGPT): [docs/ASSISTANT.md](docs/ASSISTANT.md) and [supabase/functions/mcp/README.md](supabase/functions/mcp/README.md)
+- Database (migrations, permissions, SQL tests): [apps/api/supabase/README.md](apps/api/supabase/README.md)
+- AI Assistant (MCP server for Grok, Claude, or ChatGPT): [docs/ASSISTANT.md](docs/ASSISTANT.md) and [apps/api/supabase/functions/mcp/README.md](apps/api/supabase/functions/mcp/README.md)
 - Product backoffice (agencies, users, visits, reports; Growthfy team only): [docs/BACKOFFICE.md](docs/BACKOFFICE.md)
 - Google and Meta data connectors: [docs/CONNECTORS.md](docs/CONNECTORS.md)
-- Email and WhatsApp notifications (deployment, secrets, cron, and Meta templates): [supabase/functions/README.md](supabase/functions/README.md)
+- Email and WhatsApp notifications (deployment, secrets, cron, and Meta templates): [apps/api/supabase/functions/README.md](apps/api/supabase/functions/README.md)
 - ARCA electronic invoicing (issue with CAE, credit notes, QR): [docs/ARCA.md](docs/ARCA.md)
 - Style guide: [docs/STYLE-GUIDE.md](docs/STYLE-GUIDE.md)
 
@@ -87,7 +87,7 @@ tools/                local server, build, inventory and smoke scripts; tools/si
 packages/core/src/    pure business rules, no DOM or network (agency.js: consumption, rollover, margin, MRR, invoices, CUIT) and rbac.js (module:action permissions, matching the database)
 packages/connectors/src/  GA4, Google Ads, Meta Ads, Search Console, MCP client and connection rules
 apps/                 monorepo skeleton (apps = deployed, packages = imported); empty for now
-supabase/             migrations, rollbacks, SQL tests, Edge Functions (supabase/functions/_shared/ is generated from packages/ by tools/sync-shared.mjs: do not edit)
+supabase/             migrations, rollbacks, SQL tests, Edge Functions (apps/api/supabase/functions/_shared/ is generated from packages/ by tools/sync-shared.mjs: do not edit)
 tests/                pure tests (node --test), server smoke tests, and browser-check (headless Chrome)
 ```
 
@@ -104,8 +104,8 @@ Without Supabase configured, only demo mode runs.
 
 ```sh
 npm test                                   # pure calculation and module tests + server smoke tests
-node supabase/tests/local/mcp-e2e.mjs      # end-to-end MCP server against local Postgres (tokens, permissions, isolation)
-node supabase/tests/local/run.mjs          # SQL tests on embedded Postgres (first: cd supabase/tests/local && npm install)
+node apps/api/supabase/tests/local/mcp-e2e.mjs      # end-to-end MCP server against local Postgres (tokens, permissions, isolation)
+node apps/api/supabase/tests/local/run.mjs          # SQL tests on embedded Postgres (first: cd apps/api/supabase/tests/local && npm install)
 node tests/browser-check.mjs '#/clientes'  # opens demo in headless Chrome and prints console errors (--shot for screenshot)
 PAGE='/portal.html?demo' node tests/browser-check.mjs '#t=demo-portal-4-k7Qx2pLm9VnR4sTz'   # demo client portal
 ```
@@ -115,4 +115,4 @@ PAGE='/portal.html?demo' node tests/browser-check.mjs '#t=demo-portal-4-k7Qx2pLm
 `node tools/build.mjs` builds `dist/`, with `config.js` and `_headers`, for Vercel, Cloudflare Pages, or Netlify. `node tools/build.mjs --demo` builds demo-only.
 `vercel.json` already includes the build command and headers; regenerate it with `node tools/build.mjs --write-vercel`. You must regenerate it whenever an inline script changes (the theme script in `index.html`): CSP authorizes it by hash and `tests/csp.test.mjs` fails if it doesn't match.
 Vercel skips `pr-assets/*` branches (used only to store PR screenshots): `git.deploymentEnabled` in `vercel.json`.
-Before production: apply migrations (see [supabase/README.md](supabase/README.md)), configure Auth (redirect URLs and SMTP), and deploy the `invite-member` Edge Function.
+Before production: apply migrations (see [apps/api/supabase/README.md](apps/api/supabase/README.md)), configure Auth (redirect URLs and SMTP), and deploy the `invite-member` Edge Function.

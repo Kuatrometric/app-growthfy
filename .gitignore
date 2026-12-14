@@ -6,8 +6,8 @@ node_modules/
 .vercel/
 data/*.sqlite-journal
 dist/
-supabase/tests/local/node_modules/
-supabase/tests/local/.pgdata*/
+apps/api/supabase/tests/local/node_modules/
+apps/api/supabase/tests/local/.pgdata*/
 # Editores y sistema
 .idea/
 .vscode/
@@ -20,9 +20,9 @@ coverage/
 *.tar.gz
 *.tgz
 # Supabase local
-supabase/.temp/
-supabase/.branches/
-supabase/functions/**/.env*
-supabase/tests/local/.pgdata*/
+apps/api/supabase/.temp/
+apps/api/supabase/.branches/
+apps/api/supabase/functions/**/.env*
+apps/api/supabase/tests/local/.pgdata*/
 .pgdata*/
 .vercel

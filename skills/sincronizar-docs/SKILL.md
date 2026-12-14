@@ -18,16 +18,16 @@ La documentación de Growthfy es un resumen del código: más corta, en palabras
 3. **Cada cosa en un solo documento.** Los detalles van al documento que es dueño del tema; los demás lo enlazan. No se copia la misma tabla en dos lugares.
 4. **Corto y con la ruta al código.** Una línea por migración o función: qué hace, qué cambia para la app y qué hace su rollback. El detalle está en el archivo, y se enlaza.
 5. **Nada que el inventario ya genere.** Conteos, listas de archivos y versiones de librerías se leen en `docs/INVENTARIO.md`. Un documento que los copia queda viejo en el próximo commit.
-6. **El idioma de cada documento se respeta.** `README.md` está en inglés; `docs/` y `supabase/` en español rioplatense.
+6. **El idioma de cada documento se respeta.** `README.md` está en inglés; `docs/` y `apps/api/` en español rioplatense.
 7. **Inventario regenerado y `npm test` verde** antes de entregar.
 
 ## Qué documento es dueño de qué
 
 | Tema | Documento |
 |---|---|
-| Qué hace cada migración, cómo aplicarla, modelo de seguridad | `supabase/README.md` (tabla de migraciones) |
+| Qué hace cada migración, cómo aplicarla, modelo de seguridad | `apps/api/supabase/README.md` (tabla de migraciones) |
 | Tablas, columnas, RPC, métricas y alertas (el contrato) | `docs/DATA-MODEL.md` |
-| Edge Functions: despliegue, secretos y cron | `supabase/functions/README.md` |
+| Edge Functions: despliegue, secretos y cron | `apps/api/supabase/functions/README.md` |
 | Cómo se escribe un módulo | `docs/MODULES.md` |
 | Formatos, textos, componentes y vara visual | `docs/STYLE-GUIDE.md` |
 | Asistente MCP, conectores, ARCA, webhooks, backoffice, bots | `docs/ASSISTANT.md`, `docs/CONNECTORS.md`, `docs/ARCA.md`, `docs/WEBHOOKS.md`, `docs/BACKOFFICE.md`, `docs/BOTS.md` |

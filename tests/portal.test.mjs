@@ -166,7 +166,7 @@ test('portal sin horas: entregables por proyecto y ninguna hora para el cliente'
     assert.ok(prop.proposal.items.every(i => i.hours_minutes === null && i.rollover === null), 'la propuesta tampoco muestra horas');
   } finally { demoDb.settings.enabled_modules = saved; }
   assert.ok(hoursEnabled(null) && hoursEnabled({ enabled_modules: null }) && !hoursEnabled({ enabled_modules: ['home'] }));
-  // mismos números que supabase/tests/38_portal_deliverables.test.sql
+  // mismos números que apps/api/supabase/tests/38_portal_deliverables.test.sql
   const p = { id: 'p1', kind: 'retainer' }, dls = [{ id: 'd1', project_id: 'p1', name: 'Posteos', quantity: 12, position: 0 }, { id: 'd2', project_id: 'p1', name: 'Reporte mensual', quantity: 1, position: 1 }];
   const d = portalDeliverables(p, '2026-11-01', dls, [{ deliverable_id: 'd1', period: '2026-11-01', done: 6 }, { deliverable_id: 'd1', period: '2026-10-01', done: 14 }, { deliverable_id: 'otro', period: '2026-11-01', done: 9 }]);
   assert.deepEqual([d.planned, d.done, Number(d.pct.toFixed(2))], [13, 6, 46.15]);

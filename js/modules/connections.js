@@ -1,8 +1,8 @@
 // Módulo Conexiones: la agencia conecta servicios externos (servidores MCP remotos con token, y Search Console, GA4, Google Ads y Meta Ads iniciando sesión)
 // y dice a qué cliente pertenece cada cuenta externa.
-// Contrato: supabase/migrations/20261127000100_connections.sql (connection, connection_account) y la Edge Function `connections`
+// Contrato: apps/api/supabase/migrations/20261127000100_connections.sql (connection, connection_account) y la Edge Function `connections`
 // (set_secret, test). El token nunca vuelve al navegador: acá vive solo mientras se envía. Reglas y catálogo: packages/connectors/src/connections.js.
-// Asistente de IA (supabase/migrations/20261128000100_assistant_external.sql): cada conexión se puede habilitar para que la IA conectada al
+// Asistente de IA (apps/api/supabase/migrations/20261128000100_assistant_external.sql): cada conexión se puede habilitar para que la IA conectada al
 // MCP de Growthfy use sus herramientas («<slug>__<herramienta>»); las que modifican datos piden un permiso aparte.
 // Servicios de Google (auth 'oauth'): se conectan iniciando sesión (oauth_start → Google → vuelve a `#/conexiones?google=…`), sus cuentas se
 // leen solas y `sync` guarda sus datos en los KPIs de cada cliente asignado. Search Console (20261201000100_search_console.sql,

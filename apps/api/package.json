@@ -1,0 +1,12 @@
+{
+  "name": "@growthfy/api",
+  "version": "0.2.0",
+  "private": true,
+  "type": "module",
+  "description": "API de Growthfy: la base (migraciones, RLS, RPC) y las Edge Functions de Supabase. Se despliega; no se importa.",
+  "scripts": {
+    "db:test": "cd supabase/tests/local && npm install && npm test",
+    "functions:serve": "supabase functions serve --workdir .",
+    "functions:deploy": "supabase functions deploy --workdir ."
+  }
+}

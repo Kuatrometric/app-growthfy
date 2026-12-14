@@ -1,8 +1,8 @@
-// Parser ICS de la Edge Function calendar-events (supabase/functions/calendar-events/ics.js).
+// Parser ICS de la Edge Function calendar-events (apps/api/supabase/functions/calendar-events/ics.js).
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { parseIcs, expandEvents, eventsInRange, parseLine, parseDateValue, parseDuration, parseRrule, unfold, unescapeText, zonedToUtc, resolveZone, checkIcsUrl }
-  from '../supabase/functions/calendar-events/ics.js';
+  from '../apps/api/supabase/functions/calendar-events/ics.js';
 
 const BA = 'America/Argentina/Buenos_Aires';
 const cal = (...events) => ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Test//ES', ...events.flat(), 'END:VCALENDAR'].join('\r\n');

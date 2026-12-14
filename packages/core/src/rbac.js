@@ -1,5 +1,5 @@
 // Permisos granulares `módulo:acción`. Funciones puras: la base es la que decide (private_rbac.has_perm en
-// supabase/migrations); acá se replica la misma regla para mostrar u ocultar cosas y para la demo.
+// apps/api/supabase/migrations); acá se replica la misma regla para mostrar u ocultar cosas y para la demo.
 //
 //  * Un rol es un conjunto de permisos (`role.perms`). Cada persona puede tener excepciones: `grants` agrega y `denies` quita. Gana deny.
 //  * Comodines: `módulo:*` y `*`.

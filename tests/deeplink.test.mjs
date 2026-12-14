@@ -28,7 +28,7 @@ test('el shell abre la entidad con el método del módulo (TARGETS de alerts.js)
 
 test('cada ruta que arman los webhooks es una pantalla de la app con su método para abrir la entidad', () => {
   const paths = new Map(routes.map(r => [r.path, r.id]));
-  const sql = read('supabase/migrations/20261207000100_webhooks.sql');
+  const sql = read('apps/api/supabase/migrations/20261207000100_webhooks.sql');
   const used = [...new Set([...sql.matchAll(/'#\/([a-z-]+)/g)].map(x => x[1]))].sort();
   assert.deepEqual(used, ['conexiones', 'contenidos', 'dev', 'facturacion', 'tareas']);
   for (const p of used) assert.ok(paths.has(p), 'no existe la pantalla #/' + p);

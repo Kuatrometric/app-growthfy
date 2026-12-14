@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { dispatchPublish, reconcilePublish } from '../supabase/functions/meta-publish/dispatch.js';
+import { dispatchPublish, reconcilePublish } from '../apps/api/supabase/functions/meta-publish/dispatch.js';
 
 const scope = { p_tenant: 'agencia', p_client: 'cliente', p_member: 'persona' };
 const request = { p_connection: 'conexion', p_item: 'pieza', p_target: 'facebook_post', p_payload: { page_id: '11', caption: 'Anuncio' } };

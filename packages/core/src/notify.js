@@ -1,6 +1,6 @@
 // Notificaciones fuera de la app (email y WhatsApp): catálogo y reglas puras que usan la pantalla y la demo.
 // Contrato: docs/DATA-MODEL.md → «Notificaciones fuera de la app». La base hace lo mismo en notify_enqueue_due / enqueue_notification
-// (migración 20261116000100) y el armado de los mensajes vive en supabase/functions/notify/notify.js.
+// (migración 20261116000100) y el armado de los mensajes vive en apps/api/supabase/functions/notify/notify.js.
 import { addDays, workdays } from './agency.js';
 
 /** Tipos de aviso que cada persona elige por canal (mismo orden que private.notify_kinds()). `soon`: lo encolan módulos que todavía no existen. */

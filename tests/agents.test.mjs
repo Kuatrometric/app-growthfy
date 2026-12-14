@@ -7,13 +7,13 @@ import { readFileSync } from 'node:fs';
 const G = await import('../packages/core/src/agents.js');
 const AI = await import('../packages/core/src/task-ai.js');
 const { CATEGORIES } = await import('../packages/core/src/alerts.js');
-const SQL = readFileSync(new URL('../supabase/migrations/20261214000100_ai_agents.sql', import.meta.url), 'utf8');
+const SQL = readFileSync(new URL('../apps/api/supabase/migrations/20261214000100_ai_agents.sql', import.meta.url), 'utf8');
 const read = f => readFileSync(new URL('../' + f, import.meta.url), 'utf8');
 
 test('los mismos mensajes que la base y que la Edge Function connections', () => {
   for (const k of ['name', 'owner', 'role', 'dup', 'url']) assert.ok(SQL.includes(G.MSG[k]), k);
-  assert.ok(read('supabase/functions/connections/index.ts').includes(G.MSG.key));
-  assert.ok(read('supabase/functions/connections/index.ts').includes(G.MSG.url));
+  assert.ok(read('apps/api/supabase/functions/connections/index.ts').includes(G.MSG.key));
+  assert.ok(read('apps/api/supabase/functions/connections/index.ts').includes(G.MSG.url));
   for (const k of ['pickAgent', 'noAgent']) assert.ok(SQL.includes(AI.MSG[k]), k);
 });
 
@@ -46,7 +46,7 @@ test('routineInstructions: el agente trabaja como un compañero (update_task, @m
 
 test('sin alertas especiales de la IA (20261215000100): avisa la @mención del agente', () => {
   assert.ok(!CATEGORIES.some(c => c.rules.includes('task_ai_failed')));
-  const T = read('supabase/migrations/20261215000100_ai_teammates.sql');
+  const T = read('apps/api/supabase/migrations/20261215000100_ai_teammates.sql');
   assert.match(T, /CREATE OR REPLACE FUNCTION public\.current_alerts\(\)[\s\S]*private\.current_alerts_pre_ai\(\)/);
 });
 
@@ -85,7 +85,7 @@ test('Bots queda en la demo y Equipo mantiene la administración real de agentes
 test('authValue: helpers y funciones de servidor limpian «Authorization:» igual', () => {
   assert.equal(G.authValue('Authorization: Bearer abc'), 'Bearer abc');
   assert.equal(G.endpointProblem({ url: 'https://h.example/x', auth: 'Authorization: Bearer abcdefgh' }), '');
-  assert.match(read('supabase/functions/connections/index.ts'), /replace\(\/\^authorization\\s\*:\\s\*\/i, ''\)/);
+  assert.match(read('apps/api/supabase/functions/connections/index.ts'), /replace\(\/\^authorization\\s\*:\\s\*\/i, ''\)/);
 });
 
 test('cerrar el circuito (20261217000100): aprobar / pedir cambios, «terminó: revisala» e instrucciones que preguntan todo junto', async () => {
@@ -106,7 +106,7 @@ test('cerrar el circuito (20261217000100): aprobar / pedir cambios, «terminó: 
                   { id: 'r2', task_id: 't2', status: 'working', requested_by: 'me', requested_at: '2026-11-12T10:00:00Z' }] };
   const a = computeAlerts(data, { id: 'me', permissions: ['*'] }, { today: '2026-11-12' }).filter(x => x.rule === 'task_ai_review');
   assert.deepEqual(a.map(x => [x.severity, x.title, x.detail]), [['warning', 'Grok de Ana terminó «Video»: revisala', 'Listo en Drive']]);
-  const S56 = read('supabase/migrations/20261217000100_ai_review.sql');
+  const S56 = read('apps/api/supabase/migrations/20261217000100_ai_review.sql');
   assert.ok(S56.includes("' terminó «' || r.title || '»: revisala'"), 'el mismo título en la base');
 });
 

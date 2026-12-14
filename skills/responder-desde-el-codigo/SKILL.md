@@ -9,7 +9,7 @@ Esta skill hace UNA cosa: que cada afirmación sobre Growthfy salga del código 
 
 ## Postura
 
-En Growthfy el código manda. La documentación (`README.md`, `docs/*.md`, `supabase/README.md`) es una versión comprimida que se escribió en un momento y se queda atrás: ya pasó con 23 migraciones y una Edge Function que no figuraban, y con un primer análisis que dijo 75 migraciones y 22 pantallas cuando había 82 y 21. Una respuesta armada desde la documentación, o desde un conteo hecho a ojo, repite ese error con seguridad.
+En Growthfy el código manda. La documentación (`README.md`, `docs/*.md`, `apps/api/supabase/README.md`) es una versión comprimida que se escribió en un momento y se queda atrás: ya pasó con 23 migraciones y una Edge Function que no figuraban, y con un primer análisis que dijo 75 migraciones y 22 pantallas cuando había 82 y 21. Una respuesta armada desde la documentación, o desde un conteo hecho a ojo, repite ese error con seguridad.
 
 El inventario (`docs/INVENTARIO.md`) sale del código y un test lo mantiene al día. Sirve para ubicarse rápido. Para afirmar algo, se abre el archivo que el inventario cita.
 
@@ -17,10 +17,10 @@ El inventario (`docs/INVENTARIO.md`) sale del código y un test lo mantiene al d
 
 1. **Primero el inventario, después el archivo.** Ubicá el tema en `docs/INVENTARIO.md` y abrí el archivo que lo define. Si sospechás que el inventario está viejo, corré `node tools/inventario.mjs --check`.
 2. **Cada afirmación con su fuente.** Archivo y línea (`packages/core/src/rbac.js:42`) o el comando que la produjo. Si no la verificaste, decí «según `docs/X.md`, sin verificar en el código».
-3. **Los números se cuentan con un comando**, no a ojo ni con un listado truncado. `ls supabase/migrations | wc -l` o el inventario, y se dice cuál.
+3. **Los números se cuentan con un comando**, no a ojo ni con un listado truncado. `ls apps/api/supabase/migrations | wc -l` o el inventario, y se dice cuál.
 4. **Si la documentación dice otra cosa, se dice.** «`docs/X.md` dice A; el código hace B (`archivo:línea`)». No elijas en silencio ni corrijas el código para que coincida con el documento.
 5. **La regla vive en más de un lugar: miralos todos.** Una regla de negocio de Growthfy suele estar en el navegador (`packages/core/`), en la demo (`js/demo/`) y en la base (migraciones, RLS, RPC). La que decide es la base. Si las copias no coinciden, es un hallazgo.
-6. **La última migración gana.** Una función SQL se redefine en migraciones posteriores (y la anterior queda como `*_pre_*`). Para saber qué hace hoy, buscá la última definición: `grep -l "FUNCTION public.<nombre>" supabase/migrations/* | tail -1`.
+6. **La última migración gana.** Una función SQL se redefine en migraciones posteriores (y la anterior queda como `*_pre_*`). Para saber qué hace hoy, buscá la última definición: `grep -l "FUNCTION public.<nombre>" apps/api/supabase/migrations/* | tail -1`.
 7. **Lo que no encontraste, no existe en tu respuesta.** Ni una pantalla, ni un campo, ni un permiso inventado. «No lo encontré en el código» es una respuesta válida.
 
 ## Dónde vive la verdad
@@ -32,7 +32,7 @@ El inventario (`docs/INVENTARIO.md`) sale del código y un test lo mantiene al d
 | Tablas, columnas, RLS | La última migración que toca la tabla | `docs/DATA-MODEL.md` |
 | Métricas (MRR, margen, utilización) | `agency_metrics`, `agency_reports` (SQL) | `packages/core/src/agency.js`, la demo |
 | Alertas | `current_alerts` (SQL) | `packages/core/src/alerts.js` |
-| Integraciones externas | `supabase/functions/<nombre>/` | `packages/connectors/src/<nombre>.js` (la Edge Function usa la copia generada en `supabase/functions/_shared/`) |
+| Integraciones externas | `apps/api/supabase/functions/<nombre>/` | `packages/connectors/src/<nombre>.js` (la Edge Function usa la copia generada en `apps/api/supabase/functions/_shared/`) |
 | Formatos, textos y componentes | `docs/STYLE-GUIDE.md` + `tests/style.test.mjs` y `tests/visual.test.mjs` | `js/core.js`, `ui/` |
 | Seguridad del sitio (CSP) | `tools/site.mjs` | `vercel.json` (lo verifica `tests/csp.test.mjs`) |
 

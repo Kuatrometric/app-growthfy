@@ -9,7 +9,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { CATALOG, PRESETS, MODULE_LABELS, effective, matches, validPattern } from '../packages/core/src/rbac.js';
 
-const MIGRATIONS = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'supabase', 'migrations');
+const MIGRATIONS = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'apps', 'api', 'supabase', 'migrations');
 const sql = fs.readdirSync(MIGRATIONS).filter(f => f.endsWith('.sql')).sort().map(f => fs.readFileSync(path.join(MIGRATIONS, f), 'utf8')).join('\n');
 const unq = s => s.replace(/''/g, "'");
 /** Última coincidencia de `re` (con bandera g) en todas las migraciones: la definición vigente. */
@@ -17,13 +17,13 @@ const last = re => { const all = [...sql.matchAll(re)]; return all.length ? all[
 
 function catalogFromSql() {
   const block = last(/INSERT INTO public\.rbac_permission \(code, module, label, sort\) VALUES([\s\S]*?);/g);
-  assert.ok(block, 'no se encontró el INSERT de public.rbac_permission en supabase/migrations');
+  assert.ok(block, 'no se encontró el INSERT de public.rbac_permission en apps/api/supabase/migrations');
   const rows = [...block[1].matchAll(/\('([a-z_]+:[a-z_]+)', '([a-z_]+)', '((?:[^']|'')*)', (\d+)\)/g)].map(m => ({ code: m[1], module: m[2], label: unq(m[3]), sort: Number(m[4]) }));
   return rows.sort((a, b) => a.sort - b.sort);
 }
 function presetsFromSql() {
   const fn = last(/CREATE (?:OR REPLACE )?FUNCTION public\.create_agency[\s\S]*?\$\$;/g);
-  assert.ok(fn, 'no se encontró public.create_agency en supabase/migrations');
+  assert.ok(fn, 'no se encontró public.create_agency en apps/api/supabase/migrations');
   const out = {};
   for (const m of fn[0].matchAll(/\(v_tenant, '((?:[^']|'')*)', '([A-Z]+)', ARRAY\[([^\]]*)\]\)/g))
     out[m[2]] = [unq(m[1]), [...m[3].matchAll(/'([^']*)'/g)].map(x => x[1])];
@@ -64,7 +64,7 @@ test('reglas de effective (las que replica private.effective_perms)', () => {
   assert.equal(effective({ role: ['*'] }).length, CATALOG.length);
   assert.deepEqual(effective({ role: PRESETS.FINANCE[1] }),
     ['crm:view', 'clientes:view', 'reportes:view', 'proyectos:view', 'proyectos:fees', 'horas:own', 'horas:view_all', 'gastos:view', 'gastos:manage', 'facturacion:view', 'facturacion:manage', 'finanzas:view', 'equipo:view'],
-    'FINANCE (lo mismo que verifica supabase/tests/02_permissions.test.sql)');
+    'FINANCE (lo mismo que verifica apps/api/supabase/tests/02_permissions.test.sql)');
   // proyectos:manage incluye proyectos:fees (como private.effective_perms)
   assert.deepEqual(effective({ role: ['proyectos:manage'] }), ['proyectos:edit', 'proyectos:manage', 'proyectos:fees'], 'manage incluye edit y fees');
   assert.deepEqual(effective({ role: ['proyectos:manage'], denies: ['proyectos:fees'] }), ['proyectos:edit', 'proyectos:manage'], 'deny fees');
@@ -81,6 +81,6 @@ test('reglas de effective (las que replica private.effective_perms)', () => {
 test('rol «Operaciones y contenido»: nada económico', () => {
   const perms = effective({ role: PRESETS.OPS[1] });
   assert.deepEqual(perms, ['clientes:view', 'clientes:portal', 'proyectos:view', 'proyectos:edit', 'tareas:view', 'tareas:manage', 'contenidos:view', 'contenidos:manage', 'horas:own', 'equipo:view', 'ia:manage', 'conexiones:manage'],
-    'lo mismo que verifica supabase/tests/57_no_money.test.sql');
+    'lo mismo que verifica apps/api/supabase/tests/57_no_money.test.sql');
   for (const p of ['proyectos:fees', 'proyectos:manage', 'reportes:view', 'finanzas:view', 'facturacion:view', 'gastos:view', 'crm:view', 'equipo:manage', 'horas:view_all']) assert.ok(!perms.includes(p), 'no tiene ' + p);
 });

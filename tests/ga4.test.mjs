@@ -9,14 +9,14 @@ import * as D from '../packages/connectors/src/connections.js';
 import { expectedShared } from '../tools/sync-shared.mjs';
 
 test('copia generada para las Edge Functions y catálogo', () => {
-  for (const f of ['ga4.js', 'search-console.js']) assert.equal(readFileSync(new URL(`../supabase/functions/_shared/${f}`, import.meta.url), 'utf8'), expectedShared().get(f), f);
+  for (const f of ['ga4.js', 'search-console.js']) assert.equal(readFileSync(new URL(`../apps/api/supabase/functions/_shared/${f}`, import.meta.url), 'utf8'), expectedShared().get(f), f);
   const p = D.providerOf('ga4');
   assert.ok(p.available && p.auth === 'oauth' && p.syncs);
   assert.deepEqual(Object.keys(A.GOOGLE_PROVIDERS), ['search_console', 'ga4', 'google_ads']);
   assert.ok(A.GA4_SCOPES.includes('https://www.googleapis.com/auth/analytics.readonly') && !A.GA4_SCOPES.some(s => /analytics(\.edit)?$/.test(s)), 'solo lectura');
   const u = new URL(G.authUrl({ clientId: 'c', redirectUri: 'https://r', state: 's', challenge: 'ch', scopes: A.GOOGLE_PROVIDERS.ga4.scopes }));
   assert.equal(u.searchParams.get('scope'), 'https://www.googleapis.com/auth/analytics.readonly openid email');
-  const migration = readFileSync(new URL('../supabase/migrations/20261202000100_ga4.sql', import.meta.url), 'utf8');
+  const migration = readFileSync(new URL('../apps/api/supabase/migrations/20261202000100_ga4.sql', import.meta.url), 'utf8');
   assert.ok(migration.includes("ARRAY['search_console', 'ga4']"), 'la base acepta los mismos proveedores de Google');
 });
 

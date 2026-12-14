@@ -13,14 +13,14 @@ const res = (status, body) => ({ ok: status >= 200 && status < 300, status, json
 const cc = (id, name, extra = {}) => ({ customerClient: { id: String(id), descriptiveName: name, currencyCode: 'ARS', manager: false, level: '1', ...extra } });
 
 test('copia generada para las Edge Functions, catálogo y permisos', () => {
-  for (const f of ['google-ads.js', 'ga4.js', 'search-console.js']) assert.equal(readFileSync(new URL(`../supabase/functions/_shared/${f}`, import.meta.url), 'utf8'), expectedShared().get(f), f);
+  for (const f of ['google-ads.js', 'ga4.js', 'search-console.js']) assert.equal(readFileSync(new URL(`../apps/api/supabase/functions/_shared/${f}`, import.meta.url), 'utf8'), expectedShared().get(f), f);
   const p = D.providerOf('google_ads');
   assert.ok(p.available && p.auth === 'oauth' && p.syncs);
   assert.deepEqual(Object.keys(GA.GOOGLE_PROVIDERS), ['search_console', 'ga4', 'google_ads']);
   assert.equal(GA.GOOGLE_PROVIDERS.google_ads.driver, A.ADS_DRIVER);
   const u = new URL(G.authUrl({ clientId: 'c', redirectUri: 'https://r', state: 's', challenge: 'ch', scopes: GA.GOOGLE_PROVIDERS.google_ads.scopes }));
   assert.equal(u.searchParams.get('scope'), 'https://www.googleapis.com/auth/adwords openid email');
-  const migration = readFileSync(new URL('../supabase/migrations/20261203000100_google_ads.sql', import.meta.url), 'utf8');
+  const migration = readFileSync(new URL('../apps/api/supabase/migrations/20261203000100_google_ads.sql', import.meta.url), 'utf8');
   assert.ok(migration.includes("ARRAY['search_console', 'ga4', 'google_ads']"), 'la base acepta los mismos proveedores de Google');
   assert.equal(A.adsApi(), 'https://googleads.googleapis.com/v26');
   assert.equal(A.adsApi('v27'), 'https://googleads.googleapis.com/v27');

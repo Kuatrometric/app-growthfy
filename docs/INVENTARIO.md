@@ -11,8 +11,8 @@
 
 Lo que existe en el código y la documentación de referencia todavía no menciona. Se cierra actualizando el documento, no el código.
 
-- Migraciones que no figuran en la tabla de `supabase/README.md`: **23 de 82**: `20261114000100_fx_auto`, `20261115000100_billing_entity`, `20261123000100_invite_pending`, `20261125000100_deliverables`, `20261126000100_portal_deliverables`, `20261127000100_connections`, `20261128000100_assistant_external`, `20261129000100_assistant_deliverables`, `20261130000100_assistant_hours_off`, `20261201000100_search_console`, `20261202000100_ga4`, `20261203000100_google_ads`, `20261204000100_meta_ads`, `20261205000100_invoice_issuer_data`, `20261206000100_factura_e`, `20261224000100_creative_studio_phase1`, `20261224000200_creative_studio_phase2`, `20261224000300_creative_studio_phase3`, `20261224000400_creative_studio_phase4`, `20261224000500_creative_studio_images`, `20261224000600_creative_studio_formats`, `20261224000700_creative_studio_polish`, `20261224000800_security_hardening`.
-- Edge Functions que no figuran en `supabase/functions/README.md`: **1 de 11**: `creative-studio`.
+- Migraciones que no figuran en la tabla de `apps/api/supabase/README.md`: **23 de 82**: `20261114000100_fx_auto`, `20261115000100_billing_entity`, `20261123000100_invite_pending`, `20261125000100_deliverables`, `20261126000100_portal_deliverables`, `20261127000100_connections`, `20261128000100_assistant_external`, `20261129000100_assistant_deliverables`, `20261130000100_assistant_hours_off`, `20261201000100_search_console`, `20261202000100_ga4`, `20261203000100_google_ads`, `20261204000100_meta_ads`, `20261205000100_invoice_issuer_data`, `20261206000100_factura_e`, `20261224000100_creative_studio_phase1`, `20261224000200_creative_studio_phase2`, `20261224000300_creative_studio_phase3`, `20261224000400_creative_studio_phase4`, `20261224000500_creative_studio_images`, `20261224000600_creative_studio_formats`, `20261224000700_creative_studio_polish`, `20261224000800_security_hardening`.
+- Edge Functions que no figuran en `apps/api/supabase/functions/README.md`: **1 de 11**: `creative-studio`.
 
 ## Pantallas (21, `js/routes.js`)
 
@@ -83,13 +83,13 @@ Cada pantalla es `js/modules/<id>.js` (realApi + demoApi + componente) y `views/
 | `packages/connectors/src/meta-ads.js` | Conector de Meta Ads (docs/DATA-MODEL.md → «Meta Ads»): reglas puras y cliente de la Graph API / Marketing API de Meta con la red inyectada. |
 | `packages/connectors/src/search-console.js` | Conector de Google Search Console (docs/CONNECTORS.md, docs/DATA-MODEL.md → «Search Console»): reglas puras y un cliente de las APIs de |
 
-Las Edge Functions no importan de `packages/`: usan la copia generada en `supabase/functions/_shared/` (7 archivos, `node tools/sync-shared.mjs`; `npm test` falla si quedó vieja).
+Las Edge Functions no importan de `packages/`: usan la copia generada en `apps/api/supabase/functions/_shared/` (7 archivos, `node tools/sync-shared.mjs`; `npm test` falla si quedó vieja).
 
-## Migraciones (82, `supabase/migrations/`)
+## Migraciones (82, `apps/api/supabase/migrations/`)
 
 Se aplican en orden de nombre. Última versión: `20261224001400`; una migración nueva va **después** de esa.
 
-| Versión | Nombre | Rollback | En `supabase/README.md` | Qué dice su encabezado |
+| Versión | Nombre | Rollback | En `apps/api/supabase/README.md` | Qué dice su encabezado |
 |---|---|---|---|---|
 | 20261104000100 | `baseline` | ✓ | ✓ | base (Fase 1): tablas, restricciones, índices, catálogo de permisos, ayudantes de RLS/RBAC en `private`, |
 | 20261104000200 | `rpc` | ✓ | ✓ | RPC atómicas (docs/DATA-MODEL.md → «Funciones»): alta de agencia, contexto de sesión, facturación, cobros, |
@@ -174,14 +174,14 @@ Se aplican en orden de nombre. Última versión: `20261224001400`; una migració
 | 20261224001300 | `creative_images` | ✓ | ✓ | La posición en el arreglo solo es una coordenada de presentación. Cada |
 | 20261224001400 | `task_review` | ✓ | ✓ | Incluso si vuelve a «review», una versión anterior no puede devolver la tarea. |
 
-## Edge Functions (11, `supabase/functions/`)
+## Edge Functions (11, `apps/api/supabase/functions/`)
 
 | Función | Archivos | Usa de `_shared/` | Mismo nombre que un archivo de `packages/` | En su README | Qué dice su encabezado |
 |---|---|---|---|---|---|
-| `arca` | `crypto.js`, `index.ts`, `wsfe.ts` | `arca.js` | — | ✓ | Edge Function arca: factura electrónica de ARCA (ex AFIP). Ver docs/ARCA.md y supabase/functions/README.md. |
+| `arca` | `crypto.js`, `index.ts`, `wsfe.ts` | `arca.js` | — | ✓ | Edge Function arca: factura electrónica de ARCA (ex AFIP). Ver docs/ARCA.md y apps/api/supabase/functions/README.md. |
 | `calendar-events` | `ics.js`, `index.ts` | — | — | ✓ | Edge Function calendar-events: eventos del calendario de la persona (Google Calendar, Outlook…) para cargar horas desde Horas → Semana. |
-| `connections` | `crypto.js`, `index.ts` | `connections.js`, `ga4.js`, `google-ads.js`, `mcp-client.js`, `meta-ads.js`, `search-console.js` | — | ✓ | Edge Function connections: guarda cifrado el token de una conexión y la prueba. Ver docs/CONNECTORS.md y supabase/functions/README.md. |
-| `connections-hook` | `crypto.js`, `index.ts` | `ga4.js`, `google-ads.js`, `meta-ads.js`, `search-console.js` | — | ✓ | Edge Function connections-hook: lo que las conexiones necesitan recibir sin la sesión de una persona. Ver supabase/functions/README.md. |
+| `connections` | `crypto.js`, `index.ts` | `connections.js`, `ga4.js`, `google-ads.js`, `mcp-client.js`, `meta-ads.js`, `search-console.js` | — | ✓ | Edge Function connections: guarda cifrado el token de una conexión y la prueba. Ver docs/CONNECTORS.md y… |
+| `connections-hook` | `crypto.js`, `index.ts` | `ga4.js`, `google-ads.js`, `meta-ads.js`, `search-console.js` | — | ✓ | Edge Function connections-hook: lo que las conexiones necesitan recibir sin la sesión de una persona. Ver… |
 | `creative-studio` | `index.ts` | — | — | — | Edge Function creative-studio: motor de IA del Estudio Creativo (Fase 1). |
 | `fx-sync` | `index.ts` | — | — | ✓ | Edge Function fx-sync: baja las cotizaciones del día de una API pública (dolarapi.com) y las guarda en cada agencia que tenga activados |
 | `invite-member` | `index.ts` | `search-console.js` | — | ✓ | Edge Function invite-member: alta de una persona del equipo por invitación de email. |
@@ -194,7 +194,7 @@ Se aplican en orden de nombre. Última versión: `20261224001400`; una migració
 
 - Node: **60** archivos `tests/*.test.mjs`, más `tests/smoke.mjs` (los corre `npm test`).
 - Navegador: **6** recorridos `tests/*-browser.js` (`invoice-browser.js`, `login-browser.js`, `meta-publish-browser.js`, `profitability-browser.js`, `routes-browser.js`, `views-browser.js`).
-- SQL: **73** archivos `supabase/tests/*.test.sql` sobre Postgres embebido (`cd supabase/tests/local && npm install && npm test`).
+- SQL: **73** archivos `apps/api/supabase/tests/*.test.sql` sobre Postgres embebido (`cd apps/api/supabase/tests/local && npm install && npm test`).
 - De punta a punta con Postgres local: `creative-image-e2e.mjs`, `mcp-e2e.mjs`, `meta-publish-e2e.mjs`, `run.mjs`, `webhook-e2e.mjs`.
 
 ## Permisos (28, `packages/core/src/rbac.js` → `CATALOG`, igual a `public.rbac_permission`)
@@ -244,8 +244,8 @@ Se aplican en orden de nombre. Última versión: `20261224001400`; una migració
 | Archivo | Título |
 |---|---|
 | `README.md` | Growthfy |
-| `supabase/README.md` | Supabase de Growthfy |
-| `supabase/functions/README.md` | Edge Functions de Growthfy |
+| `apps/api/supabase/README.md` | Supabase de Growthfy |
+| `apps/api/supabase/functions/README.md` | Edge Functions de Growthfy |
 | `docs/ARCA.md` | Factura electrónica de ARCA (ex AFIP) |
 | `docs/ASSISTANT.md` | Asistente con IA y conectores para Growthfy |
 | `docs/AUDITORIA.md` | Growthfy · Auditoría de producto y arquitectura |

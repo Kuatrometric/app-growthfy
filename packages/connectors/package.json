@@ -2,7 +2,7 @@
   "name": "@growthfy/connectors",
   "version": "0.2.0",
   "private": true,
-  "description": "Conectores de datos (GA4, Google Ads, Meta Ads, Search Console), cliente MCP y reglas de conexiones. La app los importa tal cual y las Edge Functions usan la copia generada en supabase/functions/_shared/.",
+  "description": "Conectores de datos (GA4, Google Ads, Meta Ads, Search Console), cliente MCP y reglas de conexiones. La app los importa tal cual y las Edge Functions usan la copia generada en apps/api/supabase/functions/_shared/.",
   "type": "module",
   "exports": {
     "./*.js": "./src/*.js"
