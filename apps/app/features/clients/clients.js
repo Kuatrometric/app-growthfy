@@ -2,29 +2,23 @@
 // checklist de onboarding, historial, proyectos con su consumo, rentabilidad y resumen de facturación.
 // Escribir exige clientes:manage (lo valida la base con RLS; la demo aplica las mismas reglas y mensajes).
 // Los cálculos (fee vigente, consumo, saldo, rentabilidad, CUIT) son los de packages/core/src/agency.js.
-import { app, emitChange, cfg, demo, db, check, helpers, register, instanceOf, LABELS, CURRENCIES, guardDialog, closeGuarded, focusFirstError, PACE_TEXT, shortcutBlocked, tabFromKey } from '../../js/core.js';
-import { table, requirePerm, demoHas, demoSettings, delay, fail, demoMeId, nowIso, ONBOARDING_TEMPLATE, vfail } from '../../../../packages/client/src/demo/db.js';
+import { app, emitChange, cfg, demo, helpers, register, instanceOf, CURRENCIES, guardDialog, closeGuarded, focusFirstError, PACE_TEXT, shortcutBlocked, tabFromKey } from '../../js/core.js';
+import { table } from '../../../../packages/client/src/demo/db.js';
 import * as A from '../../../../packages/core/src/agency.js';
-import { agencyProfitability, projectUsage, usageRanges } from '../../../../packages/client/src/queries.js';
+import { usageRanges } from '../../../../packages/client/src/queries.js';
 import { waLink, telHref, textOrNull } from '../../../../packages/core/src/text.js';
-import { shareUrl, newToken } from '../../../../packages/core/src/share.js';
-import { saveDemoLinks, mergeDemoLinks } from '../../../portal/js/demo-links.js';
+import { shareUrl } from '../../../../packages/core/src/share.js';
+import { mergeDemoLinks } from '../../../../packages/client/src/demo/links.js';
 import { strategyCompleteness, missingSections, brandGuide } from '../../../../packages/core/src/strategy.js';
 import { sampleInfo } from '../../js/sample-data.js';
 import { EXPORT_COUNTRIES } from '../../../../packages/core/src/arca.js';
-import { confirmsName, countList } from '../../../../packages/core/src/delete.js';
+import { confirmsName } from '../../../../packages/core/src/delete.js';
+import { api } from '../../../../packages/client/src/clients/index.js';
+import { ACCESS_STATUS, CLIENT_ADMIN, FEES, HEALTH, KINDS, MANAGE, PLATFORMS, PORTAL, STATUSES, TAX, clientErrors, deleteImpactText, safeHttps, validateAccess, validateActivity, validateContact, validateItemTitle } from '../../../../packages/client/src/clients/model.js';
+export { deleteBlockedText, deleteImpact, demoApi, profitRows, validateClient } from '../../../../packages/client/src/clients/demo.js';
+export { CLIENT_ADMIN, clientErrors, deleteImpactText, safeHttps, validateAccess, validateActivity, validateContact, validateItemTitle } from '../../../../packages/client/src/clients/model.js';
 
-const MANAGE = 'clientes:manage', PORTAL = 'clientes:portal';   // clientes:portal: el link del portal (20261223000300); clientes:manage lo incluye
-const NO_EDIT = 'No tenés permiso para editar clientes.';
-/** Archivar, restaurar y eliminar clientes: solo dueño o dirección (los dos permisos). La base lo valida igual (20261220000100_client_delete). */
-export const CLIENT_ADMIN = ['clientes:manage', 'agencia:manage'];
-const NO_ARCHIVE = 'Solo la dirección de la agencia puede archivar o restaurar clientes.';
-const NO_DELETE = 'Solo la dirección de la agencia puede eliminar clientes.';
 export const isClientAdmin = has => CLIENT_ADMIN.every(p => has(p));
-const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-const PASSWORD_RX = /(contraseñ|password|passwd|\bclave\b|\bpass\s*[:=]|\bpwd\b)/i;
-const TAX = Object.keys(LABELS.taxCondition), STATUSES = Object.keys(LABELS.clientStatus), HEALTH = Object.keys(LABELS.health);
-const PLATFORMS = Object.keys(LABELS.accessPlatform), ACCESS_STATUS = Object.keys(LABELS.accessStatus), KINDS = Object.keys(LABELS.activityKind);
 export const COUNTRIES = { AR: 'Argentina', UY: 'Uruguay', CL: 'Chile', PY: 'Paraguay', BO: 'Bolivia', BR: 'Brasil', PE: 'Perú', CO: 'Colombia',
   EC: 'Ecuador', MX: 'México', US: 'Estados Unidos', ES: 'España', GB: 'Reino Unido', DE: 'Alemania', CA: 'Canadá' };
 
@@ -54,8 +48,6 @@ export function clientPatch(row, prev = null) {
   for (const k of EXPORT_COLS) if ((out[k] ?? null) === (prev?.[k] ?? null)) delete out[k];
   return out;
 }
-/** La web solo con https (se muestra como enlace). Devuelve la URL normalizada o ''. */
-export function safeHttps(u) { try { const x = new URL(String(u || '').trim()); return x.protocol === 'https:' && x.hostname.includes('.') ? x.href : ''; } catch { return ''; } }
 
 /**
  * Fila de `client` lista para guardar a partir del formulario. Reglas: CUIT solo dígitos; churned_on solo si está perdido;
@@ -76,71 +68,15 @@ export function normalizeClient(d, today) {
   return row;
 }
 
-/** Todos los errores de una fila normalizada: [{ field, message }] (un máximo de uno por campo). Mismos textos en la demo y en la base. */
-export function clientErrors(c) {
-  const out = [], err = (field, message) => { if (!out.some(e => e.field === field)) out.push({ field, message }); };
-  if (!c.name || c.name.length < 2) err('name', 'Escribí el nombre del cliente (al menos 2 caracteres).');
-  else if (c.name.length > 120) err('name', 'El nombre puede tener hasta 120 caracteres.');
-  if (c.legal_name && c.legal_name.length > 200) err('legal_name', 'La razón social puede tener hasta 200 caracteres.');
-  if (!TAX.includes(c.tax_condition)) err('tax_condition', 'Elegí la condición fiscal.');
-  if (c.cuit && !A.validCuit(c.cuit)) err('cuit', 'El CUIT no es válido: revisá los 11 dígitos (el último es el verificador).');
-  if (!/^[A-Z]{2}$/.test(c.country || '')) err('country', 'Elegí el país.');
-  if (!/^[A-Z]{3}$/.test(c.currency || '')) err('currency', 'Elegí la moneda en que se le factura.');
-  if (!STATUSES.includes(c.status)) err('status', 'Elegí el estado del cliente.');
-  if (!HEALTH.includes(c.health)) err('health', 'Elegí la salud del cliente.');
-  if (c.status === 'churned' && !c.churned_on) err('churned_on', 'Indicá la fecha en que se perdió el cliente.');
-  else if (c.churned_on && c.started_on && c.churned_on < c.started_on) err('churned_on', 'La fecha de baja no puede ser anterior a la de inicio.');
-  if (c.website && !safeHttps(c.website)) err('website', 'La web tiene que empezar con https:// (por ejemplo https://cliente.com).');
-  if (c.address && c.address.length > 300) err('address', 'El domicilio puede tener hasta 300 caracteres.');
-  if (c.foreign_tax_id && c.foreign_tax_id.length > 20) err('foreign_tax_id', 'La identificación tributaria puede tener hasta 20 caracteres (así la recibe ARCA).');
-  if (c.notes && c.notes.length > 4000) err('notes', 'Las notas pueden tener hasta 4000 caracteres.');
-  return out;
-}
-/** El primer error de la fila (o null). */
-export const validateClient = c => clientErrors(c)[0] || null;
-
 export function normalizeContact(ct) {
   return { id: ct.id || undefined, client_id: ct.client_id, name: textOrNull(ct.name), role: textOrNull(ct.role), email: textOrNull(ct.email)?.toLowerCase() || null,
     phone: textOrNull(ct.phone), whatsapp: !!ct.whatsapp && !!textOrNull(ct.phone), is_primary: !!ct.is_primary, notes: textOrNull(ct.notes) };
-}
-export function validateContact(ct) {
-  const err = (field, message) => ({ field, message });
-  if (!ct.name || ct.name.length < 2) return err('name', 'Escribí el nombre del contacto.');
-  if (ct.name.length > 120) return err('name', 'El nombre puede tener hasta 120 caracteres.');
-  if (ct.email && !EMAIL.test(ct.email)) return err('email', 'Revisá el email: tiene que ser como nombre@empresa.com.');
-  if (ct.phone && ct.phone.replace(/\D/g, '').length < 6) return err('phone', 'Revisá el teléfono: tiene muy pocos dígitos.');
-  if (ct.notes && ct.notes.length > 1000) return err('notes', 'Las notas pueden tener hasta 1000 caracteres.');
-  return null;
 }
 
 export function normalizeAccess(a, today) {
   const status = a.status || 'requested';
   return { id: a.id || undefined, client_id: a.client_id, platform: a.platform, account_ref: textOrNull(a.account_ref), status,
     granted_on: status === 'requested' ? null : (a.granted_on || (status === 'granted' ? today : null)), notes: textOrNull(a.notes) };
-}
-export function validateAccess(a) {
-  const err = (field, message) => ({ field, message });
-  if (!PLATFORMS.includes(a.platform)) return err('platform', 'Elegí la plataforma.');
-  if (!ACCESS_STATUS.includes(a.status)) return err('status', 'Elegí el estado del acceso.');
-  if (a.account_ref && a.account_ref.length > 300) return err('account_ref', 'La cuenta puede tener hasta 300 caracteres.');
-  if (a.notes && a.notes.length > 1000) return err('notes', 'Las notas pueden tener hasta 1000 caracteres.');
-  for (const f of ['account_ref', 'notes']) if (PASSWORD_RX.test(a[f] || ''))
-    return err(f, 'No guardes contraseñas acá: anotá solo la cuenta y guardá la clave en el gestor de contraseñas de la agencia.');
-  return null;
-}
-export function validateItemTitle(t) {
-  const s = String(t ?? '').trim();
-  return !s ? 'Escribí el ítem del checklist.' : s.length > 200 ? 'El ítem puede tener hasta 200 caracteres.' : '';
-}
-export function validateActivity(a, now = Date.now()) {
-  const body = String(a.body ?? '').trim();
-  if (!KINDS.includes(a.kind)) return 'Elegí el tipo de registro.';
-  if (!body) return 'Escribí qué pasó (un resumen alcanza).';
-  if (body.length > 4000) return 'El registro puede tener hasta 4000 caracteres.';
-  const t = Date.parse(a.happened_at);
-  if (!Number.isFinite(t)) return 'Revisá la fecha y la hora.';
-  if (t > now + 5 * 60e3) return 'La fecha no puede ser futura.';
-  return '';
 }
 
 /** [{ currency, cents }] → sumado por moneda (nunca se mezclan monedas), en orden de moneda. */
@@ -169,12 +105,6 @@ export function matchClient(c, q) {
   q = fold(q).trim(); if (!q) return true;
   const digits = q.replace(/\D/g, '');
   return [c.name, c.legal_name, c.industry].some(v => fold(v).includes(q)) || (digits.length >= 3 && digits.length === q.replace(/[\s.-]/g, '').length && (c.cuit || '').includes(digits));
-}
-/** Rentabilidad de los últimos 3 meses cerrados + el mes en curso, y el total de los 3 cerrados. */
-export function profitRows(projects, today, currency, ctx) {
-  const cur = A.periodOf(today), periods = [-3, -2, -1, 0].map(n => A.addMonths(cur, n));
-  const months = periods.map(period => ({ period, ...A.profitabilityToDate(projects, period, currency, { ...ctx, today }) }));
-  return A.profitWindow({ currency, months });
 }
 
 /** Los gastos y el margen usan tres meses cerrados. El tope y el consumo de un puntual cuentan desde su inicio. */
@@ -227,256 +157,10 @@ export function projectDelivery(p, deliverables, logs, today) {
     tone: d.pace === 'behind' ? 'warn' : 'ok', label: DELIVERY_TEXT[d.pace] || '' };
 }
 
-// ---------------------------------------------------------------- eliminar un cliente
-const DELETE_BLOCKERS = [['invoices', 'factura', 'facturas'], ['time_entries', 'carga de horas', 'cargas de horas'], ['expenses', 'gasto', 'gastos']];
-const DELETE_GOES = [['projects', 'proyecto', 'proyectos'], ['tasks', 'tarea', 'tareas'], ['content_items', 'contenido', 'contenidos'], ['contacts', 'contacto', 'contactos'],
-  ['accesses', 'acceso registrado', 'accesos registrados'], ['onboarding_items', 'ítem de onboarding', 'ítems de onboarding'], ['activities', 'nota de actividad', 'notas de actividad'],
-  ['kpi_snapshots', 'mes de KPIs', 'meses de KPIs'], ['share_links', 'link compartido', 'links compartidos'], ['strategy', 'estrategia', 'estrategias']];
-const DELETE_STAYS = [['deals', 'oportunidad', 'oportunidades'], ['proposals', 'propuesta', 'propuestas']];
-/**
- * Qué pasa si se borra el cliente, con la misma forma que public.client_delete_preview: lo que lo impide (facturas en cualquier estado, horas
- * y gastos: historia económica que no se borra), lo que se va con él y lo que queda sin cliente. rows: { tabla: filas } (nombres de la base).
- */
-export function deleteImpact(client, rows = {}) {
-  const of = t => rows[t] || [], id = client.id, mine = x => x.client_id === id;
-  const proj = new Set(of('project').filter(mine).map(p => p.id)), inProj = x => proj.has(x.project_id);
-  const invLines = new Set(of('invoice_line').filter(inProj).map(l => l.invoice_id));
-  const blockers = { invoices: of('invoice').filter(i => mine(i) || invLines.has(i.id)).length, time_entries: of('time_entry').filter(inProj).length,
-    expenses: of('expense').filter(e => mine(e) || inProj(e)).length };
-  const n = t => of(t).filter(mine).length;
-  return { client: { id, name: client.name, archived: !!client.archived_at }, can_delete: !Object.values(blockers).some(Boolean), blockers,
-    deletes: { projects: proj.size, tasks: of('task').filter(t => mine(t) || inProj(t)).length, content_items: n('content_item'), contacts: n('contact'), accesses: n('client_access'),
-      onboarding_items: n('onboarding_item'), activities: n('activity'), kpi_snapshots: n('kpi_snapshot'), share_links: n('share_link'), strategy: n('client_strategy') },
-    unlinks: { deals: n('deal'), proposals: n('proposal') } };
-}
-/** Los conteos en palabras, para la confirmación: { blockers, deletes, unlinks } → listas de «2 facturas», «1 proyecto»… (sin los ceros). */
-export const deleteImpactText = imp => ({ blockers: countList(imp?.blockers, DELETE_BLOCKERS), deletes: countList(imp?.deletes, DELETE_GOES), unlinks: countList(imp?.unlinks, DELETE_STAYS) });
 /** ¿Lo que escribió la persona es el nombre del cliente? (sin distinguir mayúsculas ni espacios de más, igual que delete_client). */
 export { confirmsName };
-/** Mensaje de por qué no se puede borrar (el mismo texto que delete_client). */
-export const deleteBlockedText = imp => 'No se puede eliminar a «' + imp.client.name + '»: tiene ' + deleteImpactText(imp).blockers.join(', ') + '. Archivalo para sacarlo de las listas sin perder ese historial.';
 
-// ---------------------------------------------------------------- API real (Supabase)
-// Sin las columnas de montos (no se pueden leer: 20261218000100_no_money); con proyectos:fees llegan por project_money (A.withMoney).
-const PROJECT_COLS = 'id, client_id, name, kind, status, currency, pricing, hours_budget_minutes, rollover, rollover_cap_minutes, start_on, end_on, owner_id, archived_at';
-const FEES = 'proyectos:fees';
-const realApi = {
-  async list(tid) { return check(await db.from('client').select('*').eq('tenant_id', tid).eq('is_internal', false).order('name')); },
-  async members(tid) { return check(await db.from(app().memberTable).select('id, name, email, title, active').eq('tenant_id', tid).eq('kind', 'human').order('name')); },   // sin los agentes de IA
-  async projects(tid) {
-    const money = app().has(FEES);
-    const [rows, amounts] = await Promise.all([db.from('project').select(PROJECT_COLS).eq('tenant_id', tid).then(check), money ? db.rpc('project_money').then(check) : null]);
-    return A.withMoney(rows, amounts);
-  },
-  async fees(tid) { return app().has(FEES) ? check(await db.from('project_fee').select('project_id, effective_on, fee_cents').eq('tenant_id', tid)) : []; },
-  async invoices(tid) { return check(await db.from('invoice').select('id, client_id, number, status, issue_date, due_date, currency, total_cents, paid_cents, fiscal_type, created_at').eq('tenant_id', tid)); },
-  // El trigger de la base copia el checklist de onboarding de la plantilla: acá no se insertan ítems.
-  async create(tid, row) { return check(await db.from('client').insert({ ...row, tenant_id: tid }).select().single()); },
-  async update(tid, id, row) { return check(await db.from('client').update(row).eq('tenant_id', tid).eq('id', id).select().single()); },
-  async setArchived(tid, id, archived) { return check(await db.from('client').update({ archived_at: archived ? new Date().toISOString() : null }).eq('tenant_id', tid).eq('id', id).select().single()); },
-  // Borrar va solo por RPC: valida dueño o dirección, el nombre escrito y que no tenga facturas, horas ni gastos (un DELETE directo falla).
-  async deletePreview(tid, id) { return check(await db.rpc('client_delete_preview', { p_id: id })); },
-  async remove(tid, id, confirmName) { return check(await db.rpc('delete_client', { p_id: id, p_confirm_name: confirmName })); },
-  async detail(tid, cid) {
-    const q = t => db.from(t).select('*').eq('tenant_id', tid).eq('client_id', cid);
-    const [contacts, access, items, activity] = await Promise.all([q('contact').order('name'), q('client_access').order('created_at'),
-      q('onboarding_item').order('position'), q('activity').order('happened_at', { ascending: false }).limit(200)]);
-    return { contacts: check(contacts), access: check(access), items: check(items), activity: check(activity) };
-  },
-  async saveContact(tid, row) {
-    const { id, ...data } = row;
-    if (data.is_primary) {   // uno solo por cliente: primero se desmarca el anterior
-      let q = db.from('contact').update({ is_primary: false }).eq('tenant_id', tid).eq('client_id', data.client_id).eq('is_primary', true);
-      if (id) q = q.neq('id', id);
-      check(await q);
-    }
-    return id ? check(await db.from('contact').update(data).eq('tenant_id', tid).eq('id', id).select().single())
-      : check(await db.from('contact').insert({ ...data, tenant_id: tid }).select().single());
-  },
-  async removeContact(tid, id) { check(await db.from('contact').delete().eq('tenant_id', tid).eq('id', id)); },
-  async saveAccess(tid, row) {
-    const { id, ...data } = row;
-    return id ? check(await db.from('client_access').update(data).eq('tenant_id', tid).eq('id', id).select().single())
-      : check(await db.from('client_access').insert({ ...data, tenant_id: tid }).select().single());
-  },
-  async grantAccess(tid, id, today) { return check(await db.from('client_access').update({ status: 'granted', granted_on: today }).eq('tenant_id', tid).eq('id', id).select().single()); },
-  async removeAccess(tid, id) { check(await db.from('client_access').delete().eq('tenant_id', tid).eq('id', id)); },
-  async addItem(tid, cid, title, position) { return check(await db.from('onboarding_item').insert({ tenant_id: tid, client_id: cid, title, position }).select().single()); },
-  async setItemDone(tid, id, done, meId) {
-    return check(await db.from('onboarding_item').update(done ? { done_at: new Date().toISOString(), done_by: meId } : { done_at: null, done_by: null }).eq('tenant_id', tid).eq('id', id).select().single());
-  },
-  async renameItem(tid, id, title) { return check(await db.from('onboarding_item').update({ title }).eq('tenant_id', tid).eq('id', id).select().single()); },
-  async removeItem(tid, id) { check(await db.from('onboarding_item').delete().eq('tenant_id', tid).eq('id', id)); },
-  async swapItems(tid, a, b) {
-    check(await db.from('onboarding_item').update({ position: b.position }).eq('tenant_id', tid).eq('id', a.id));
-    check(await db.from('onboarding_item').update({ position: a.position }).eq('tenant_id', tid).eq('id', b.id));
-  },
-  async addActivity(tid, row, meId) { return check(await db.from('activity').insert({ ...row, tenant_id: tid, author_id: meId }).select().single()); },
-  /** Entregables de los proyectos y lo entregado. Sin la migración o sin permiso: listas vacías (la ficha dice «Sin entregables definidos»). */
-  async deliverables(tid, projectIds) {
-    if (!projectIds.length) return { deliverables: [], logs: [] };
-    try {
-      const deliverables = check(await db.from('project_deliverable').select('id, project_id, name, quantity, position').eq('tenant_id', tid).in('project_id', projectIds)) || [];
-      const logs = deliverables.length ? check(await db.from('deliverable_log').select('id, deliverable_id, period, done').eq('tenant_id', tid).in('deliverable_id', deliverables.map(d => d.id))) || [] : [];
-      return { deliverables, logs };
-    } catch (_) { return { deliverables: [], logs: [] }; }
-  },
-  async work(_, cid, { from, ranges, finance, hours, today }) {
-    const [entries, result] = await Promise.all([
-      hours ? Promise.all(ranges.map(projectUsage)) : [],
-      finance ? agencyProfitability(from, today, { clientId: cid }).catch(error => ({ error })) : null,
-    ]);
-    return { entries: entries.flat(), profit: result?.error ? null : result, financeError: result?.error };
-  },
-  // Portal del cliente (share_link kind 'portal'): el token lo genera la base
-  async portalLink(tid, cid) {
-    const rows = check(await db.from('share_link').select('id, kind, client_id, token, label, expires_at, revoked_at, last_viewed_at, view_count, created_at')
-      .eq('tenant_id', tid).eq('client_id', cid).eq('kind', 'portal').is('revoked_at', null).order('created_at', { ascending: false }).limit(1));
-    return rows[0] || null;
-  },
-  async createPortalLink(tid, cid, label) { return check(await db.rpc('create_share_link', { p_kind: 'portal', p_client_id: cid, p_proposal_id: null, p_label: label, p_expires_at: null })); },
-  async revokeLink(tid, id) { check(await db.rpc('revoke_share_link', { p_id: id })); },
-  // Resumen de la estrategia del cliente (la edita el módulo Estrategia)
-  async strategy(tid, cid) { return check(await db.from('client_strategy').select('*').eq('tenant_id', tid).eq('client_id', cid).maybeSingle()); },
-};
-
-// ---------------------------------------------------------------- API de la demo (mismas reglas y mensajes)
-const own = (t, id) => { const r = table(t).get(id); if (!r) fail('No existe o no tenés acceso.', 'P0002'); return r; };
-const editable = cid => { const c = own('client', cid); if (c.archived_at) fail('El cliente está archivado: restauralo para editarlo.'); return c; };
-const IMPACT_TABLES = ['project', 'invoice', 'invoice_line', 'time_entry', 'expense', 'task', 'content_item', 'contact', 'client_access', 'onboarding_item', 'activity',
-  'kpi_snapshot', 'share_link', 'client_strategy', 'deal', 'proposal'];
-function demoImpact(id) {
-  const c = own('client', id); if (c.is_internal) fail('El cliente interno de la agencia no se puede eliminar.');
-  return deleteImpact(c, Object.fromEntries(IMPACT_TABLES.map(t => [t, table(t).list()])));
-}
-export const demoApi = {
-  async list() { await delay(); requirePerm('clientes:view', 'No tenés permiso para ver clientes.'); return table('client').list(c => !c.is_internal); },
-  async members() {
-    await delay(60);
-    return table('member').list(m => m.kind !== 'ai').map(({ id, name, email, title, active }) => ({ id, name, email, title, active })).sort((a, b) => a.name.localeCompare(b.name, 'es'));
-  },
-  async projects() { await delay(60); return demoHas('proyectos:view') ? table('project').list().map(p => (demoHas(FEES) ? p : A.stripMoney(p))) : []; },
-  async fees() { return demoHas(FEES) ? table('project_fee').list() : []; },
-  async invoices() { await delay(60); return demoHas('facturacion:view') ? table('invoice').list() : []; },
-  async create(_, row) {
-    await delay(); requirePerm(MANAGE, NO_EDIT); vfail(validateClient(row));
-    const c = table('client').insert({ ...row, is_internal: false, archived_at: null });
-    // En la base lo hace un trigger: copia la plantilla de la agencia (o la de fábrica) como checklist de onboarding.
-    (demoSettings()?.onboarding_template || ONBOARDING_TEMPLATE).forEach((title, position) =>
-      table('onboarding_item').insert({ client_id: c.id, title, position, done_at: null, done_by: null }));
-    return c;
-  },
-  async update(_, id, row) { await delay(); requirePerm(MANAGE, NO_EDIT); editable(id); vfail(validateClient(row)); return table('client').update(id, row); },
-  async setArchived(_, id, archived) {
-    await delay(150); requirePerm(MANAGE, NO_EDIT); CLIENT_ADMIN.forEach(p => requirePerm(p, NO_ARCHIVE)); own('client', id);
-    return table('client').update(id, { archived_at: archived ? nowIso() : null });
-  },
-  async deletePreview(_, id) { await delay(120); CLIENT_ADMIN.forEach(p => requirePerm(p, NO_DELETE)); return demoImpact(id); },
-  async remove(_, id, confirmName) {
-    await delay(150); CLIENT_ADMIN.forEach(p => requirePerm(p, NO_DELETE));
-    const imp = demoImpact(id), c = imp.client;
-    if (!confirmsName(confirmName, c.name)) fail('Para eliminarlo, escribí el nombre del cliente tal cual: «' + c.name + '».', '22023');
-    if (!imp.can_delete) fail(deleteBlockedText(imp), '23503');
-    // Lo mismo que hacen las FK de la base: los proyectos con lo suyo, lo del cliente, y las oportunidades y propuestas quedan sin cliente.
-    const drop = (t, pred) => table(t).list(pred).forEach(x => table(t).remove(x.id));
-    const proj = new Set(table('project').list(p => p.client_id === id).map(p => p.id)), inProj = x => proj.has(x.project_id);
-    const tasks = new Set(table('task').list(t => t.client_id === id || inProj(t)).map(t => t.id)), items = new Set(table('content_item').list(x => x.client_id === id).map(x => x.id));
-    drop('task_comment', x => tasks.has(x.task_id)); drop('task_ai_run', x => tasks.has(x.task_id)); drop('content_comment', x => items.has(x.content_item_id));
-    ['project_fee', 'project_deliverable', 'allocation'].forEach(t => drop(t, inProj));
-    drop('task', t => tasks.has(t.id)); drop('project', p => proj.has(p.id));
-    ['content_item', 'contact', 'client_access', 'onboarding_item', 'activity', 'kpi_snapshot', 'share_link', 'client_strategy'].forEach(t => drop(t, x => x.client_id === id));
-    ['deal', 'proposal', 'connection_account'].forEach(t => table(t).list(x => x.client_id === id).forEach(x => table(t).update(x.id, { client_id: null })));
-    table('client').remove(id);
-    return { ...imp, deleted: true };
-  },
-  async detail(_, cid) {
-    await delay(160); requirePerm('clientes:view', 'No tenés permiso para ver clientes.');
-    return { contacts: table('contact').list(x => x.client_id === cid), access: table('client_access').list(x => x.client_id === cid),
-      items: table('onboarding_item').list(x => x.client_id === cid).sort((a, b) => a.position - b.position),
-      activity: table('activity').list(x => x.client_id === cid).sort((a, b) => b.happened_at.localeCompare(a.happened_at)) };
-  },
-  async saveContact(_, row) {
-    await delay(); requirePerm(MANAGE, NO_EDIT); editable(row.client_id); vfail(validateContact(row));
-    const { id, ...data } = row;
-    if (data.is_primary) for (const x of table('contact').rows()) if (x.client_id === data.client_id && x.id !== id) x.is_primary = false;
-    return id ? (own('contact', id), table('contact').update(id, data)) : table('contact').insert(data);
-  },
-  async removeContact(_, id) { await delay(); requirePerm(MANAGE, NO_EDIT); editable(own('contact', id).client_id); table('contact').remove(id); },
-  async saveAccess(_, row) {
-    await delay(); requirePerm(MANAGE, NO_EDIT); editable(row.client_id); vfail(validateAccess(row));
-    const { id, ...data } = row;
-    return id ? (own('client_access', id), table('client_access').update(id, data)) : table('client_access').insert(data);
-  },
-  async grantAccess(_, id, today) { await delay(150); requirePerm(MANAGE, NO_EDIT); editable(own('client_access', id).client_id); return table('client_access').update(id, { status: 'granted', granted_on: today }); },
-  async removeAccess(_, id) { await delay(); requirePerm(MANAGE, NO_EDIT); editable(own('client_access', id).client_id); table('client_access').remove(id); },
-  async addItem(_, cid, title, position) {
-    await delay(150); requirePerm(MANAGE, NO_EDIT); editable(cid); vfail(validateItemTitle(title));
-    return table('onboarding_item').insert({ client_id: cid, title: title.trim(), position, done_at: null, done_by: null });
-  },
-  async setItemDone(_, id, done) {
-    await delay(100); requirePerm(MANAGE, NO_EDIT); editable(own('onboarding_item', id).client_id);
-    return table('onboarding_item').update(id, done ? { done_at: nowIso(), done_by: demoMeId() } : { done_at: null, done_by: null });
-  },
-  async renameItem(_, id, title) { await delay(120); requirePerm(MANAGE, NO_EDIT); editable(own('onboarding_item', id).client_id); vfail(validateItemTitle(title)); return table('onboarding_item').update(id, { title: title.trim() }); },
-  async removeItem(_, id) { await delay(120); requirePerm(MANAGE, NO_EDIT); editable(own('onboarding_item', id).client_id); table('onboarding_item').remove(id); },
-  async swapItems(_, a, b) {
-    await delay(100); requirePerm(MANAGE, NO_EDIT); editable(own('onboarding_item', a.id).client_id);
-    table('onboarding_item').update(a.id, { position: b.position }); table('onboarding_item').update(b.id, { position: a.position });
-  },
-  async addActivity(_, row) {
-    await delay(); requirePerm(MANAGE, NO_EDIT); editable(row.client_id); vfail(validateActivity(row));
-    return table('activity').insert({ ...row, author_id: demoMeId() });
-  },
-  async deliverables(_, projectIds) {
-    await delay(60); const ids = new Set(projectIds);
-    if (!demoHas('proyectos:view')) return { deliverables: [], logs: [] };
-    try {
-      const deliverables = table('project_deliverable').list(d => ids.has(d.project_id)), dl = new Set(deliverables.map(d => d.id));
-      return { deliverables, logs: table('deliverable_log').list(l => dl.has(l.deliverable_id)) };
-    } catch (_) { return { deliverables: [], logs: [] }; }
-  },
-  async work(_, cid, { ids, from, ranges, finance, today }) {
-    await delay(140);
-    const fin = finance && demoHas('finanzas:view');
-    // Conservar el día del snapshot y el redondeo por carga. Nunca copiar los costos a una sesión sin finanzas.
-    const entries = ranges.flatMap(({ p_from, p_to, p_project_ids }) => {
-      const selected = new Set(p_project_ids);
-      return table('time_entry').list(e => selected.has(e.project_id) && e.date >= p_from && e.date <= p_to)
-        .map(e => ({ project_id: e.project_id, date: e.date, minutes: e.minutes, billable: e.billable,
-          rate_currency: e.rate_currency, labor_cents: fin ? A.entryCost(e) : null }));
-    });
-    const expenses = fin ? table('expense').list(x => x.date >= from && (x.client_id === cid || ids.includes(x.project_id))) : [];
-    const rates = fin ? table('fx_rate').list() : [];
-    const settings = demoSettings();
-    // Como la RPC, la rentabilidad no depende de las horas visibles en la ficha ni de sus páginas de consumo.
-    const profit = fin ? profitRows(table('project').list(p => p.client_id === cid), today, cfg.REPORT_CURRENCY || settings.report_currency,
-      { entries: table('time_entry').rows(), expenses: table('expense').rows(), rates, base: settings.currency, fees: table('project_fee').rows() }) : null;
-    return { entries, expenses: demoHas('gastos:view') ? expenses : [], rates, profit };
-  },
-  async portalLink(_, cid) {
-    await delay(80); if (!demoHas(MANAGE)) requirePerm(PORTAL, NO_EDIT);
-    return table('share_link').list(l => l.client_id === cid && l.kind === 'portal' && !l.revoked_at).sort((a, b) => b.created_at.localeCompare(a.created_at))[0] || null;
-  },
-  async createPortalLink(_, cid, label) {
-    await delay(150);
-    if (!demoHas(MANAGE)) {   // clientes:portal: si ya hay uno activo lo devuelve (como create_share_link); rotar o revocar, no
-      requirePerm(PORTAL, NO_EDIT); own('client', cid);
-      const cur = table('share_link').list(l => l.client_id === cid && l.kind === 'portal' && !l.revoked_at && (!l.expires_at || l.expires_at > nowIso()))[0];
-      if (cur) return cur;
-    } else editable(cid);
-    const l = table('share_link').insert({ kind: 'portal', client_id: cid, proposal_id: null, token: newToken(), label, expires_at: null, revoked_at: null,
-      last_viewed_at: null, view_count: 0, created_by: demoMeId() });
-    saveDemoLinks(table('share_link').rows()); return l;
-  },
-  async revokeLink(_, id) {
-    await delay(120); requirePerm(MANAGE, NO_EDIT);
-    const l = own('share_link', id); if (l.kind !== 'portal') fail('No tenés permiso para hacer esto.', '42501');
-    table('share_link').update(id, { revoked_at: nowIso() }); saveDemoLinks(table('share_link').rows());
-  },
-  async strategy(_, cid) { await delay(80); return table('client_strategy').find(x => x.client_id === cid); },
-};
 if (demo) mergeDemoLinks(table('share_link').rows());   // links del portal creados en esta demo (la pestaña del portal los ve igual)
-const api = () => (demo ? demoApi : realApi);
 
 // ---------------------------------------------------------------- componente
 const blankDraft = () => ({ name: '', legal_name: '', cuit: '', tax_condition: 'RI', country: 'AR', currency: cfg.CURRENCY || 'ARS', status: 'onboarding', health: 'good',

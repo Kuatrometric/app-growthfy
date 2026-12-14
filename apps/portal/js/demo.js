@@ -4,7 +4,7 @@ import { demoDb, delay, clone, fail, uid, nowIso, demoToday, TENANT_ID } from '.
 import * as A from '../../../packages/core/src/agency.js';
 import { buildConversion, buildRejection } from '../../../packages/core/src/proposals.js';
 import { applyConversion } from '../../../packages/client/src/demo/convert.js';
-import { mergeDemoLinks } from './demo-links.js';
+import { mergeDemoLinks } from '../../../packages/client/src/demo/links.js';
 import { GENERIC_ERROR, linkUsable, buildPortal, validateAction, proposalActionError, contentActionError, rateLimited, visibleContent, strategyActionError, strategyCommentText } from './model.js';
 
 const wait = ms => (globalThis.document ? delay(ms) : Promise.resolve());   // en Node (tests) sin demora

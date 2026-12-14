@@ -6,35 +6,23 @@
 //  * ver con clientes:view o contenidos:view; editar con clientes:manage o contenidos:manage.
 //  * save_strategy guarda (y versiona: la versión anterior queda en strategy_revision); si estaba aprobada y cambia el contenido, vuelve a borrador.
 //  * set_strategy_status: borrador → enviada al cliente → aprobada (approved_by_name = quien la marca). restore_strategy vuelve a una versión.
-import { app, emitChange, demo, db, check, functionError, helpers, register, instanceOf, LABELS, registerPageGuard, shortcutBlocked } from '../../js/core.js';
-import { table, delay, fail, deny, demoHas, demoMeId, nowIso, clone } from '../../../../packages/client/src/demo/db.js';
-import { newToken } from '../../../../packages/core/src/share.js';
+import { app, emitChange, helpers, register, instanceOf, LABELS, registerPageGuard, shortcutBlocked } from '../../js/core.js';
+import { clone } from '../../../../packages/client/src/demo/db.js';
 import { docAgency, pageFooterCss, preloadImage } from '../../../../packages/core/src/proposals.js';
 import { brandMark, contactLines } from '../../../../packages/core/src/brand.js';
 import { fmtCuit } from '../../../../packages/core/src/agency.js';
-import { saveDemoLinks } from '../../../portal/js/demo-links.js';
-import {
-  SECTIONS, EXTRA_SECTIONS, SECTION_FIELDS, STRATEGY_TEXT_FIELDS, STRATEGY_LIST_FIELDS, LIMITS, emptyStrategy, strategyCompleteness, missingSections,
-  strategyError, validHex, httpsUrl, lines, changedSections, contrastRatio, inkOn, wcagLevel, brandGuide,
-} from '../../../../packages/core/src/strategy.js';
-import {
-  LOCALE_VARIANTS, LOCALE_LABEL, ASSET_KINDS, ASSET_KIND_LABEL, isLogoAsset, compressImageFile,
-  productError, audienceError, assetError, isSafePublicUrl,
-  simulateBrandResearch, simulateProductAudiences,
-} from '../../../../packages/core/src/creative.js';
+import { SECTIONS, EXTRA_SECTIONS, SECTION_FIELDS, STRATEGY_TEXT_FIELDS, STRATEGY_LIST_FIELDS, LIMITS, emptyStrategy, strategyCompleteness, missingSections, validHex, httpsUrl, lines, changedSections, contrastRatio, inkOn, wcagLevel, brandGuide } from '../../../../packages/core/src/strategy.js';
+import { LOCALE_VARIANTS, LOCALE_LABEL, ASSET_KINDS, ASSET_KIND_LABEL, isLogoAsset, compressImageFile, productError, audienceError, assetError, isSafePublicUrl } from '../../../../packages/core/src/creative.js';
 import { esc } from '../../../../packages/core/src/text.js';
+import { api } from '../../../../packages/client/src/strategy/index.js';
+import { CHANNELS, EDIT, FORMATS, NO_EDIT, STATUSES, VIEW, canon, fullError, isList, txt } from '../../../../packages/client/src/strategy/model.js';
+export { NO_VIEW, contentOf, demoApi } from '../../../../packages/client/src/strategy/demo.js';
+export { NO_EDIT, STATUSES, canon, channelsError, elementsError, fullError } from '../../../../packages/client/src/strategy/model.js';
 
 export { brandGuide };
 
-const VIEW = ['clientes:view', 'contenidos:view'], EDIT = ['clientes:manage', 'contenidos:manage'];
-export const NO_EDIT = 'No tenés permiso para editar la estrategia.';
-export const NO_VIEW = 'No tenés permiso para ver la estrategia.';
 export const STATUS_LABEL = { none: 'Sin estrategia', draft: 'Borrador', in_review: 'Enviada al cliente', approved: 'Aprobada' };
-export const STATUSES = ['draft', 'in_review', 'approved'];
-const CONTENT_FIELDS = [...STRATEGY_TEXT_FIELDS, ...STRATEGY_LIST_FIELDS, 'source_url', 'locale_variant'];
-const CHANNELS = Object.keys(LABELS.contentChannel), FORMATS = Object.keys(LABELS.contentFormat);
 const ALL_SECTIONS = [...SECTIONS, ...EXTRA_SECTIONS];
-const isList = k => STRATEGY_LIST_FIELDS.includes(k);
 
 // ---------------------------------------------------------------- funciones puras (apps/app/features/strategy/strategy.test.mjs)
 /** Markdown simple (párrafos y listas con «- »), igual que el de Propuestas. Devuelve bloques para pintar con x-text: nunca HTML. */
@@ -53,25 +41,6 @@ export function textBlocks(text) {
 }
 const blocksHtml = t => textBlocks(t).map(b => (b.type === 'p' ? '<p>' + esc(b.text) + '</p>' : '<ul>' + b.items.map(i => '<li>' + esc(i) + '</li>').join('') + '</ul>')).join('');
 
-/** Elementos de las listas que no son objetos (la base: «Hay elementos inválidos en …»). */
-export function elementsError(f) {
-  for (const k of STRATEGY_LIST_FIELDS) if (Array.isArray(f[k]) && f[k].some(x => !x || typeof x !== 'object' || Array.isArray(x))) return `Hay elementos inválidos en «${k}».`;
-  return '';
-}
-/** Lo que la base valida además de strategyError en los canales: canales y formatos de content_item, frecuencia de 0 a 100. */
-export function channelsError(f) {
-  for (const ch of f.channels || []) {
-    if (!ch.channel) continue;
-    if (!CHANNELS.includes(ch.channel)) return `El canal «${ch.channel}» no es válido.`;
-    if (ch.formats != null && !Array.isArray(ch.formats)) return `Los formatos de «${ch.channel}» tienen que ser una lista.`;
-    for (const x of ch.formats || []) if (!FORMATS.includes(x)) return `El formato «${x}» no es válido.`;
-    const fr = ch.frequency_per_week;
-    if (fr != null && !(typeof fr === 'number' && fr >= 0 && fr <= 100)) return `La frecuencia de «${ch.channel}» tiene que ser un número de 0 a 100 por semana.`;
-  }
-  return '';
-}
-/** Validación completa de save_strategy (los mismos textos que la base). */
-export const fullError = f => elementsError(f) || strategyError(f) || channelsError(f);
 /** Error de cada sección del editor ({ summary: '…', brand_colors: '…' }), para mostrarlo al lado de la sección. */
 export function sectionErrors(f) {
   const out = {};
@@ -81,7 +50,6 @@ export function sectionErrors(f) {
   }
   return out;
 }
-const txt = v => String(v ?? '').trim();
 const numOrNull = v => (v === '' || v == null || !Number.isFinite(Number(v)) ? null : Number(v));
 /** Formulario del editor → campos para save_strategy: textos recortados (vacío = null), filas vacías afuera, hex en mayúsculas. */
 export function cleanForm(form) {
@@ -112,10 +80,6 @@ export function toForm(s) {
   for (const c of f.brand_colors) c.hex = c.hex || '';
   return f;
 }
-/** JSON con las claves ordenadas: para comparar contenido sin depender del orden de las claves (como jsonb). */
-export const canon = v => JSON.stringify(v, (_, x) => (x && typeof x === 'object' && !Array.isArray(x) ? Object.fromEntries(Object.keys(x).sort().map(k => [k, x[k]])) : x));
-/** Contenido versionable de una fila (textos + listas + variante regional). */
-export const contentOf = row => Object.fromEntries(CONTENT_FIELDS.map(k => [k, row?.[k] ?? (isList(k) ? [] : k === 'locale_variant' ? 'es-AR' : null)]));
 export const pillarSum = list => (list || []).reduce((a, p) => a + (Number(p.share_pct) || 0), 0);
 export const hexToRgb = hex => (validHex(hex) ? [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16)) : null);
 /** Contraste de texto blanco y negro sobre el color. */
@@ -186,292 +150,6 @@ export function docHtml(d, { internal = true, skipEmpty = false, fmtNum = n => S
 
 // ---------------------------------------------------------------- datos: Supabase real o demo en memoria (misma interfaz y mismos errores)
 const MIGRATION = '20261106000100_strategy';
-
-const realApi = {
-  async list(tid) {
-    const none = Promise.resolve({ data: [] });
-    const [clients, strategies, members, projects, items] = await Promise.all([
-      db.from('client').select('id, name, status, owner_id, industry, website, archived_at, is_internal').eq('tenant_id', tid).eq('is_internal', false).order('name'),
-      db.from('client_strategy').select('*').eq('tenant_id', tid),
-      db.from(app().memberTable).select('id, name, active').eq('tenant_id', tid).eq('kind', 'human').order('name'),   // sin los agentes de IA
-      app().has('proyectos:view') ? db.from('project').select('id, client_id, kind, status, archived_at').eq('tenant_id', tid).eq('kind', 'retainer') : none,
-      app().has('contenidos:view') ? db.from('content_item').select('client_id').eq('tenant_id', tid).limit(5000) : none,
-    ]).then(r => r.map(check));
-    return { clients, strategies, members, projects, contentClients: [...new Set(items.map(i => i.client_id))] };
-  },
-  /** ¿El cliente tiene un link de portal activo (no revocado ni vencido)? Sin él no puede ver ni aprobar la estrategia. */
-  async portalLink(tid, cid) {
-    const rows = check(await db.from('share_link').select('id, expires_at').eq('tenant_id', tid).eq('client_id', cid).eq('kind', 'portal').is('revoked_at', null));
-    return rows.some(l => !l.expires_at || l.expires_at > new Date().toISOString());
-  },
-  async createPortalLink(tid, cid, label) { return check(await db.rpc('create_share_link', { p_kind: 'portal', p_client_id: cid, p_proposal_id: null, p_label: label, p_expires_at: null })); },
-  async revisions(tid, cid) { return check(await db.from('strategy_revision').select('*').eq('tenant_id', tid).eq('client_id', cid).order('version', { ascending: false })); },
-  async save(_, cid, fields, note) { return check(await db.rpc('save_strategy', { p_client_id: cid, p_fields: fields, p_note: note || null })); },
-  async setStatus(_, cid, status) { return check(await db.rpc('set_strategy_status', { p_client_id: cid, p_status: status })); },
-  async restore(_, cid, version) { return check(await db.rpc('restore_strategy', { p_client_id: cid, p_version: version })); },
-  // Estudio Creativo IA: catálogo de productos, públicos estructurados e investigación IA
-  async products(tid, cid) { return check(await db.from('client_product').select('*').eq('tenant_id', tid).eq('client_id', cid).order('created_at')); },
-  async saveProduct(tid, id, values) {
-    const q = id ? db.from('client_product').update(values).eq('tenant_id', tid).eq('id', id)
-                 : db.from('client_product').insert({ ...values, tenant_id: tid });
-    return check(await q.select().single());
-  },
-  async saveProductsBulk(tid, rows) {
-    if (!rows.length) return [];
-    return check(await db.from('client_product').insert(rows.map(r => ({ ...r, tenant_id: tid }))).select());
-  },
-  async deleteProduct(tid, id) { check(await db.from('client_product').delete().eq('tenant_id', tid).eq('id', id).select('id').single()); },
-  async audiences(tid, cid) { return check(await db.from('client_audience').select('*').eq('tenant_id', tid).eq('client_id', cid).order('created_at')); },
-  async saveAudience(tid, id, values) {
-    const q = id ? db.from('client_audience').update(values).eq('tenant_id', tid).eq('id', id)
-                 : db.from('client_audience').insert({ ...values, tenant_id: tid });
-    return check(await q.select().single());
-  },
-  async saveAudiencesBulk(tid, rows) {
-    if (!rows.length) return [];
-    return check(await db.from('client_audience').insert(rows.map(r => ({ ...r, tenant_id: tid }))).select());
-  },
-  async deleteAudience(tid, id) { check(await db.from('client_audience').delete().eq('tenant_id', tid).eq('id', id).select('id').single()); },
-  async researchBrand(_, cid, url, screenshots = []) {
-    const { data, error } = await db.functions.invoke('creative-studio', {
-      body: { action: 'research_brand', client_id: cid, ...(url ? { url } : {}), ...(screenshots.length ? { screenshots } : {}) },
-    });
-    if (error) {
-      const e = await functionError(error, 'creative-studio');
-      throw new Error(e.message || 'No se pudo investigar la marca.');
-    }
-    return data;
-  },
-  async researchProduct(_, cid, productId) {
-    const { data, error } = await db.functions.invoke('creative-studio', { body: { action: 'research_product', client_id: cid, product_id: productId } });
-    if (error) {
-      const e = await functionError(error, 'creative-studio');
-      throw new Error(e.message || 'No se pudieron investigar públicos para el producto.');
-    }
-    return data;
-  },
-  // Estudio Visual (Fase 2): biblioteca de activos creativos + Supabase Storage
-  async creativeAssets(tid, cid) {
-    const rows = check(await db.from('creative_asset').select('*').eq('tenant_id', tid).eq('client_id', cid).order('created_at', { ascending: false }));
-    const withPath = rows.filter(r => r.storage_path);
-    if (withPath.length) {
-      try {
-        const { data: signedList } = await db.storage.from('creative-assets').createSignedUrls(withPath.map(r => r.storage_path), 60 * 60 * 24 * 365);
-        const byPath = new Map((signedList || []).filter(s => s?.path && s?.signedUrl).map(s => [s.path, s.signedUrl]));
-        for (const r of rows) if (r.storage_path && byPath.has(r.storage_path)) r.image_url = byPath.get(r.storage_path);
-      } catch { /* conservar image_url previo */ }
-    }
-    return rows;
-  },
-  async saveCreativeAsset(tid, id, values) {
-    const q = id ? db.from('creative_asset').update(values).eq('tenant_id', tid).eq('id', id)
-                 : db.from('creative_asset').insert({ ...values, tenant_id: tid });
-    return check(await q.select().single());
-  },
-  async deleteCreativeAsset(tid, id) { check(await db.from('creative_asset').delete().eq('tenant_id', tid).eq('id', id).select('id').single()); },
-  async uploadAssetImage(tid, cid, file) {
-    const mimeToExt = { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp' };
-    const ext = mimeToExt[String(file?.type || '').toLowerCase()];
-    if (!ext) throw new Error('Subí una imagen PNG, JPG o WebP (no se permiten archivos SVG).');
-    const path = `${tid}/${cid}/${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${ext}`;
-    const { error } = await db.storage.from('creative-assets').upload(path, file, { contentType: file.type, upsert: false });
-    if (error) throw new Error(error.message);
-    const { data: signed } = await db.storage.from('creative-assets').createSignedUrl(path, 60 * 60 * 24 * 365);
-    return { storage_path: path, image_url: signed?.signedUrl || null };
-  },
-};
-
-const canViewDemo = () => VIEW.some(demoHas), canEditDemo = () => EDIT.some(demoHas);
-const ST = () => table('client_strategy'), REV = () => table('strategy_revision');
-const normalizeFields = f => {
-  const o = {};
-  for (const k of Object.keys(f)) o[k] = STRATEGY_TEXT_FIELDS.includes(k) ? (txt(f[k]) || null) : isList(k) ? (f[k] == null ? [] : clone(f[k])) : f[k];
-  return o;
-};
-/** Exportado para los tests: misma interfaz que realApi. */
-export const demoApi = {
-  async list() {
-    await delay();
-    if (!canViewDemo()) deny(NO_VIEW);
-    return {
-      clients: table('client').list(c => !c.is_internal).map(({ id, name, status, owner_id, industry, website, archived_at, is_internal }) => ({ id, name, status, owner_id, industry, website, archived_at, is_internal })),
-      strategies: ST().list(),
-      members: table('member').list(m => m.kind !== 'ai').map(({ id, name, active }) => ({ id, name, active })),
-      projects: demoHas('proyectos:view') ? table('project').list(p => p.kind === 'retainer').map(({ id, client_id, kind, status, archived_at }) => ({ id, client_id, kind, status, archived_at })) : [],
-      contentClients: demoHas('contenidos:view') ? [...new Set(table('content_item').list().map(i => i.client_id))] : [],
-    };
-  },
-  async portalLink(_, cid) {
-    await delay(80);
-    return table('share_link').list().some(l => l.client_id === cid && l.kind === 'portal' && !l.revoked_at && (!l.expires_at || l.expires_at > nowIso()));
-  },
-  async createPortalLink(_, cid, label) {
-    await delay(150);
-    if (!demoHas('clientes:manage') && !demoHas('clientes:portal')) deny('No tenés permiso para crear el link del portal.');
-    const l = table('share_link').insert({ kind: 'portal', client_id: cid, proposal_id: null, token: newToken(), label, expires_at: null, revoked_at: null, last_viewed_at: null, view_count: 0, created_by: demoMeId() });
-    saveDemoLinks(table('share_link').rows()); return l;
-  },
-  async revisions(_, cid) {
-    await delay(150);
-    if (!canViewDemo()) deny(NO_VIEW);
-    return REV().list(r => r.client_id === cid).sort((a, b) => b.version - a.version);
-  },
-  async save(_, cid, fields, note = null) {
-    await delay();
-    if (!canEditDemo()) deny(NO_EDIT);
-    if (!fields || typeof fields !== 'object' || Array.isArray(fields)) fail('Los datos de la estrategia no son válidos.', '22023');
-    if (note != null && String(note).length > 500) fail('La nota puede tener hasta 500 caracteres.', '22023');
-    const cl = table('client').get(cid); if (!cl) fail('El cliente no existe o no tenés acceso.', 'P0002');
-    const f = Object.fromEntries([...CONTENT_FIELDS, 'share_in_portal'].filter(k => k in fields).map(k => [k, fields[k]]));
-    if ('share_in_portal' in f && typeof f.share_in_portal !== 'boolean') delete f.share_in_portal;
-    const err = fullError(f); if (err) fail(err, '22023');
-    const v = normalizeFields(f), me = demoMeId(), prev = ST().find(s => s.client_id === cid);
-    if (!prev) {
-      if (cl.is_internal) fail('El cliente interno no tiene estrategia.');
-      const { client_id: _c, ...blank } = emptyStrategy(cid);
-      return ST().insert({ client_id: cid, ...blank, ...v, status: 'draft', approved_at: null, approved_by_name: null, version: 1, updated_by: me, updated_at: nowIso(), share_in_portal: v.share_in_portal ?? true });
-    }
-    const patch = { ...v };
-    if (canon(contentOf({ ...prev, ...v })) !== canon(contentOf(prev))) {
-      const rows = REV().rows();
-      for (let i = rows.length - 1; i >= 0; i--) if (rows[i].client_id === cid && rows[i].version === prev.version) rows.splice(i, 1);
-      REV().insert({ client_id: cid, version: prev.version, snapshot: clone(prev), member_id: me, note: txt(note).slice(0, 500) || null });
-      const mine = rows.filter(r => r.client_id === cid).sort((a, b) => b.version - a.version).slice(50);   // se conservan las últimas 50
-      for (const r of mine) rows.splice(rows.indexOf(r), 1);
-      Object.assign(patch, { version: prev.version + 1, updated_at: nowIso(), updated_by: me });
-      if (prev.status === 'approved') Object.assign(patch, { status: 'draft', approved_at: null, approved_by_name: null });
-    } else if ('share_in_portal' in v && v.share_in_portal !== prev.share_in_portal) patch.updated_at = nowIso();
-    return ST().update(prev.id, patch);
-  },
-  async setStatus(_, cid, status) {
-    await delay(180);
-    if (!canEditDemo()) deny(NO_EDIT);
-    if (!STATUSES.includes(status)) fail('Estado de estrategia inválido.', '22023');
-    const s = ST().find(x => x.client_id === cid); if (!s) fail('El cliente todavía no tiene estrategia.', 'P0002');
-    if (s.status === status) return s;
-    const me = table('member').get(demoMeId());
-    return ST().update(s.id, { status, approved_at: status === 'approved' ? nowIso() : null, approved_by_name: status === 'approved' ? me?.name || null : null });
-  },
-  async restore(_, cid, version) {
-    if (!canEditDemo()) { await delay(); deny(NO_EDIT); }
-    const r = REV().find(x => x.client_id === cid && x.version === Number(version));
-    if (!r) { await delay(); fail('Esa versión no está en el historial.', 'P0002'); }
-    return demoApi.save(_, cid, contentOf(r.snapshot), 'Restaurada la versión ' + version);
-  },
-  // Estudio Creativo IA en modo demo (100 % funcional sin backend)
-  async products(_, cid) {
-    await delay(100);
-    if (!canViewDemo()) deny(NO_VIEW);
-    return table('client_product').list(p => p.client_id === cid);
-  },
-  async saveProduct(_, id, values) {
-    await delay(140);
-    if (!canEditDemo()) deny(NO_EDIT);
-    const err = productError(values); if (err) fail(err, '22023');
-    const row = {
-      client_id: values.client_id, name: txt(values.name), url: txt(values.url) || null,
-      summary: txt(values.summary) || null, price_text: txt(values.price_text) || null,
-      image_url: txt(values.image_url) || null, highlights: (values.highlights || []).map(txt).filter(Boolean),
-      active: values.active !== false, updated_at: nowIso(),
-    };
-    return id ? table('client_product').update(id, row) : table('client_product').insert(row);
-  },
-  async deleteProduct(_, id) {
-    await delay(120);
-    if (!canEditDemo()) deny(NO_EDIT);
-    table('client_product').remove(id);
-    for (const a of table('client_audience').rows()) if (a.product_id === id) a.product_id = null;
-  },
-  async audiences(_, cid) {
-    await delay(100);
-    if (!canViewDemo()) deny(NO_VIEW);
-    return table('client_audience').list(a => a.client_id === cid);
-  },
-  async saveAudience(_, id, values) {
-    await delay(140);
-    if (!canEditDemo()) deny(NO_EDIT);
-    const err = audienceError(values); if (err) fail(err, '22023');
-    const row = {
-      client_id: values.client_id, product_id: values.product_id || null, name: txt(values.name),
-      description: txt(values.description) || null,
-      pain_points: (values.pain_points || []).map(txt).filter(Boolean),
-      desired_outcomes: (values.desired_outcomes || []).map(txt).filter(Boolean),
-      objections: (values.objections || []).map(txt).filter(Boolean),
-      approved: values.approved !== false, updated_at: nowIso(),
-    };
-    return id ? table('client_audience').update(id, row) : table('client_audience').insert(row);
-  },
-  async deleteAudience(_, id) {
-    await delay(120);
-    if (!canEditDemo()) deny(NO_EDIT);
-    table('client_audience').remove(id);
-  },
-  async saveProductsBulk(tid, rows) {
-    const out = [];
-    for (const r of rows) out.push(await this.saveProduct(tid, null, r));
-    return out;
-  },
-  async saveAudiencesBulk(tid, rows) {
-    const out = [];
-    for (const r of rows) out.push(await this.saveAudience(tid, null, r));
-    return out;
-  },
-  async researchBrand(_, cid, url, screenshots = []) {
-    await delay(420);
-    if (!canEditDemo()) deny(NO_EDIT);
-    const hasShots = Array.isArray(screenshots) && screenshots.length > 0;
-    if (!url && !hasShots) fail('Pegá una URL pública https:// o subí hasta 3 capturas del perfil/feed.', '22023');
-    if (url && !isSafePublicUrl(url)) fail('Pegá una URL pública válida con https://.', '22023');
-    const cl = table('client').get(cid); if (!cl) fail('El cliente no existe o no tenés acceso.', 'P0002');
-    const research = simulateBrandResearch(cl, url || 'https://instagram.com');
-    table('creative_job').insert({ member_id: demoMeId(), client_id: cid, kind: 'research_brand', status: 'done', provider: 'demo', model: 'demo-sim', tokens_in: 820, tokens_out: 1140, error: null });
-    return { research, source_url: url || null, provider: 'demo', model: 'demo-sim' };
-  },
-  async researchProduct(_, cid, productId) {
-    await delay(380);
-    if (!canEditDemo()) deny(NO_EDIT);
-    const cl = table('client').get(cid); if (!cl) fail('El cliente no existe o no tenés acceso.', 'P0002');
-    const pr = table('client_product').get(productId); if (!pr) fail('El producto no existe.', 'P0002');
-    const audiences = simulateProductAudiences(cl, pr);
-    table('creative_job').insert({ member_id: demoMeId(), client_id: cid, kind: 'research_product', status: 'done', provider: 'demo', model: 'demo-sim', tokens_in: 540, tokens_out: 780, error: null });
-    return { audiences, product_id: productId, provider: 'demo', model: 'demo-sim' };
-  },
-  // Estudio Visual (Fase 2) en modo demo
-  async creativeAssets(_, cid) {
-    await delay(100);
-    if (!canViewDemo()) deny(NO_VIEW);
-    return table('creative_asset').list(a => a.client_id === cid);
-  },
-  async saveCreativeAsset(_, id, values) {
-    await delay(140);
-    if (!canEditDemo()) deny(NO_EDIT);
-    const err = assetError(values); if (err) fail(err, '22023');
-    const row = {
-      client_id: values.client_id, kind: values.kind, name: txt(values.name),
-      description: txt(values.description) || null, storage_path: txt(values.storage_path) || null,
-      image_url: txt(values.image_url) || null, tags: (values.tags || []).map(txt).filter(Boolean),
-      active: values.active !== false, updated_at: nowIso(),
-    };
-    return id ? table('creative_asset').update(id, row) : table('creative_asset').insert(row);
-  },
-  async deleteCreativeAsset(_, id) {
-    await delay(120);
-    if (!canEditDemo()) deny(NO_EDIT);
-    table('creative_asset').remove(id);
-  },
-  async uploadAssetImage(_, cid, file) {
-    await delay(150);
-    if (!canEditDemo()) deny(NO_EDIT);
-    const dataUrl = await new Promise((resolve, reject) => {
-      const fr = new FileReader();
-      fr.onload = () => resolve(String(fr.result || ''));
-      fr.onerror = () => reject(new Error('No se pudo leer la imagen.'));
-      fr.readAsDataURL(file);
-    });
-    return { storage_path: `demo/${cid}/${file.name}`, image_url: dataUrl };
-  },
-};
-const api = () => (demo ? demoApi : realApi);
 
 // ---------------------------------------------------------------- textos del editor
 const TEXTS = [

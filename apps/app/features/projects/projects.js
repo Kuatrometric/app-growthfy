@@ -11,117 +11,29 @@
 //    proyectos:fees llegan por la RPC project_money y se suman a cada proyecto. Sin él, ni fee, ni precio, ni tarifa, ni ajustes (quedan en null).
 //  * Editar sin montos (20261223000300_project_edit): con proyectos:edit y sin proyectos:manage el panel edita solo EDIT_FIELDS (nombre,
 //    responsables, fechas y estado) y marca entregables; fee, moneda, horas y ajustes quedan en solo lectura (la base lo cierra igual).
-import { app, emitChange, cfg, demo, db, check, helpers, register, instanceOf, LABELS, CURRENCIES, guardDialog, closeGuarded, focusFirstError, PACE_TEXT, tid, shortcutBlocked, tabFromKey } from '../../js/core.js';
-import { table, requirePerm, delay, clone, fail, deny, demoHas, demoMeId, demoToday, demoSettings } from '../../../../packages/client/src/demo/db.js';
+import { app, emitChange, cfg, helpers, register, instanceOf, LABELS, CURRENCIES, guardDialog, closeGuarded, focusFirstError, PACE_TEXT, shortcutBlocked, tabFromKey } from '../../js/core.js';
 import * as A from '../../../../packages/core/src/agency.js';
-import { agencyProfitability, fetchAll, usage } from '../../../../packages/client/src/queries.js';
 import { adjustApplied } from '../../../../packages/core/src/alerts.js';
+import { api } from '../../../../packages/client/src/projects/index.js';
+import { EDIT, FEES, MANAGE, NAME_MAX, NAME_MIN, VIEW, editFeeOptional, monthName, nextAdjustAfter, normalizeProject, validateDeliverable, validateProject } from '../../../../packages/client/src/projects/model.js';
+export { EDIT_FIELDS, computePeriods, demoApi, feeTramo, isEditPatch, isStatusPatch } from '../../../../packages/client/src/projects/demo.js';
+export { addMonthsDate, editFeeOptional, nextAdjustAfter, normalizeProject, validateDeliverable, validateProject } from '../../../../packages/client/src/projects/model.js';
 
 export { adjustApplied };
-
-const VIEW = 'proyectos:view', EDIT = 'proyectos:edit', MANAGE = 'proyectos:manage', FEES = 'proyectos:fees';
-const { PROJECT_COLS, withMoney, stripMoney } = A;
-const KINDS = ['retainer', 'one_off'], STATUSES = ['active', 'paused', 'done', 'cancelled'], PRICINGS = ['fixed', 'hourly', 'capped'];
-const ROLLOVERS = ['none', 'next_month', 'capped'], ADJUSTS = ['none', 'ipc', 'usd', 'fixed_pct'];
-const NAME_MIN = 2, NAME_MAX = 160;   // 160: el máximo de la base (project_name_len) y del MCP; con menos, un proyecto creado por el MCP no se podía editar
-const pad = n => String(n).padStart(2, '0');
 
 // ================================================================ funciones puras (apps/app/features/projects/projects.test.mjs)
 export { PACE_TEXT };
 
-/** Fecha desplazada n meses conservando el día (31 ene + 1 → 28/29 feb). */
-export function addMonthsDate(d, n) {
-  const day = Number(String(d).slice(8, 10)) || 1, p = A.addMonths(A.periodOf(d), n);
-  return p.slice(0, 8) + pad(Math.min(day, A.daysInPeriod(p)));
-}
 /** Fee sugerido con un porcentaje de ajuste (redondeado a centavos enteros). */
 export const suggestFee = (feeCents, pct) => Math.round((Number(feeCents) || 0) * (1 + (Number(pct) || 0) / 100));
 /** Porcentaje entre dos fees (null si no hay base). */
 export const pctChange = (from, to) => (from ? ((Number(to) - Number(from)) / Number(from)) * 100 : null);
-/** Próxima fecha de ajuste después de aplicar uno que vale desde `effectiveOn`: corre next_adjust_on cada adjust_every_months. */
-export function nextAdjustAfter(p, effectiveOn) {
-  const every = Number(p.adjust_every_months) || 0;
-  if (!every || !p.adjust_index || p.adjust_index === 'none') return p.next_adjust_on ?? null;
-  let next = addMonthsDate(p.next_adjust_on || effectiveOn, every);
-  while (next <= effectiveOn) next = addMonthsDate(next, every);
-  return next;
-}
 /** Minutos → texto para un input de horas: 1200 → «20», 1230 → «20:30». */
 export const minutesToInput = min => (min == null || min === '' ? '' : (Number(min) % 60 ? A.fmtDuration(min) : String(Number(min) / 60)));
 
-/** Reglas del proyecto (las mismas que la base). Recibe la fila con centavos y minutos. Devuelve '' o el texto del error.
- *  `feeOptional`: al editar no se exige fee ni precio si el proyecto ya no lo tenía o si el fee no se toca (el de un mensual cambia con
- *  Ajustes de fee). La base acepta 0 y el MCP (create_project) crea proyectos sin fee: sin esto, esos proyectos no se podían editar. */
-export function validateProject(r, { skipContract = false, internal = false, feeOptional = false } = {}) {
-  const name = String(r.name ?? '').trim();
-  if (!r.client_id) return 'Elegí el cliente.';
-  if (name.length < NAME_MIN) return `El nombre necesita al menos ${NAME_MIN} caracteres.`;
-  if (name.length > NAME_MAX) return `El nombre puede tener hasta ${NAME_MAX} caracteres.`;
-  if (!KINDS.includes(r.kind)) return 'Elegí si es un proyecto mensual o puntual.';
-  if (!STATUSES.includes(r.status)) return 'El estado no es válido.';
-  if (!/^[A-Z]{3}$/.test(r.currency || '')) return 'Elegí la moneda.';
-  if (!r.start_on) return 'Elegí la fecha de inicio.';
-  if (r.end_on && r.end_on < r.start_on) return 'La fecha de fin no puede ser anterior al inicio.';
-  if (['done', 'cancelled'].includes(r.status) && !r.end_on) return 'Para terminar o cancelar el proyecto indicá la fecha de fin.';
-  const hours = r.hours_budget_minutes, fee = Number(r.fee_cents) || 0, rate = Number(r.hourly_rate_cents) || 0;
-  if (hours != null && (!Number.isInteger(hours) || hours < 0)) return 'Las horas tienen que ser un número positivo.';
-  if (fee < 0 || rate < 0) return 'Los montos no pueden ser negativos.';
-  if (r.kind === 'retainer') {
-    if (r.pricing !== 'fixed') return 'Un proyecto mensual siempre tiene fee fijo.';
-    if (fee <= 0 && !feeOptional) return 'Escribí el fee mensual.';
-    if (skipContract) return '';   // cambiar el estado (pausar, terminar, archivar) no revalida rollover ni ajuste: docs/DATA-MODEL.md → «Pausar un proyecto»
-    if (!ROLLOVERS.includes(r.rollover)) return 'Elegí qué pasa con las horas que no se usan.';
-    if (r.rollover !== 'none' && !hours) return 'Para pasar horas al mes siguiente, indicá las horas incluidas por mes.';
-    if (r.rollover === 'capped' && !(Number(r.rollover_cap_minutes) > 0)) return 'Indicá el tope de horas que pasan al mes siguiente.';
-    if (!ADJUSTS.includes(r.adjust_index)) return 'Elegí cómo se ajusta el fee.';
-    if (r.adjust_index !== 'none') {
-      if (!(Number.isInteger(Number(r.adjust_every_months)) && Number(r.adjust_every_months) >= 1 && Number(r.adjust_every_months) <= 24)) return 'Indicá cada cuántos meses se ajusta el fee (de 1 a 24).';
-      if (!r.next_adjust_on) return 'Indicá la fecha del próximo ajuste.';
-      if (r.adjust_index === 'fixed_pct' && !(Number(r.adjust_pct) > 0 && Number(r.adjust_pct) <= 1000)) return 'Indicá el porcentaje de ajuste (mayor que 0).';
-    }
-  } else {
-    if (!PRICINGS.includes(r.pricing)) return 'Elegí cómo se cobra el proyecto.';
-    if (internal) return '';   // horas internas: no se cobra, no lleva precio ni tarifa
-    if (r.pricing === 'fixed' && fee <= 0 && !feeOptional) return 'Escribí el precio total del proyecto.';
-    if (r.pricing !== 'fixed' && rate <= 0) return 'Escribí la tarifa por hora.';
-    if (r.pricing === 'capped' && !hours) return 'Indicá el tope de horas.';
-  }
-  return '';
-}
-
-/** Entregable pactado ({ name, quantity }): '' o el texto del error (las mismas reglas que la base). */
-export function validateDeliverable(r) {
-  const name = String(r?.name ?? '').trim();
-  if (!name) return 'Escribí qué se entrega (por ejemplo «Posteos»).';
-  if (name.length > 120) return 'El nombre puede tener hasta 120 caracteres.';
-  if (!(Number.isInteger(r.quantity) && r.quantity >= 1 && r.quantity <= 9999)) return 'La cantidad tiene que ser un número entre 1 y 9.999.';
-  return '';
-}
 /** Ritmo de los entregables (A.deliverableProgress.pace) → texto y tono de las barras (`pace-ok` / `pace-warn`). */
 export const DELIVERY_TEXT = { done: 'Completo', ok: 'Al día', behind: 'Atrasado' };
 export const deliveryTone = pace => (pace === 'behind' ? 'warn' : 'ok');
-
-/** Al editar, ¿se puede guardar sin fee? Sí si el patch no toca el fee o si el proyecto ya estaba sin fee (lo dejó así el MCP); no si se lo sacan. */
-export const editFeeOptional = (cur, patch) => !('fee_cents' in (patch || {})) || !(Number(cur?.fee_cents) > 0);
-
-/** ¿El patch solo cambia el estado o el archivo del proyecto? (entonces no se revalidan rollover ni ajuste). */
-export const isStatusPatch = patch => Object.keys(patch || {}).length > 0 && Object.keys(patch).every(k => ['status', 'end_on', 'archived_at'].includes(k));
-
-/** Limpia los campos que no aplican al tipo y a la modalidad (así la base no guarda datos contradictorios). */
-export function normalizeProject(r) {
-  const x = { ...r, name: String(r.name ?? '').trim() };
-  if (x.kind === 'retainer') {
-    Object.assign(x, { pricing: 'fixed', hourly_rate_cents: null });
-    if (x.rollover !== 'capped') x.rollover_cap_minutes = null;
-    if (x.adjust_index === 'none') Object.assign(x, { adjust_every_months: null, adjust_pct: null, next_adjust_on: null });
-    else if (x.adjust_index !== 'fixed_pct') x.adjust_pct = null;
-  } else {
-    Object.assign(x, { rollover: 'none', rollover_cap_minutes: null, adjust_index: 'none', adjust_every_months: null, adjust_pct: null, next_adjust_on: null });
-    if (x.pricing === 'fixed') x.hourly_rate_cents = null;
-    else x.fee_cents = 0;
-  }
-  return x;
-}
 
 /** Fila de proyecto → borrador del formulario (textos). */
 export function draftFrom(p) {
@@ -158,10 +70,6 @@ const FIELD_HINTS = [[/cliente/, 'client_id'], [/nombre/, 'name'], [/moneda/, 'c
   [/próximo ajuste/, 'next_adjust_on'], [/porcentaje/, 'adjust_pct']];
 const fieldOf = msg => FIELD_HINTS.find(([re]) => re.test(msg))?.[1] || '';
 
-/** Lo que se cambia con proyectos:edit sin proyectos:manage: las mismas columnas que private.project_edit_columns() en la base. */
-export const EDIT_FIELDS = ['name', 'owner_id', 'co_owner_id', 'status', 'start_on', 'end_on'];
-/** ¿El patch toca solo EDIT_FIELDS? (lo que puede guardar quien edita sin montos). */
-export const isEditPatch = patch => Object.keys(patch || {}).length > 0 && Object.keys(patch).every(k => EDIT_FIELDS.includes(k));
 /** Borrador → patch de quien edita sin montos: nombre, responsables y fechas (el estado va por su diálogo). Mismas reglas que validateProject
  *  para esos campos; `status` es el estado actual (terminado o cancelado piden fecha de fin). Devuelve { row } o { error, field }. */
 export function editRowFromDraft(d, { status = d.status } = {}) {
@@ -219,13 +127,6 @@ export function periodWindow(p, today, n = 6) {
   let from = A.addMonths(to, -(n - 1)); if (from < start) from = start;
   return from > to ? [] : A.periodsBetween(from, to).reverse();
 }
-/**
- * Meses de un retainer con la misma forma que la RPC retainer_periods: { period, fee_cents, included, rollover_in, used, invoice_id }.
- * billed: { [period]: invoice_id } (líneas `fee` en facturas no anuladas).
- */
-export function computePeriods(p, periods, entries, fees, billed = {}) {
-  return periods.map(per => { const r = A.retainerPeriod(p, per, entries, { fees }); return { period: per, fee_cents: r.fee_cents, included: r.included, rollover_in: r.rollover_in, used: r.used, invoice_id: billed[per] || null }; });
-}
 /** Fila de la RPC (o de computePeriods) → fila para mostrar, con consumo y ritmo calculados por A.retainerPeriod. */
 export function periodView(p, row, { today, warnPct = 80, critPct = 100 } = {}) {
   const available = (Number(row.included) || 0) + (Number(row.rollover_in) || 0), used = Number(row.used) || 0;
@@ -250,21 +151,7 @@ export function suggestedEffective(p, fees, today) {
   if (last && eff <= A.periodOf(last)) eff = A.addMonths(A.periodOf(last), 1);
   return eff;
 }
-const monthName = per => new Intl.DateTimeFormat('es-AR', { month: 'long', year: 'numeric', timeZone: 'UTC' }).format(A.dayNum(per) * 864e5);
 
-/**
- * Tramo del fee de un mensual que corrige «Corregir fee» (las mismas reglas que public.correct_project_fee): el de `feeId` o, sin él, el
- * vigente hoy (si el retainer todavía no empezó, el primero). Devuelve { fee_id, from, to, old_cents } (`to`: último mes del tramo, o null si
- * sigue) o null si no hay tramos.
- */
-export function feeTramo(p, fees, today, feeId = null) {
-  const mine = fees.filter(f => f.project_id === p.id).sort((a, b) => a.effective_on.localeCompare(b.effective_on));
-  const cur = [A.periodOf(today), A.periodOf(p.start_on)].sort().pop();
-  const f = feeId ? mine.find(x => x.id === feeId) : [...mine].reverse().find(x => x.effective_on <= cur) || mine[0];
-  if (!f) return null;
-  const next = mine.find(x => x.effective_on > f.effective_on);
-  return { fee_id: f.id, from: f.effective_on, to: next ? A.addMonths(next.effective_on, -1) : null, old_cents: Number(f.fee_cents) || 0 };
-}
 /** Una línea para la interfaz: desde cuándo rige una corrección y qué pasa con lo ya facturado. `r`: respuesta (o vista previa) de correctFee. */
 export function correctionScope(r) {
   if (!r) return '';
@@ -298,254 +185,6 @@ export function moneyPatch(patch, cur) {
   for (const k of ['currency', 'fee_cents', 'hourly_rate_cents']) if (k in out && (out[k] ?? null) === (cur?.[k] ?? null)) delete out[k];
   return out;
 }
-
-// ================================================================ API real (Supabase)
-const realApi = {
-  async list(today) {
-    const t = tid(), prev = A.addMonths(A.periodOf(today), -1);
-    const money = app().has(FEES);
-    const [projects, clients, members, fees, recent, amounts] = await Promise.all([
-      db.from('project').select(PROJECT_COLS).eq('tenant_id', t).order('name').then(check),
-      db.from('client').select('id, name, currency, is_internal, status, archived_at').eq('tenant_id', t).order('name').then(check),
-      db.from(app().memberTable).select('id, name, active').eq('tenant_id', t).eq('kind', 'human').order('name').then(check),   // sin los agentes de IA
-      money ? fetchAll(() => db.from('project_fee').select('id, project_id, effective_on, fee_cents, reason').eq('tenant_id', t).order('effective_on').order('id')) : [],
-      usage(prev, A.periodEnd(A.periodOf(today))),
-      money ? db.rpc('project_money').then(check) : null,
-    ]);
-    // puntuales: también las horas anteriores al mes pasado (el presupuesto es de todo el proyecto)
-    const oneOff = projects.filter(p => p.kind === 'one_off' && !p.archived_at && A.periodOf(p.start_on) < prev);
-    const first = oneOff.map(p => A.periodOf(p.start_on)).sort()[0];
-    const older = oneOff.length ? await usage(first, A.addDays(prev, -1), oneOff.map(p => p.id)) : [];
-    return { projects: withMoney(projects, amounts), clients, members, fees, entries: [...recent, ...older] };
-  },
-  async count() {
-    const { count, error } = await db.from('project').select('id, client!inner(is_internal)', { count: 'exact', head: true })
-      .eq('tenant_id', tid()).eq('status', 'active').is('archived_at', null).eq('client.is_internal', false);
-    if (error) throw error; return count;
-  },
-  async create(row) { return this.money(check(await db.from('project').insert({ ...row, tenant_id: tid() }).select(PROJECT_COLS).single())); },   // el trigger crea el primer project_fee
-  async update(id, patch) { return this.money(check(await db.from('project').update(patch).eq('tenant_id', tid()).eq('id', id).select(PROJECT_COLS).single())); },
-  /** El proyecto recién guardado con sus montos (si se pueden ver). */
-  async money(p) { return withMoney([p], app().has(FEES) ? check(await db.rpc('project_money', { p_ids: [p.id] })) : null)[0]; },
-  async setArchived(id, archived) { return this.update(id, { archived_at: archived ? new Date().toISOString() : null }); },
-  async remove(id) { check(await db.from('project').delete().eq('tenant_id', tid()).eq('id', id).select('id').single()); },   // horas, gastos o facturas lo frenan (23503)
-  async applyAdjustment(id, effective_on, fee_cents, reason) {
-    check(await db.rpc('apply_fee_adjustment', { p_project_id: id, p_effective_on: effective_on, p_fee_cents: fee_cents, p_reason: reason }));
-  },
-  /** Corrige un monto mal cargado (no es un ajuste): public.correct_project_fee. Con `dry` solo devuelve qué cambiaría. */
-  async correctFee(id, fee_cents, fee_id = null, note = '', dry = false) {
-    return check(await db.rpc('correct_project_fee', { p_project_id: id, p_fee_cents: fee_cents, p_fee_id: fee_id, p_note: note || null, p_dry_run: dry }));
-  },
-  async corrections(id) {
-    if (!app().has(FEES)) return [];
-    const q = cols => db.from('project_fee_correction').select('id, fee_id, field, effective_on, old_cents, new_cents, note, member_id, created_at' + cols)
-      .eq('tenant_id', tid()).eq('project_id', id).order('created_at', { ascending: false }).limit(50);
-    const r = await q(', old_currency, new_currency');   // sin la migración 20261222000200, sin la moneda de cada valor
-    return check(r.error ? await q('') : r);
-  },
-  async fees(id) { if (!app().has(FEES)) return []; return check(await db.from('project_fee').select('*').eq('tenant_id', tid()).eq('project_id', id).order('effective_on', { ascending: false })); },
-  async periods(p, periods) {
-    if (!periods.length) return [];
-    const rows = check(await db.rpc('retainer_periods', { p_project_id: p.id, p_from: periods[periods.length - 1], p_to: periods[0] })) || [];
-    return rows.map(r => (typeof r === 'string' ? JSON.parse(r) : r)).map(r => ({ period: String(r.period).slice(0, 10), fee_cents: r.fee_cents == null ? null : Number(r.fee_cents),
-      included: Number(r.included ?? 0), rollover_in: Number(r.rollover_in ?? 0), used: Number(r.used ?? 0), invoice_id: r.invoice_id ?? null }))
-      .sort((a, b) => b.period.localeCompare(a.period));
-  },
-  /** Entregables pactados y lo entregado por mes. Sin la migración 20261125 (o sin permiso) la lista sigue andando sin entregables. */
-  async deliverables() {
-    try {
-      const t = tid();
-      const [deliverables, logs] = await Promise.all([
-        fetchAll(() => db.from('project_deliverable').select('id, project_id, name, quantity, position').eq('tenant_id', t).order('position').order('id')),
-        fetchAll(() => db.from('deliverable_log').select('id, deliverable_id, period, done').eq('tenant_id', t).order('period').order('id')),
-      ]);
-      return { deliverables, logs };
-    } catch (_) { return { deliverables: [], logs: [] }; }
-  },
-  async saveDeliverable({ id, ...row }) {
-    return id ? check(await db.from('project_deliverable').update(row).eq('tenant_id', tid()).eq('id', id).select().single())
-      : check(await db.from('project_deliverable').insert({ ...row, tenant_id: tid() }).select().single());
-  },
-  async removeDeliverable(id) { check(await db.from('project_deliverable').delete().eq('tenant_id', tid()).eq('id', id).select('id').single()); },   // lo entregado se borra en cascada
-  async setDone(id, period, done) { return check(await db.rpc('set_deliverable_done', { p_deliverable_id: id, p_period: period, p_done: done })); },
-  async monthEntries(id, period) { return usage(period, A.periodEnd(period), [id]); },
-  async openTasks(id) {
-    return check(await db.from('task').select('id, title, status, priority, end_date, assigned_to').eq('tenant_id', tid()).eq('project_id', id).neq('status', 'done').order('end_date').limit(100));
-  },
-  async finance(p, from) {
-    return agencyProfitability(from, app().today, { projectId: p.id });
-  },
-};
-
-// ================================================================ API de la demo (mismas reglas y mensajes)
-const light = e => ({ project_id: e.project_id, member_id: e.member_id, date: e.date, minutes: e.minutes, billable: e.billable });
-export const demoApi = {
-  async list() {
-    await delay(260); requirePerm(VIEW, 'No tenés permiso para ver proyectos.');
-    const money = demoHas(FEES);
-    return {
-      projects: table('project').list().sort((a, b) => a.name.localeCompare(b.name)).map(p => (money ? p : stripMoney(p))),
-      clients: table('client').list().map(c => ({ id: c.id, name: c.name, currency: c.currency, is_internal: c.is_internal, status: c.status, archived_at: c.archived_at })),
-      members: table('member').list(m => m.kind !== 'ai').map(m => ({ id: m.id, name: m.name, active: m.active })),
-      fees: money ? table('project_fee').list() : [],
-      entries: table('time_entry').rows().map(light),
-    };
-  },
-  async count() {
-    const internal = new Set(table('client').rows().filter(c => c.is_internal).map(c => c.id));
-    return table('project').rows().filter(p => p.status === 'active' && !p.archived_at && !internal.has(p.client_id)).length;
-  },
-  checkRefs(row) {
-    const c = table('client').get(row.client_id);
-    if (!c) fail('El cliente no existe o no tenés acceso.', 'P0002');
-    if (c.archived_at) fail('El cliente está archivado: restauralo antes de sumarle proyectos.');
-    for (const id of A.projectOwnerIds(row)) if (!table('member').get(id)) fail('La persona responsable no existe.', 'P0002');
-  },
-  async create(row) {
-    await delay(); requirePerm(MANAGE, 'No tenés permiso para crear proyectos.');
-    const r = normalizeProject({ status: 'active', archived_at: null, co_owner_id: null, ...row, ...A.normalizeOwners(row.owner_id, row.co_owner_id) }), err = validateProject(r, { internal: !!table('client').get(r.client_id)?.is_internal }); if (err) fail(err);
-    this.checkRefs(r);
-    const p = table('project').insert(r);
-    if (p.kind === 'retainer') table('project_fee').insert({ project_id: p.id, effective_on: A.periodOf(p.start_on), fee_cents: p.fee_cents, reason: 'alta' });   // en la base lo hace un trigger
-    return p;
-  },
-  async update(id, patch, msg = 'No tenés permiso para editar proyectos.') {
-    await delay();
-    if (!demoHas(MANAGE)) {   // proyectos:edit: solo lo no económico (en la base: RLS module_update + disparador y_project_edit_scope)
-      requirePerm(EDIT, msg);
-      if (!isEditPatch(patch)) deny('Solo podés cambiar el nombre, los responsables, las fechas y el estado del proyecto. El fee, la moneda, las horas y los ajustes los cambia quien administra proyectos.');
-    }
-    const cur = table('project').get(id); if (!cur) fail('El proyecto no existe o no tenés acceso.', 'P0002');
-    if (patch.kind && patch.kind !== cur.kind) fail('No se puede cambiar el tipo de un proyecto que ya existe. Creá uno nuevo.');
-    const r = normalizeProject({ ...cur, ...patch });
-    Object.assign(r, A.normalizeOwners(r.owner_id, r.co_owner_id));   // en la base: disparador a_project_owners
-    const err = validateProject(r, { skipContract: isStatusPatch(patch), internal: !!table('client').get(r.client_id)?.is_internal, feeOptional: editFeeOptional(cur, patch) }); if (err) fail(err);
-    this.checkRefs(r);
-    // en la base: b_project_money_edit (moneda, fee o precio piden proyectos:fees; el fee de un mensual corrige el tramo vigente)
-    const money = r.currency !== cur.currency || (r.fee_cents ?? null) !== (cur.fee_cents ?? null) || (cur.kind === 'one_off' && (r.hourly_rate_cents ?? null) !== (cur.hourly_rate_cents ?? null));
-    if (money && !demoHas(FEES)) fail(r.currency !== cur.currency ? 'No tenés permiso para cambiar la moneda del proyecto.' : 'No tenés permiso para ver ni corregir fees.', '42501');
-    if (money && cur.archived_at && r.archived_at) fail('El proyecto está archivado: restauralo para corregir el fee o la moneda.');
-    if (cur.kind === 'retainer' && (r.fee_cents ?? null) !== (cur.fee_cents ?? null)) {
-      const t = feeTramo(cur, table('project_fee').list(f => f.project_id === id), demoToday());
-      if (t) {
-        table('project_fee').update(t.fee_id, { fee_cents: r.fee_cents });
-        table('project_fee_correction').insert({ project_id: id, fee_id: t.fee_id, field: 'fee_cents', effective_on: t.from, old_cents: t.old_cents, new_cents: r.fee_cents, note: null, member_id: demoMeId(),
-          old_currency: cur.currency, new_currency: r.currency });
-      } else table('project_fee').insert({ project_id: id, effective_on: A.periodOf(r.start_on), fee_cents: r.fee_cents, reason: 'alta' });
-    }
-    if (cur.kind === 'one_off') for (const f of ['fee_cents', 'hourly_rate_cents']) if ((r[f] ?? null) !== (cur[f] ?? null))   // en la base: z_project_fee_correction_log
-      table('project_fee_correction').insert({ project_id: id, fee_id: null, field: f, effective_on: null, old_cents: cur[f] ?? null, new_cents: r[f] ?? null, note: null, member_id: demoMeId(),
-        old_currency: cur.currency, new_currency: r.currency });
-    if (r.currency !== cur.currency && (r.fee_cents ?? null) === (cur.fee_cents ?? null) && (r.hourly_rate_cents ?? null) === (cur.hourly_rate_cents ?? null))
-      table('project_fee_correction').insert({ project_id: id, fee_id: null, field: 'currency', effective_on: null, old_cents: null, new_cents: null, note: null, member_id: demoMeId(),
-        old_currency: cur.currency, new_currency: r.currency });
-    return table('project').update(id, r);
-  },
-  async setArchived(id, archived) { return this.update(id, { archived_at: archived ? new Date().toISOString() : null }, 'No tenés permiso para archivar proyectos.'); },
-  async remove(id) {
-    await delay(150); requirePerm(MANAGE, 'No tenés permiso para eliminar proyectos.');
-    if (!table('project').get(id)) fail('El proyecto no existe o no tenés acceso.', 'P0002');
-    if (['time_entry', 'expense', 'invoice_line'].some(t => { try { return table(t).list(x => x.project_id === id).length; } catch { return 0; } })) fail('Tiene datos asociados', '23503');
-    table('project_deliverable').list(d => d.project_id === id).forEach(d => { table('deliverable_log').list(l => l.deliverable_id === d.id).forEach(l => table('deliverable_log').remove(l.id)); table('project_deliverable').remove(d.id); });
-    ['project_fee', 'task', 'allocation'].forEach(t => { try { table(t).list(x => x.project_id === id).forEach(x => table(t).remove(x.id)); } catch {} });   // en la base: ON DELETE CASCADE
-    try { table('content_item').list(x => x.project_id === id).forEach(x => table('content_item').update(x.id, { project_id: null })); } catch {}
-    table('project').remove(id);
-  },
-  async applyAdjustment(id, effective_on, fee_cents, reason) {
-    await delay(); requirePerm(MANAGE, 'No tenés permiso para ajustar fees.');
-    const p = table('project').get(id); if (!p) fail('El proyecto no existe o no tenés acceso.', 'P0002');
-    if (p.kind !== 'retainer') fail('Solo los proyectos mensuales tienen ajustes de fee.');
-    if (!(Number.isInteger(fee_cents) && fee_cents > 0)) fail('Escribí el fee nuevo.');
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(effective_on || '')) fail('Elegí desde qué mes vale el ajuste.');
-    const eff = A.periodOf(effective_on);
-    if (table('project_fee').list(f => f.project_id === id && A.periodOf(f.effective_on) === eff).length)
-      fail(`Ya hay un fee desde ${monthName(eff)}: un ajuste empieza en un mes sin fee. Para arreglar un monto mal cargado, usá «Corregir fee».`);
-    // todo o nada: se valida antes y después se escribe
-    table('project_fee').insert({ project_id: id, effective_on: eff, fee_cents, reason: String(reason || '').trim() || 'ajuste' });
-    table('project').update(id, { fee_cents: A.feeFor(p, A.periodOf(demoToday()), table('project_fee').list(f => f.project_id === id)), next_adjust_on: nextAdjustAfter(p, eff) });
-  },
-  async correctFee(id, fee_cents, fee_id = null, note = '', dry = false) {
-    await delay(); requirePerm(MANAGE, 'No tenés permiso para corregir fees.'); requirePerm(FEES, 'No tenés permiso para ver ni corregir fees.');
-    const p = table('project').get(id); if (!p) fail('El proyecto no existe o no tenés acceso.', 'P0002');
-    if (p.archived_at) fail('El proyecto está archivado: restauralo para corregir el fee.');
-    if (!(Number.isInteger(fee_cents) && fee_cents >= 0)) fail('El fee tiene que ser un importe de 0 o más.', '22023');
-    const n = String(note || '').trim(); if (n.length > 200) fail('La nota puede tener hasta 200 caracteres.', '22023');
-    const inv = new Map(table('invoice').list().map(i => [i.id, i])), live = l => l.project_id === id && inv.get(l.invoice_id) && inv.get(l.invoice_id).status !== 'void';
-    const invoices = new Set(table('invoice_line').list(live).map(l => l.invoice_id)).size;
-    let r;
-    if (p.kind === 'retainer') {
-      const t = feeTramo(p, table('project_fee').list(f => f.project_id === id), demoToday(), fee_id);
-      if (!t) fail('Ese tramo del fee no es de este proyecto.', 'P0002');
-      const next = t.to ? A.addMonths(t.to, 1) : null;
-      const billed = new Set(table('invoice_line').list(l => live(l) && l.kind === 'fee' && l.period >= t.from && (!next || l.period < next)).map(l => l.period)).size;
-      r = { project_id: id, kind: 'retainer', field: 'fee_cents', ...t, new_cents: fee_cents, billed, invoices, currency: p.currency, dry_run: dry };
-    } else {
-      const field = p.pricing === 'fixed' ? 'fee_cents' : 'hourly_rate_cents';
-      r = { project_id: id, kind: p.kind, field, fee_id: null, from: p.start_on, to: null, old_cents: p[field] ?? null, new_cents: fee_cents,
-        billed: invoices, invoices, currency: p.currency, dry_run: dry };
-    }
-    if (dry) return r;
-    if (fee_cents === r.old_cents) fail(r.field === 'hourly_rate_cents' ? 'La tarifa nueva es igual a la actual.' : 'El fee nuevo es igual al actual.');
-    if (p.kind === 'retainer') {
-      table('project_fee').update(r.fee_id, { fee_cents });
-      table('project').update(id, { fee_cents: A.feeFor(p, [A.periodOf(demoToday()), A.periodOf(p.start_on)].sort().pop(), table('project_fee').list(f => f.project_id === id)) });
-    } else table('project').update(id, { [r.field]: fee_cents });
-    table('project_fee_correction').insert({ project_id: id, fee_id: r.fee_id, field: r.field, effective_on: p.kind === 'retainer' ? r.from : null, old_cents: r.old_cents,
-      new_cents: fee_cents, note: n || null, member_id: demoMeId(), old_currency: p.currency, new_currency: p.currency });
-    return r;
-  },
-  async corrections(id) {
-    await delay(80); if (!demoHas(FEES)) return [];
-    return table('project_fee_correction').list(x => x.project_id === id).sort((a, b) => b.created_at.localeCompare(a.created_at));
-  },
-  async fees(id) { await delay(120); if (!demoHas(FEES)) return []; return table('project_fee').list(f => f.project_id === id).sort((a, b) => b.effective_on.localeCompare(a.effective_on)); },
-  async periods(p, periods, fees) {
-    await delay(160);
-    const voided = new Set(table('invoice').rows().filter(i => i.status === 'void').map(i => i.id)), billed = {};
-    for (const l of table('invoice_line').rows()) if (l.project_id === p.id && l.kind === 'fee' && l.period && !voided.has(l.invoice_id)) billed[l.period] = l.invoice_id;
-    const full = table('project').get(p.id) || p, rows = computePeriods(full, periods, table('time_entry').rows().filter(e => e.project_id === p.id).map(light), table('project_fee').list(f => f.project_id === p.id), billed);
-    return demoHas(FEES) ? rows : rows.map(r => ({ ...r, fee_cents: null }));   // como retainer_periods sin proyectos:fees
-  },
-  async deliverables() { await delay(60); return { deliverables: clone(table('project_deliverable').list()), logs: clone(table('deliverable_log').list()) }; },
-  async saveDeliverable({ id, ...row }) {
-    await delay(); requirePerm(MANAGE, 'No tenés permiso para cambiar los entregables.');
-    const r = { ...row, name: String(row.name ?? '').trim() }, err = validateDeliverable(r); if (err) fail(err);
-    if (!table('project').get(r.project_id)) fail('El proyecto no existe o no tenés acceso.', 'P0002');
-    if (id && !table('project_deliverable').get(id)) fail('El entregable no existe o no tenés acceso.', 'P0002');
-    return id ? table('project_deliverable').update(id, r) : table('project_deliverable').insert(r);
-  },
-  async removeDeliverable(id) {
-    await delay(150); requirePerm(MANAGE, 'No tenés permiso para cambiar los entregables.');
-    if (!table('project_deliverable').get(id)) fail('El entregable no existe o no tenés acceso.', 'P0002');
-    table('deliverable_log').list(l => l.deliverable_id === id).forEach(l => table('deliverable_log').remove(l.id));   // en la base: ON DELETE CASCADE
-    table('project_deliverable').remove(id);
-  },
-  async setDone(id, period, done) {
-    await delay(100);
-    const d = table('project_deliverable').get(id); if (!d) fail('El entregable no existe o no tenés acceso.', 'P0002');
-    if (!(demoHas(MANAGE) || demoHas(EDIT) || A.isProjectOwner(table('project').get(d.project_id), demoMeId()))) deny('No tenés permiso para marcar entregables de este proyecto.');
-    if (!period) fail('Elegí el mes.');
-    if (!(Number.isInteger(done) && done >= 0 && done <= 99999)) fail('La cantidad entregada tiene que ser un número entre 0 y 99.999.');
-    const per = A.periodOf(period), row = table('deliverable_log').list(l => l.deliverable_id === id && l.period === per)[0];
-    if (!done) { if (row) table('deliverable_log').remove(row.id); return 0; }
-    if (row) table('deliverable_log').update(row.id, { done, updated_at: new Date().toISOString() });
-    else table('deliverable_log').insert({ deliverable_id: id, period: per, done, updated_at: new Date().toISOString() });
-    return done;
-  },
-  async monthEntries(id, period) { await delay(120); const end = A.periodEnd(period); return table('time_entry').list(e => e.project_id === id && e.date >= period && e.date <= end).map(light); },
-  async openTasks(id) { await delay(120); return table('task').list(t => t.project_id === id && t.status !== 'done').sort((a, b) => (a.end_date || '').localeCompare(b.end_date || '')); },
-  async finance(p, from, fees) {
-    await delay(160);
-    if (!demoHas('finanzas:view') || !demoHas(FEES)) fail('No tenés permiso para ver la rentabilidad.', '42501');
-    const today = app().today, { currency: base, report_currency } = demoSettings(), currency = cfg.REPORT_CURRENCY || report_currency;
-    const ctx = { today, base, projectOnly: true, fees, rates: table('fx_rate').list(),
-      entries: table('time_entry').list(e => e.project_id === p.id),
-      expenses: table('expense').list(x => x.project_id === p.id && x.date >= from) };
-    const months = A.periodsBetween(from, A.periodOf(today)).map(period => ({ period, ...A.profitabilityToDate([p], period, currency, ctx) }));
-    return A.profitWindow({ currency, months });
-  },
-};
-const api = () => (demo ? demoApi : realApi);
 
 // ================================================================ componente
 const EMPTY_DET = () => ({ loading: false, error: '', periods: [], fees: [], corrections: [], scope: null, month: [], tasks: [], profit: [], profitTotal: null, missingRates: [], currency: cfg.REPORT_CURRENCY, financeError: '' });
