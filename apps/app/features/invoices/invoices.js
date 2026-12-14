@@ -3,30 +3,18 @@
 // expense, fx_rate y las RPC save_invoice_draft, issue_invoice, void_invoice, invoice_from_period, record_payment, delete_payment).
 // Factura electrónica de ARCA (docs/ARCA.md): «Emitir en ARCA» pide el CAE con la Edge Function `arca`; la carga manual del CAE sigue
 // disponible como alternativa.
-import { app, emitChange, cfg, demo, db, check, helpers, register, instanceOf, LABELS, guardDialog, closeGuarded, focusFirstError, tid, pickCols, shortcutBlocked, downloadFile, functionError, isDenied } from '../../js/core.js';
-import { table, requirePerm, delay, fail, demoToday, demoSettings } from '../../../../packages/client/src/demo/db.js';
+import { app, emitChange, cfg, helpers, register, instanceOf, LABELS, guardDialog, closeGuarded, focusFirstError, shortcutBlocked, downloadFile, isDenied } from '../../js/core.js';
 import * as A from '../../../../packages/core/src/agency.js';
-import { fetchAll } from '../../../../packages/client/src/queries.js';
 import { docAgency, pageFooterCss, preloadImage } from '../../../../packages/core/src/proposals.js';
 import { brandMark, contactLines, clientLineText } from '../../../../packages/core/src/brand.js';
 import * as ARCA from '../../../../packages/core/src/arca.js';
 import { textOrNull } from '../../../../packages/core/src/text.js';
+import { api } from '../../../../packages/client/src/invoices/index.js';
+import { MANAGE, NO_PERM, VIEW, arcaConfigErrors, arcaPosFor, arcaState, base, defaultFiscal, draftFieldErrors, duplicatedPeriod, entityErrors, feeDescription, isMissingColumn, isPeriodBilled, needsCreditNote, paymentFieldErrors, periodLabel } from '../../../../packages/client/src/invoices/model.js';
+export { realApi } from '../../../../packages/client/src/invoices/real.js';
+export { demoApi, draftError, paymentError } from '../../../../packages/client/src/invoices/demo.js';
+export { arcaConfigErrors, arcaPosFor, arcaState, defaultFiscal, draftFieldErrors, duplicatedPeriod, entityErrors, feeDescription, isMissingColumn, isPeriodBilled, needsCreditNote, paymentFieldErrors, periodLabel } from '../../../../packages/client/src/invoices/model.js';
 
-const VIEW = 'facturacion:view', MANAGE = 'facturacion:manage';
-const NO_PERM = 'No tenés permiso para facturar.';
-const base = () => cfg.CURRENCY || 'ARS';
-
-// ---------------------------------------------------------------- funciones puras (apps/app/features/invoices/billing.test.mjs)
-/**
- * Comprobante y alícuota por defecto según la condición fiscal del cliente (y la de la agencia).
- * Exterior → E sin IVA. Agencia monotributista o exenta → C sin IVA. Agencia RI: cliente RI → A 21 %; monotributo, exento o consumidor final → B 21 %.
- */
-export function defaultFiscal(clientTax, agencyTax = 'RI') {
-  if (clientTax === 'EXTERIOR') return { fiscal_type: 'E', tax_pct: 0 };
-  if (agencyTax === 'MONO' || agencyTax === 'EXENTO') return { fiscal_type: 'C', tax_pct: 0 };
-  if (clientTax === 'RI') return { fiscal_type: 'A', tax_pct: 21 };
-  return { fiscal_type: 'B', tax_pct: 21 };
-}
 /** Alícuota que corresponde al cambiar el tipo de comprobante (null = dejar la que está). */
 export const taxForType = (type, current) => (type === 'E' || type === 'C') ? 0 : (type === 'A' || type === 'B') ? (Number(current) ? Number(current) : 21) : null;
 
@@ -35,18 +23,6 @@ export function parseQty(v) {
   const s = String(v ?? '').trim().replace(',', '.');
   if (!s) return null;
   const n = Number(s); return Number.isFinite(n) ? n : null;
-}
-
-const monthFmt = new Intl.DateTimeFormat('es-AR', { month: 'long', year: 'numeric', timeZone: 'UTC' });
-/** '2026-11-01' → «noviembre 2026». */
-export const periodLabel = p => p ? monthFmt.format(A.dayNum(p) * 864e5).replace(' de ', ' ') : '';
-/** Descripción de la línea de fee de un retainer: «Social + Ads — noviembre 2026». */
-export const feeDescription = (project, period) => `${project.name} — ${periodLabel(period)}`;
-
-/** ¿Ese mes de ese proyecto ya tiene una línea de fee en una factura no anulada? */
-export function isPeriodBilled(projectId, period, lines, invoices) {
-  const st = new Map((invoices || []).map(i => [i.id, i.status]));
-  return (lines || []).some(l => l.kind === 'fee' && l.project_id === projectId && l.period === period && st.has(l.invoice_id) && st.get(l.invoice_id) !== 'void');
 }
 
 /**
@@ -83,65 +59,8 @@ export function pendingExpenses({ expenses = [], clients = [] }) {
 export const expenseLine = x => ({ description: `Re-facturación: ${x.description}${x.supplier ? ' (' + x.supplier + ')' : ''}`, quantity: 1, unit_cents: Number(x.amount_cents) || 0,
   amount_cents: Number(x.amount_cents) || 0, kind: 'expense', project_id: x.project_id || null, period: null, expense_id: x.id });
 
-/** Validación de un cobro por campo (los mismos textos que record_payment): { status, amount, date, fx }. */
-export function paymentFieldErrors({ status, amount_cents, balance_cents, date, issue_date, fx_rate, currency, baseCurrency }) {
-  const e = {};
-  if (status !== 'issued') { e.status = status === 'paid' ? 'La factura ya está cobrada por completo.' : 'Solo se pueden registrar cobros de facturas emitidas.'; return e; }
-  if (amount_cents == null || !(amount_cents > 0)) e.amount = 'El importe del cobro tiene que ser mayor a cero.';
-  else if (amount_cents > balance_cents) e.amount = 'El cobro supera el saldo de la factura.';
-  if (!date) e.date = 'Elegí la fecha del cobro.';
-  else if (issue_date && date < issue_date) e.date = 'La fecha del cobro no puede ser anterior a la emisión de la factura.';
-  if (currency !== baseCurrency && !(Number(fx_rate) > 0)) e.fx = `Falta el tipo de cambio de ${currency} del día del cobro: cargalo a mano.`;
-  return e;
-}
-/** Validación de un cobro. Devuelve el primer mensaje o ''. */
-export const paymentError = args => Object.values(paymentFieldErrors(args))[0] || '';
-
-/**
- * Validación de un borrador por campo. Devuelve { client, currency, tax, due, lines, total, l<i>_description, l<i>_qty, l<i>_unit, l<i>_project, l<i>_month }
- * (solo las claves con error, en el orden en que se muestran). `draftError` devuelve el primer mensaje.
- */
-export function draftFieldErrors(f, { issuing = false } = {}) {
-  const e = {};
-  if (!f.client_id) e.client = 'Elegí el cliente.';
-  if (!/^[A-Z]{3}$/.test(f.currency || '')) e.currency = 'Elegí la moneda.';
-  const tax = Number(f.tax_pct);
-  if (!Number.isFinite(tax) || tax < 0 || tax > 100) e.tax = 'La alícuota de IVA tiene que estar entre 0 y 100.';
-  if (f.issue_date && f.due_date && f.due_date < f.issue_date) e.due = 'El vencimiento no puede ser anterior a la emisión.';
-  for (const [i, l] of (f.lines || []).entries()) {
-    const n = `Línea ${i + 1}: `;
-    if (!String(l.description || '').trim()) e[`l${i}_description`] = n + 'escribí la descripción.';
-    if (l.quantity == null || !(l.quantity > 0)) e[`l${i}_qty`] = n + 'la cantidad tiene que ser mayor a cero.';
-    if (l.unit_cents == null || l.unit_cents < 0) e[`l${i}_unit`] = n + 'revisá el precio unitario.';
-    if (l.kind === 'fee' && !l.project_id) e[`l${i}_project`] = n + 'elegí el proyecto del mes facturado.';
-    if (l.kind === 'fee' && !l.period) e[`l${i}_month`] = n + 'elegí el mes facturado.';
-  }
-  if (issuing) {
-    if (!(f.lines || []).length) e.lines = 'Agregá al menos una línea antes de emitir.';
-    else if (!(A.invoiceTotals(f.lines, f.tax_pct).total_cents > 0)) e.total = 'El total tiene que ser mayor a cero para emitir.';
-  }
-  return e;
-}
-/** Validación de un borrador antes de guardarlo o emitirlo. Devuelve el primer mensaje o ''. */
-export const draftError = (f, opts) => Object.values(draftFieldErrors(f, opts))[0] || '';
 /** Datos del emisor que salen en la hoja de la factura (migración 20261205000100): se mandan a la base solo si cambiaron. */
 export const ISSUER_KEYS = ['gross_income', 'activity_start'];
-/**
- * Errores de la ficha de una entidad facturadora, por campo: { name, cuit, gross_income, activity_start }. El CUIT es opcional pero, si está, tiene que
- * ser válido. Ingresos Brutos (hasta 40 caracteres) e inicio de actividades (no futuro: `today` en AAAA-MM-DD; sin `today` no se compara) son opcionales,
- * con las mismas reglas que en Configuración (`issuerDataErrors` de agency.js).
- */
-export function entityErrors(e, today = null) {
-  const r = {}, d = e.activity_start;
-  if (!String(e.name || '').trim()) r.name = 'Poné un nombre para reconocerla (por ejemplo «Norte SRL»).';
-  if (String(e.cuit || '').trim() && !A.validCuit(e.cuit)) r.cuit = 'El CUIT no es válido: revisá los 11 números (el último es el dígito verificador).';
-  if (String(e.gross_income ?? '').trim().length > 40) r.gross_income = 'Ingresos Brutos admite hasta 40 caracteres: poné el número o «Exento».';
-  if (d != null && d !== '') {
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(d) || Number.isNaN(Date.parse(d + 'T00:00:00Z')) || d < '1900-01-01') r.activity_start = 'La fecha de inicio de actividades no es válida.';
-    else if (today && d > today) r.activity_start = 'El inicio de actividades no puede ser una fecha futura.';
-  }
-  return r;
-}
 /**
  * Datos del emisor para imprimir: los de la entidad si la factura tiene una, si no los de la agencia (Configuración). Ingresos Brutos y el inicio de
  * actividades son de cada emisor: una entidad que no los tiene NO hereda los de la agencia.
@@ -221,34 +140,10 @@ export function howToPay(inv, agency = {}) {
   try { const u = new URL(agency.payment_link); if (u.protocol === 'https:') link = u.href; } catch { /* sin link válido */ }
   return text || link ? { text, link } : null;
 }
-/** Mismo (proyecto, mes) de fee repetido dentro de una factura. */
-export function duplicatedPeriod(lines) {
-  const seen = new Set();
-  for (const l of lines || []) if (l.kind === 'fee' && l.project_id && l.period) { const k = l.project_id + '|' + l.period; if (seen.has(k)) return l; seen.add(k); }
-  return null;
-}
 /** Diferencia de cambio de un cobro, en centavos de la moneda base (+ ganancia, − pérdida). null si no aplica. */
 export const fxDifference = (amountCents, payRate, invoiceRate) =>
   (Number(payRate) > 0 && Number(invoiceRate) > 0) ? Math.round(amountCents * (Number(payRate) - Number(invoiceRate))) : null;
 
-/**
- * Estado fiscal en ARCA de una factura: { key, label, tone, doc, nc }.
- *   na (sin comprobante fiscal o borrador) · manual (CAE cargado a mano) · none (sin emitir en ARCA) · pending · authorized · rejected · error.
- */
-export function arcaState(inv, docs = []) {
-  const doc = (docs || []).find(d => d.invoice_id === inv?.id && d.kind === 'invoice') || null;
-  const nc = (docs || []).find(d => d.invoice_id === inv?.id && d.kind === 'credit_note') || null;
-  const out = (key, label, tone) => ({ key, label, tone, doc, nc });
-  if (!inv || inv.fiscal_type === 'none' || inv.status === 'draft') return out('na', '', '');
-  if (doc?.status === 'authorized') return out('authorized', doc.environment === 'produccion' ? 'Emitida en ARCA' : 'Emitida en ARCA (prueba)', doc.environment === 'produccion' ? 'ok' : 'accent');
-  if (doc?.status === 'pending') return out('pending', 'Emitiendo en ARCA…', 'accent');
-  if (doc?.status === 'rejected') return out('rejected', 'Rechazada por ARCA', 'bad');
-  if (doc?.status === 'error') return out('error', doc.cbte_nro ? 'Sin confirmar en ARCA' : 'Error al emitir en ARCA', 'bad');
-  if (inv.cae) return out('manual', 'CAE cargado a mano', '');
-  return out('none', 'Sin emitir en ARCA', 'muted');
-}
-/** Punto de venta con el que una factura pide el CAE: la Factura E usa el de exportación del emisor; A, B y C, el de siempre. null si falta. */
-export const arcaPosFor = (inv, config) => (inv?.fiscal_type === 'E' ? config?.export_point_of_sale : config?.point_of_sale) || null;
 /** Cliente del exterior: condición de IVA «Cliente del exterior» o un país que no es Argentina. */
 export const isForeignClient = c => c?.tax_condition === 'EXTERIOR' || (!!c?.country && String(c.country).toUpperCase() !== 'AR');
 let regionNames;
@@ -268,19 +163,6 @@ export function clientPrintLines(client) {
   if (taxId) out.push('Identificación tributaria: ' + taxId);
   if (iso && iso !== 'AR') out.push('País: ' + countryName(iso));
   return out;
-}
-/** ¿El error dice que falta una columna? (Postgres 42703, PostgREST PGRST204): hay una migración sin aplicar. */
-export const isMissingColumn = e => ['42703', 'PGRST204'].includes(e?.code);
-/** ¿La anulación de esta factura exige nota de crédito? (CAE de producción) */
-export const needsCreditNote = st => st.key === 'authorized' && st.doc?.environment === 'produccion' && st.nc?.status !== 'authorized';
-/** Validación de la configuración de ARCA de un emisor: { point_of_sale, export_point_of_sale, environment }. El punto de venta de exportación es opcional. */
-export function arcaConfigErrors(f) {
-  const e = {}, pos = Number(String(f.point_of_sale ?? '').trim()), xs = String(f.export_point_of_sale ?? '').trim(), xpos = Number(xs);
-  if (!Number.isInteger(pos) || pos < 1 || pos > 99998) e.point_of_sale = 'El punto de venta es un número entre 1 y 99998 (el de «Factura electrónica - Web Services» en ARCA).';
-  if (xs && (!/^\d+$/.test(xs) || xpos < 1 || xpos > 99998)) e.export_point_of_sale = 'El punto de venta de exportación es un número entre 1 y 99998 (el de «Comprobantes de Exportación - Web Services» en ARCA). Dejalo vacío si no emitís Factura E.';
-  else if (xs && xpos === pos) e.export_point_of_sale = 'El punto de venta de exportación tiene que ser distinto del de las facturas A, B y C: en ARCA son dos puntos de venta de tipos diferentes.';
-  if (!['homologacion', 'produccion'].includes(f.environment)) e.environment = 'Elegí el ambiente.';
-  return e;
 }
 /** SVG de un código QR a partir de su matriz (`{ getModuleCount(), isDark(r, c) }`), con 4 módulos de margen. */
 export function qrSvg(qr) {
@@ -306,313 +188,6 @@ function loadQr() {
 async function qrSvgFor(url) {
   try { const make = await loadQr(), qr = make(0, 'M'); qr.addData(url, 'Byte'); qr.make(); return qrSvg(qr); } catch (_) { return ''; }
 }
-
-// ---------------------------------------------------------------- acceso a datos
-/** Llamada a la Edge Function arca; los errores vuelven con el texto de la función. */
-async function arcaCall(action, body) {
-  const { data, error } = await db.functions.invoke('arca', { body: { action, ...body } });
-  if (error) {
-    const f = await functionError(error, 'arca');
-    const e = new Error(f.message || error.message); e.code = f.status === 403 ? '42501' : '23514'; throw e;
-  }
-  return data;
-}
-const LINE_COLS = ['description', 'quantity', 'unit_cents', 'project_id', 'period', 'expense_id', 'kind'];
-const headOf = f => ({ client_id: f.client_id, billing_entity_id: f.billing_entity_id || null, currency: f.currency, fiscal_type: f.fiscal_type, tax_pct: Number(f.tax_pct) || 0, issue_date: f.issue_date || null,
-  due_date: f.due_date || null, notes: f.notes?.trim() || null, fiscal_number: f.fiscal_number?.trim() || null, cae: f.cae?.trim() || null });
-
-const CLIENT_COLS = 'id, name, legal_name, cuit, tax_condition, country, currency, is_internal, archived_at, status';
-export const realApi = {
-  async load() {
-    const t = tid(), q = (name, cols = '*') => db.from(name).select(cols).eq('tenant_id', t);
-    // Domicilio e identificación tributaria (Factura E): si la migración 20261206000100_factura_e.sql no está aplicada, se lee sin esas columnas.
-    const clientsQ = async () => { const r = await q('client', CLIENT_COLS + ', address, foreign_tax_id').order('name'); return isMissingColumn(r.error) ? q('client', CLIENT_COLS).order('name') : r; };
-    const money = app().has('proyectos:fees');   // los fees de los proyectos (para lo que falta facturar): project_money, 20261218000100_no_money
-    const history = (name, sort, ascending = true) => fetchAll(() => db.from(name).select('*', { count: 'exact' })
-      .eq('tenant_id', t).order(sort, { ascending }).order('id'));
-    const [invoices, lines, payments, clients, rawProjects, fees, rates, expenses, amounts] = await Promise.all([
-      history('invoice', 'created_at', false),
-      history('invoice_line', 'created_at'),
-      history('payment', 'date'),
-      clientsQ().then(check),
-      q('project', 'id, client_id, name, kind, status, currency, start_on, end_on, archived_at').order('name').then(check),
-      money ? q('project_fee', 'project_id, effective_on, fee_cents').then(check) : [],
-      q('fx_rate', 'currency, on_date, rate').order('on_date').then(check),
-      app().has('gastos:view') ? q('expense').eq('rebillable', true).then(check) : [],
-      money ? db.rpc('project_money').then(check) : null,
-    ]);
-    const projects = A.withMoney(rawProjects, amounts);
-    // Si la migración de entidades todavía no se aplicó, se factura como siempre (sin entidades).
-    const ents = await q('billing_entity').order('name');
-    // Igual con ARCA: sin la migración, la carga manual del CAE sigue funcionando.
-    const [cfgs, docs] = await Promise.all([q('arca_config').order('created_at'), q('arca_document').order('created_at')]);
-    return { invoices, lines, payments, clients, projects, fees, rates, expenses, entities: ents.error ? [] : ents.data,
-      arcaConfigs: cfgs.error ? [] : cfgs.data, arcaDocs: docs.error ? [] : docs.data };
-  },
-  async saveArcaConfig(id, row) {
-    return id ? check(await db.from('arca_config').update(row).eq('tenant_id', tid()).eq('id', id).select().single())
-      : check(await db.from('arca_config').insert(row).select().single());
-  },
-  async removeArcaConfig(id) { check(await db.from('arca_config').delete().eq('tenant_id', tid()).eq('id', id)); },
-  arca: arcaCall,
-  async saveEntity(id, row) {
-    const t = tid();
-    return id ? check(await db.from('billing_entity').update(row).eq('tenant_id', t).eq('id', id).select().single())
-      : check(await db.from('billing_entity').insert({ ...row, tenant_id: t }).select().single());
-  },
-  async removeEntity(id) { check(await db.from('billing_entity').delete().eq('tenant_id', tid()).eq('id', id)); },
-  /** Los triggers de las líneas mantienen los gastos y los totales dentro de la transacción. */
-  async saveDraft(f, originalLines = []) {
-    return check(await db.rpc('save_invoice_draft', {
-      p_invoice_id: f.id || null, p_header: headOf(f), p_lines: f.lines.map(l => pickCols(l, LINE_COLS)),
-      p_expected_line_ids: originalLines.map(l => l.id),
-    }));
-  },
-  async saveFiscal(id, v) { check(await db.from('invoice').update(v).eq('tenant_id', tid()).eq('id', id).select('id').single()); },
-  async fromPeriod(projectId, period) { return check(await db.rpc('invoice_from_period', { p_project_id: projectId, p_period: period })); },
-  async issue(id) { return check(await db.rpc('issue_invoice', { p_invoice_id: id })); },
-  async void(id, reason) { return check(await db.rpc('void_invoice', { p_invoice_id: id, p_reason: reason })); },
-  async removeDraft(id) {
-    check(await db.from('invoice').delete().eq('tenant_id', tid()).eq('id', id).eq('status', 'draft').select('id').single());
-  },
-  async recordPayment(p) {
-    return check(await db.rpc('record_payment', { p_invoice_id: p.invoice_id, p_date: p.date, p_amount_cents: p.amount_cents, p_fx_rate: p.fx_rate,
-      p_method: p.method, p_reference: p.reference, p_note: p.note, p_idempotency_key: p.idempotency_key }));
-  },
-  async deletePayment(id) { check(await db.rpc('delete_payment', { p_payment_id: id })); },
-};
-
-// La demo aplica las mismas reglas que las RPC, entera o nada: primero valida todo y recién después escribe. Se exporta para apps/app/features/invoices/billing.test.mjs.
-export const demoApi = {
-  async load() {
-    await delay();
-    return { invoices: table('invoice').list(), lines: table('invoice_line').list(), payments: table('payment').list(), clients: table('client').list(),
-      projects: table('project').list(), fees: table('project_fee').list(), rates: table('fx_rate').list(), expenses: table('expense').list(x => x.rebillable),
-      entities: table('billing_entity').list(), arcaConfigs: table('arca_config').list(), arcaDocs: table('arca_document').list() };
-  },
-  async saveArcaConfig(id, row) {
-    await delay(150); requirePerm(MANAGE, NO_PERM);
-    const cur = id ? table('arca_config').get(id) : null;
-    const err = Object.values(arcaConfigErrors({ ...cur, ...row }))[0]; if (err) fail(err);
-    if (!id && table('arca_config').find(c => (c.billing_entity_id || null) === (row.billing_entity_id || null))) fail('Ese emisor ya tiene ARCA configurado.', '23505');
-    if (!id) return table('arca_config').insert({ provider: 'wsfe', environment: 'homologacion', credentials_set_at: null, cert_expires_at: null, csr_pending_at: null,
-      last_test_at: null, last_test_ok: null, last_test_message: null, export_point_of_sale: null, ...row });
-    const patch = { ...row };
-    if (row.environment && row.environment !== cur.environment) Object.assign(patch, { credentials_set_at: null, cert_expires_at: null, csr_pending_at: null });
-    if ((row.environment && row.environment !== cur.environment) || (row.point_of_sale && Number(row.point_of_sale) !== Number(cur.point_of_sale))
-      || ('export_point_of_sale' in row && (row.export_point_of_sale ?? null) !== (cur.export_point_of_sale ?? null)))
-      Object.assign(patch, { last_test_at: null, last_test_ok: null, last_test_message: null });
-    return table('arca_config').update(id, patch);
-  },
-  async removeArcaConfig(id) { await delay(150); requirePerm(MANAGE, NO_PERM); table('arca_config').remove(id); },
-  /** La demo simula la Edge Function arca: homologación, sin red. Mismas validaciones (packages/core/src/arca.js) y mismos textos. */
-  async arca(action, body) {
-    await delay(400); requirePerm(MANAGE, NO_PERM);
-    const issuerOfCfg = c => { const e = c.billing_entity_id ? table('billing_entity').get(c.billing_entity_id) : null, s = demoSettings();
-      return e ? { name: e.legal_name || e.name, cuit: e.cuit, tax_condition: e.tax_condition } : { name: s.legal_name || app().tenant?.name, cuit: s.cuit, tax_condition: s.tax_condition }; };
-    if (['test', 'csr', 'save_certificate', 'clear_credentials'].includes(action)) {
-      const c = table('arca_config').get(body.config_id); if (!c) fail('La configuración de ARCA no existe.', 'P0002');
-      const iss = issuerOfCfg(c);
-      if (action !== 'clear_credentials' && !ARCA.validCuit(iss.cuit)) fail(`Falta el CUIT de «${iss.name || 'la agencia'}» (o no es válido): cargalo en sus datos fiscales.`);
-      if (action === 'clear_credentials') { table('arca_config').update(c.id, { credentials_set_at: null, cert_expires_at: null, csr_pending_at: null, last_test_at: null, last_test_ok: null, last_test_message: null }); return { ok: true }; }
-      if (action === 'csr') {
-        table('arca_config').update(c.id, { csr_pending_at: new Date().toISOString() });
-        return { csr: `-----BEGIN CERTIFICATE REQUEST-----\nDEMO: en la demo no se genera un pedido real (CUIT ${iss.cuit}).\n-----END CERTIFICATE REQUEST-----\n`, filename: `growthfy-${iss.cuit}.csr` };
-      }
-      if (action === 'save_certificate') {
-        if (!String(body.cert || '').trim()) fail('El archivo no es un certificado válido (.crt o .pem que descargaste de ARCA).', '22023');
-        if (!body.key && !c.csr_pending_at) fail('Primero generá el pedido de certificado (CSR) o subí también la clave privada.');
-        const exp = new Date(Date.now() + 2 * 365 * 864e5).toISOString();
-        table('arca_config').update(c.id, { credentials_set_at: new Date().toISOString(), cert_expires_at: exp, csr_pending_at: null, last_test_at: null, last_test_ok: null, last_test_message: null });
-        return { ok: true, expires_at: exp };
-      }
-      if (!c.credentials_set_at) fail(`Falta el certificado de ARCA de «${iss.name || 'la agencia'}».`);
-      const tipo = iss.tax_condition === 'RI' ? 1 : 11, last = Math.max(0, ...table('arca_document').list(d => d.config_id === c.id && d.cbte_tipo === tipo && d.cbte_nro).map(d => d.cbte_nro));
-      const r = { ok: true, message: `Conexión correcta con ARCA (homologación, simulada en la demo). Último ${ARCA.CBTE_NAME[tipo]} del punto de venta ${c.point_of_sale}: ${last || 'ninguno'}.` };
-      if (c.export_point_of_sale) {   // como la Edge Function: con punto de venta de exportación también se prueba WSFEX
-        const lastE = Math.max(0, ...table('arca_document').list(d => d.config_id === c.id && d.cbte_tipo === ARCA.CBTE_TIPO.invoice.E && d.point_of_sale === c.export_point_of_sale && d.cbte_nro).map(d => d.cbte_nro));
-        r.message += ` Exportación: última Factura E del punto de venta ${c.export_point_of_sale}: ${lastE || 'ninguna'}.`;
-      }
-      table('arca_config').update(c.id, { last_test_at: new Date().toISOString(), last_test_ok: true, last_test_message: r.message });
-      return r;
-    }
-    const kind = action === 'credit_note' ? 'credit_note' : 'invoice';
-    const inv = table('invoice').get(body.invoice_id); if (!inv) fail('La factura no existe o no tenés acceso.', 'P0002');
-    if (inv.fiscal_type === 'none') fail('La factura es «Sin comprobante fiscal»: no se emite en ARCA.');
-    if (inv.number == null && inv.external_number) fail('Es una factura importada de otro sistema (N° externo): ya tiene su comprobante fiscal y no se emite en ARCA desde Growthfy.');
-    if (inv.status === 'draft') fail('Primero emití la factura en Growthfy: ARCA autoriza comprobantes con número y líneas ya fijos.');
-    if (inv.status === 'void') fail('La factura está anulada.');
-    const c = table('arca_config').find(x => (x.billing_entity_id || null) === (inv.billing_entity_id || null)), iss = c ? issuerOfCfg(c) : null;
-    const who = (inv.billing_entity_id ? table('billing_entity').get(inv.billing_entity_id)?.legal_name || table('billing_entity').get(inv.billing_entity_id)?.name : demoSettings().legal_name) || 'la agencia';
-    if (!c) fail(`Configurá ARCA para «${who}» (punto de venta y certificado) antes de emitir.`);
-    // La Factura E (exportación) usa otro servicio de ARCA (WSFEX) y su propio punto de venta.
-    if (inv.fiscal_type === 'E' && kind === 'invoice' && !c.export_point_of_sale) fail(`Falta el punto de venta de exportación de «${who}»: cargalo en Entidades facturadoras → ARCA (en ARCA tiene que ser «Comprobantes de Exportación - Web Services»).`);
-    if (!c.credentials_set_at) fail(`Falta el certificado de ARCA de «${who}»: cargalo en Entidades facturadoras → ARCA.`);
-    const docs = table('arca_document'), orig = docs.find(d => d.invoice_id === inv.id && d.kind === 'invoice');
-    let reason = null;
-    if (kind === 'invoice') {
-      if (orig?.status === 'authorized') return { doc: orig };
-      if (!orig && String(inv.cae || '').trim()) fail('La factura ya tiene un CAE cargado a mano. Si ya la emitiste en ARCA, no la emitas de nuevo; si ese CAE está mal, borralo y guardá antes de emitir.');
-    } else {
-      reason = String(body.reason || '').trim();
-      if (orig?.status !== 'authorized') fail('La factura no tiene CAE de ARCA: anulala directamente.');
-      if (Number(inv.paid_cents) > 0) fail('La factura tiene cobros: borralos antes de anularla.');
-      if (reason.length < 3) fail('Escribí el motivo de la anulación.', '22023');
-    }
-    const lines = table('invoice_line').list(l => l.invoice_id === inv.id), client = table('client').get(inv.client_id) || {};
-    const prev = docs.find(d => d.invoice_id === inv.id && d.kind === kind);
-    // punto de venta: la nota de crédito va al de su factura; la Factura E, al de exportación
-    const pos = kind === 'credit_note' ? orig.point_of_sale : arcaPosFor(inv, c);
-    const built = ARCA.buildRequest({ kind, invoice: inv, lines, client, issuer: iss, base_currency: demoSettings().currency, today: demoToday(), point_of_sale: pos, cbte_nro: 1, original: orig });
-    const base = { invoice_id: inv.id, config_id: c.id, kind, environment: 'homologacion', provider: c.provider, cuit: iss.cuit, point_of_sale: pos, reason,
-      attempts: (prev?.attempts || 0) + 1, attempted_at: new Date().toISOString(), observations: [], errors: [] };
-    const save = row => (prev ? table('arca_document').update(prev.id, row) : table('arca_document').insert(row));
-    if (built.error) return { doc: save({ ...base, status: 'error', cbte_tipo: ARCA.CBTE_TIPO[kind][inv.fiscal_type] || null, cbte_nro: prev?.cbte_nro || null, message: built.error }) };
-    const tipo = built.cab.CbteTipo, nro = Math.max(0, ...docs.list(d => d.config_id === c.id && d.cbte_tipo === tipo && d.point_of_sale === pos && d.status === 'authorized').map(d => d.cbte_nro)) + 1;
-    const cae = String(70000000000000 + Math.floor(Math.random() * 9e12)), date = built.summary.date;
-    const doc = save({ ...base, status: 'authorized', cbte_tipo: tipo, cbte_nro: nro, cbte_fch: date, cae, cae_due: A.addDays(date, 10), authorized_at: new Date().toISOString(),
-      message: 'Autorizada por ARCA (homologación simulada en la demo).',
-      qr_url: ARCA.qrUrl(ARCA.qrPayload({ ...built.summary, cuit: iss.cuit, point_of_sale: pos, cbte_tipo: tipo, cbte_nro: nro, cae })) });
-    if (kind === 'invoice') table('invoice').update(inv.id, { cae, fiscal_number: ARCA.fiscalNumber(pos, nro) });
-    else {
-      for (const x of table('expense').rows()) if (x.invoice_id === inv.id) x.invoice_id = null;
-      table('invoice').update(inv.id, { status: 'void', notes: [inv.notes, `Anulada con la nota de crédito ${ARCA.fiscalNumber(pos, nro)} (CAE ${cae}): ${reason}`].filter(Boolean).join('\n') });
-    }
-    return { doc };
-  },
-  async saveEntity(id, row) {
-    await delay(150); requirePerm(MANAGE, NO_PERM);
-    const err = Object.values(entityErrors({ ...(id ? table('billing_entity').get(id) : {}), ...row }, demoToday()))[0]; if (err) fail(err);
-    return id ? table('billing_entity').update(id, row) : table('billing_entity').insert({ ...row, archived_at: null });
-  },
-  async removeEntity(id) {
-    await delay(150); requirePerm(MANAGE, NO_PERM);
-    if (table('invoice').list(i => i.billing_entity_id === id).length) fail('Tiene facturas asociadas', '23503');
-    table('billing_entity').remove(id);
-  },
-  _checkLines(lines, invoiceId, header) {
-    const invs = table('invoice').rows(), all = table('invoice_line').rows().filter(l => l.invoice_id !== invoiceId);
-    const used = new Set();
-    const dup = duplicatedPeriod(lines);
-    if (dup) fail(`«${dup.description}»: ese mes está dos veces en la factura.`);
-    for (const l of lines) {
-      if (l.kind === 'fee' && l.project_id && l.period && isPeriodBilled(l.project_id, l.period, all, invs))
-        fail(`«${l.description}»: ese mes ya está facturado en otra factura.`);
-      if (l.expense_id) {
-        const x = table('expense').get(l.expense_id);
-        if (!x) fail('Uno de los gastos ya no existe. Quitalo de la factura.', 'P0002');
-        if (x.invoice_id && x.invoice_id !== invoiceId) fail(`El gasto «${x.description}» ya está en otra factura.`);
-        if (used.has(x.id) || !x.rebillable || x.client_id !== header.client_id || x.currency !== header.currency
-            || l.kind !== 'expense' || Number(l.quantity) !== 1 || Number(l.unit_cents) !== Number(x.amount_cents))
-          fail('Revisá los gastos. Cada uno debe corresponder al cliente, la moneda y el importe original y aparecer una sola vez.');
-        used.add(x.id);
-      }
-    }
-  },
-  async saveDraft(f, originalLines) {
-    await delay(); requirePerm(MANAGE, NO_PERM);
-    const err = draftError(f); if (err) fail(err);
-    if (f.id && table('invoice').get(f.id)?.status !== 'draft') fail('Solo se pueden editar borradores. Para corregir una factura emitida, anulala y hacé una nueva.');
-    if (f.id && originalLines) {
-      const ids = table('invoice_line').list(l => l.invoice_id === f.id).map(l => l.id).sort();
-      if (JSON.stringify(ids) !== JSON.stringify(originalLines.map(l => l.id).sort()))
-        fail('El detalle cambió o se cargó incompleto. Actualizá Facturación y volvé a abrir el borrador.');
-    }
-    this._checkLines(f.lines, f.id, f);
-    const detail = f.lines.map((l, i) => ({ ...pickCols(l, LINE_COLS), line_no: i + 1, amount_cents: A.lineAmount(l.quantity, l.unit_cents) }));
-    const head = { ...headOf(f), ...A.invoiceTotals(detail, f.tax_pct) };
-    const inv = f.id ? table('invoice').update(f.id, head)
-      : table('invoice').insert({ ...head, number: null, status: 'draft', fx_rate: null, paid_cents: 0, paid_at: null });
-    const lines = table('invoice_line').rows();
-    for (let i = lines.length - 1; i >= 0; i--) if (lines[i].invoice_id === inv.id) lines.splice(i, 1);
-    for (const l of detail) table('invoice_line').insert({ ...l, invoice_id: inv.id });
-    const now = new Set(f.lines.map(l => l.expense_id).filter(Boolean));
-    for (const x of table('expense').rows()) { if (x.invoice_id === inv.id && !now.has(x.id)) x.invoice_id = null; if (now.has(x.id)) x.invoice_id = inv.id; }
-    return inv.id;
-  },
-  async saveFiscal(id, v) {
-    await delay(); requirePerm(MANAGE, NO_PERM);
-    const inv = table('invoice').get(id); if (!inv) fail('No existe o no tenés acceso.', 'P0002');
-    if (inv.status === 'void') fail('La factura está anulada: no se puede modificar.');
-    if (arcaState(inv, table('arca_document').rows()).key === 'authorized' && ((v.cae ?? inv.cae) !== inv.cae || (v.fiscal_number ?? inv.fiscal_number) !== inv.fiscal_number))
-      fail('La factura está emitida en ARCA: el CAE y el número fiscal no se cambian.');
-    table('invoice').update(id, v);
-  },
-  async fromPeriod(projectId, period) {
-    await delay(); requirePerm(MANAGE, NO_PERM);
-    const p = table('project').get(projectId); if (!p) fail('No existe o no tenés acceso.', 'P0002');
-    const cl = table('client').get(p.client_id);
-    if (p.kind !== 'retainer') fail('Solo los proyectos mensuales se facturan por mes.');
-    if (cl?.is_internal) fail('Los proyectos internos no se facturan.');
-    if (!A.retainerRunsIn(p, period)) fail('El proyecto mensual no corre en ese mes.');
-    if (isPeriodBilled(p.id, period, table('invoice_line').rows(), table('invoice').rows())) fail(`${feeDescription(p, period)}: ese mes ya está facturado.`);
-    const fee = A.feeFor(p, period, table('project_fee').rows());
-    const { fiscal_type, tax_pct } = defaultFiscal(cl.tax_condition, demoSettings().tax_condition);
-    const line = { description: feeDescription(p, period), quantity: 1, unit_cents: fee, amount_cents: fee, kind: 'fee', project_id: p.id, period, expense_id: null };
-    const inv = table('invoice').insert({ client_id: cl.id, number: null, status: 'draft', issue_date: null, due_date: null, currency: p.currency, fx_rate: 1, tax_pct,
-      ...A.invoiceTotals([line], tax_pct), fiscal_type, fiscal_number: null, cae: null, notes: null, paid_cents: 0, paid_at: null });
-    table('invoice_line').insert({ ...line, invoice_id: inv.id });
-    return inv.id;
-  },
-  async issue(id) {
-    await delay(); requirePerm(MANAGE, NO_PERM);
-    const inv = table('invoice').get(id); if (!inv) fail('No existe o no tenés acceso.', 'P0002');
-    if (inv.status !== 'draft') fail('La factura ya fue emitida.');
-    const lines = table('invoice_line').list(l => l.invoice_id === id);
-    const err = draftError({ ...inv, lines }, { issuing: true }); if (err) fail(err);
-    this._checkLines(lines, id, inv);
-    const issue_date = inv.issue_date || demoToday(), due_date = inv.due_date || A.addDays(issue_date, 15);
-    const fx = A.rateOn(table('fx_rate').rows(), inv.currency, issue_date, demoSettings().currency);
-    if (fx == null) fail(`Falta el tipo de cambio de ${inv.currency} al ${issue_date}. Cargalo en Agencia → Tipos de cambio.`);
-    const number = Math.max(0, ...table('invoice').rows().map(i => Number(i.number) || 0)) + 1;
-    return table('invoice').update(id, { status: 'issued', number, issue_date, due_date, fx_rate: fx, ...A.invoiceTotals(lines, inv.tax_pct) });
-  },
-  async void(id, reason) {
-    await delay(); requirePerm(MANAGE, NO_PERM);
-    const inv = table('invoice').get(id); if (!inv) fail('No existe o no tenés acceso.', 'P0002');
-    if (inv.status !== 'issued') fail(inv.status === 'draft' ? 'Un borrador no se anula: eliminalo.' : 'Solo se pueden anular facturas emitidas sin cobros.');
-    if (table('payment').rows().some(p => p.invoice_id === id)) fail('La factura tiene cobros: eliminalos antes de anularla.');
-    if (String(reason || '').trim().length < 3) fail('Escribí el motivo de la anulación.');
-    const st = arcaState(inv, table('arca_document').rows());
-    if (needsCreditNote(st)) fail('La factura tiene CAE de ARCA: para anularla hay que emitir una nota de crédito («Anular con nota de crédito»).');
-    if (st.key === 'pending' || (st.key === 'error' && st.doc?.cbte_nro)) fail('La emisión en ARCA quedó sin confirmar: reintentala para saber si se autorizó antes de anular la factura.');
-    for (const x of table('expense').rows()) if (x.invoice_id === id) x.invoice_id = null;
-    return table('invoice').update(id, { status: 'void', notes: [inv.notes, 'Anulada: ' + reason.trim()].filter(Boolean).join('\n') });
-  },
-  async removeDraft(id) {
-    await delay(); requirePerm(MANAGE, NO_PERM);
-    const inv = table('invoice').get(id); if (!inv) fail('No existe o no tenés acceso.', 'P0002');
-    if (inv.status !== 'draft') fail('Solo se pueden eliminar borradores. Una factura emitida se anula.');
-    for (const x of table('expense').rows()) if (x.invoice_id === id) x.invoice_id = null;
-    const lines = table('invoice_line').rows();
-    for (let i = lines.length - 1; i >= 0; i--) if (lines[i].invoice_id === id) lines.splice(i, 1);
-    table('invoice').remove(id);
-  },
-  async recordPayment(p) {
-    await delay(); requirePerm(MANAGE, NO_PERM);
-    const again = table('payment').find(x => x.idempotency_key === p.idempotency_key);
-    if (again) return again;                                     // misma clave → mismo cobro (doble clic, reintento)
-    const inv = table('invoice').get(p.invoice_id); if (!inv) fail('No existe o no tenés acceso.', 'P0002');
-    const err = paymentError({ status: inv.status, amount_cents: p.amount_cents, balance_cents: A.balanceOf(inv), date: p.date, issue_date: inv.issue_date,
-      fx_rate: p.fx_rate, currency: inv.currency, baseCurrency: demoSettings().currency });
-    if (err) fail(err);
-    if (!LABELS.payMethod[p.method]) fail('Elegí cómo te pagaron.');
-    const pay = table('payment').insert({ invoice_id: inv.id, date: p.date, amount_cents: p.amount_cents, currency: inv.currency,
-      fx_rate: inv.currency === demoSettings().currency ? 1 : Number(p.fx_rate), method: p.method, reference: p.reference || null, note: p.note || null, idempotency_key: p.idempotency_key });
-    const paid = (Number(inv.paid_cents) || 0) + p.amount_cents, full = paid >= inv.total_cents;
-    table('invoice').update(inv.id, { paid_cents: paid, status: full ? 'paid' : 'issued', paid_at: full ? new Date().toISOString() : null });
-    return pay;
-  },
-  async deletePayment(id) {
-    await delay(); requirePerm(MANAGE, NO_PERM);
-    const pay = table('payment').get(id); if (!pay) fail('No existe o no tenés acceso.', 'P0002');
-    const inv = table('invoice').get(pay.invoice_id);
-    table('payment').remove(id);
-    const paid = Math.max(0, (Number(inv.paid_cents) || 0) - pay.amount_cents);
-    table('invoice').update(inv.id, { paid_cents: paid, status: inv.status === 'paid' && paid < inv.total_cents ? 'issued' : inv.status, paid_at: paid >= inv.total_cents ? inv.paid_at : null });
-  },
-};
-const api = () => (demo ? demoApi : realApi);
 
 // ---------------------------------------------------------------- componente
 const SEGMENTS = [
