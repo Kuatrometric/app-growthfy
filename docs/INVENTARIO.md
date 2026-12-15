@@ -11,8 +11,8 @@
 
 Lo que existe en el código y la documentación de referencia todavía no menciona. Se cierra actualizando el documento, no el código.
 
-- Migraciones que no figuran en la tabla de `apps/api/supabase/README.md`: **23 de 82**: `20261114000100_fx_auto`, `20261115000100_billing_entity`, `20261123000100_invite_pending`, `20261125000100_deliverables`, `20261126000100_portal_deliverables`, `20261127000100_connections`, `20261128000100_assistant_external`, `20261129000100_assistant_deliverables`, `20261130000100_assistant_hours_off`, `20261201000100_search_console`, `20261202000100_ga4`, `20261203000100_google_ads`, `20261204000100_meta_ads`, `20261205000100_invoice_issuer_data`, `20261206000100_factura_e`, `20261224000100_creative_studio_phase1`, `20261224000200_creative_studio_phase2`, `20261224000300_creative_studio_phase3`, `20261224000400_creative_studio_phase4`, `20261224000500_creative_studio_images`, `20261224000600_creative_studio_formats`, `20261224000700_creative_studio_polish`, `20261224000800_security_hardening`.
-- Edge Functions que no figuran en `apps/api/supabase/functions/README.md`: **1 de 11**: `creative-studio`.
+- Migraciones que no figuran en la tabla de `apps/api/supabase/README.md`: **0 de 82**.
+- Edge Functions que no figuran en `apps/api/supabase/functions/README.md`: **0 de 11**.
 
 ## Pantallas (21, `packages/core/src/screens.js`)
 
@@ -148,8 +148,8 @@ Se aplican en orden de nombre. Última versión: `20261224001400`; una migració
 | 20261111000100 | `oauth` | ✓ | ✓ | OAuth 2.1 para clientes MCP interactivos (Grok Bot, Claude, ChatGPT) (docs/DATA-MODEL.md → «OAuth para clientes MCP interactivos»). |
 | 20261112000100 | `assistant_write` | ✓ | ✓ | Asistente con IA: el servidor MCP también ESCRIBE (docs/ASSISTANT.md → «Herramientas de escritura»). |
 | 20261113000100 | `backoffice` | ✓ | ✓ | backoffice del producto (admin.html): métricas de todo el producto, agencias registradas, usuarios y correos, visitas. |
-| 20261114000100 | `fx_auto` | ✓ | — | tipos de cambio automáticos. |
-| 20261115000100 | `billing_entity` | ✓ | — | facturar a nombre de distintas entidades. |
+| 20261114000100 | `fx_auto` | ✓ | ✓ | tipos de cambio automáticos. |
+| 20261115000100 | `billing_entity` | ✓ | ✓ | facturar a nombre de distintas entidades. |
 | 20261116000100 | `notifications` | ✓ | ✓ | notificaciones fuera de la app (email y WhatsApp). |
 | 20261117000100 | `onboarding` | ✓ | ✓ | alta según el tipo de agencia, datos de ejemplo y primeros pasos. |
 | 20261118000100 | `import` | ✓ | ✓ | importador de datos desde planillas (clientes, proyectos, horas y facturas históricas). |
@@ -157,20 +157,20 @@ Se aplican en orden de nombre. Última versión: `20261224001400`; una migració
 | 20261119000200 | `task_comments` | ✓ | ✓ | comentarios y @menciones en tareas, y las alertas nuevas de horas y menciones. |
 | 20261120000100 | `notify_hooks` | ✓ | ✓ | Avisos por email/WhatsApp de las @menciones en tareas y de las semanas de horas (enviada, aprobada, devuelta). |
 | 20261122000100 | `arca` | ✓ | ✓ | factura electrónica de ARCA (ex AFIP) integrada. Ver docs/ARCA.md. |
-| 20261123000100 | `invite_pending` | ✓ | — | Invitaciones pendientes de verdad: la invitación crea la cuenta de auth y carga member.auth_user_id en el acto, así que «sin auth_user_id» |
+| 20261123000100 | `invite_pending` | ✓ | ✓ | Invitaciones pendientes de verdad: la invitación crea la cuenta de auth y carga member.auth_user_id en el acto, así que «sin auth_user_id» |
 | 20261124000100 | `drop_oauth` | ✓ | ✓ | Sin OAuth: el servidor MCP se conecta solo con tokens de Growthfy (gf_pat_, y gf_ses_ para la sesión del navegador). |
-| 20261125000100 | `deliverables` | ✓ | — | entregables y «sin horas» (docs/DATA-MODEL.md → «Entregables»): |
-| 20261126000100 | `portal_deliverables` | ✓ | — | el portal del cliente sin horas (docs/DATA-MODEL.md → «Entregables»): |
-| 20261127000100 | `connections` | ✓ | — | conexiones de la agencia con servicios externos (docs/DATA-MODEL.md → «Conexiones», docs/CONNECTORS.md): |
-| 20261128000100 | `assistant_external` | ✓ | — | el asistente como cliente MCP (docs/DATA-MODEL.md → «Herramientas externas del asistente»): |
-| 20261129000100 | `assistant_deliverables` | ✓ | — | entregables en el asistente con IA (docs/DATA-MODEL.md → «Entregables»): tres herramientas nuevas del servidor MCP. |
-| 20261130000100 | `assistant_hours_off` | ✓ | — | el asistente sin horas (docs/DATA-MODEL.md → «Entregables y sin horas»): si la agencia apagó el módulo Horas |
-| 20261201000100 | `search_console` | ✓ | — | conector de Google Search Console (docs/DATA-MODEL.md → «Search Console», docs/CONNECTORS.md): |
-| 20261202000100 | `ga4` | ✓ | — | conector de Google Analytics 4 (docs/DATA-MODEL.md → «Google Analytics 4»): |
-| 20261203000100 | `google_ads` | ✓ | — | conector de Google Ads (docs/DATA-MODEL.md → «Google Ads»): |
-| 20261204000100 | `meta_ads` | ✓ | — | conector de Meta Ads (docs/DATA-MODEL.md → «Meta Ads»): |
-| 20261205000100 | `invoice_issuer_data` | ✓ | — | datos del emisor que pide la hoja impresa de una factura (RG 1415; docs/ARCA.md → «Imprimir»): |
-| 20261206000100 | `factura_e` | ✓ | — | Factura E (exportación de servicios) con WSFEXv1 de ARCA (docs/ARCA.md → «Factura E»): |
+| 20261125000100 | `deliverables` | ✓ | ✓ | entregables y «sin horas» (docs/DATA-MODEL.md → «Entregables»): |
+| 20261126000100 | `portal_deliverables` | ✓ | ✓ | el portal del cliente sin horas (docs/DATA-MODEL.md → «Entregables»): |
+| 20261127000100 | `connections` | ✓ | ✓ | conexiones de la agencia con servicios externos (docs/DATA-MODEL.md → «Conexiones», docs/CONNECTORS.md): |
+| 20261128000100 | `assistant_external` | ✓ | ✓ | el asistente como cliente MCP (docs/DATA-MODEL.md → «Herramientas externas del asistente»): |
+| 20261129000100 | `assistant_deliverables` | ✓ | ✓ | entregables en el asistente con IA (docs/DATA-MODEL.md → «Entregables»): tres herramientas nuevas del servidor MCP. |
+| 20261130000100 | `assistant_hours_off` | ✓ | ✓ | el asistente sin horas (docs/DATA-MODEL.md → «Entregables y sin horas»): si la agencia apagó el módulo Horas |
+| 20261201000100 | `search_console` | ✓ | ✓ | conector de Google Search Console (docs/DATA-MODEL.md → «Search Console», docs/CONNECTORS.md): |
+| 20261202000100 | `ga4` | ✓ | ✓ | conector de Google Analytics 4 (docs/DATA-MODEL.md → «Google Analytics 4»): |
+| 20261203000100 | `google_ads` | ✓ | ✓ | conector de Google Ads (docs/DATA-MODEL.md → «Google Ads»): |
+| 20261204000100 | `meta_ads` | ✓ | ✓ | conector de Meta Ads (docs/DATA-MODEL.md → «Meta Ads»): |
+| 20261205000100 | `invoice_issuer_data` | ✓ | ✓ | datos del emisor que pide la hoja impresa de una factura (RG 1415; docs/ARCA.md → «Imprimir»): |
+| 20261206000100 | `factura_e` | ✓ | ✓ | Factura E (exportación de servicios) con WSFEXv1 de ARCA (docs/ARCA.md → «Factura E»): |
 | 20261207000100 | `webhooks` | ✓ | ✓ | webhooks salientes hacia «Growthfy Watch» (un solo receptor para todas las agencias). Contrato: docs/WEBHOOKS.md. |
 | 20261208000100 | `mcp_watch_reads` | ✓ | ✓ | lecturas del MCP para «Growthfy Watch» (docs/DATA-MODEL.md → «Lecturas para Growthfy Watch», docs/WEBHOOKS.md). |
 | 20261209000100 | `mcp_limits` | ✓ | ✓ | límites del MCP más altos (docs/DATA-MODEL.md → «Límites de uso»). |
@@ -193,14 +193,14 @@ Se aplican en orden de nombre. Última versión: `20261224001400`; una migració
 | 20261222000200 | `fee_inline` | ✓ | ✓ | el fee y la moneda se editan en Datos y se guardan con «Guardar» (docs/DATA-MODEL.md → «Corregir el fee»). |
 | 20261223000200 | `deal_proposal_delete` | ✓ | ✓ | Eliminar oportunidades y propuestas con reglas en la base (docs/DATA-MODEL.md → «Eliminar oportunidades y propuestas»). |
 | 20261223000300 | `project_edit` | ✓ | ✓ | editar proyectos sin montos (docs/DATA-MODEL.md → «Editar proyectos sin montos»). |
-| 20261224000100 | `creative_studio_phase1` | ✓ | — | Estudio Creativo IA (Fase 1, docs/DATA-MODEL.md → «Estudio Creativo IA»): |
-| 20261224000200 | `creative_studio_phase2` | ✓ | — | Estudio Creativo IA — Fase 2 (Estudio Visual, docs/DATA-MODEL.md): |
-| 20261224000300 | `creative_studio_phase3` | ✓ | — | Estudio Creativo IA — Fase 3 (Clonador de Anuncios + Biblioteca por rubro, docs/DATA-MODEL.md): |
-| 20261224000400 | `creative_studio_phase4` | ✓ | — | Estudio Creativo IA — Fase 4 (Publicación directa en redes y Meta Ads, docs/DATA-MODEL.md): |
-| 20261224000500 | `creative_studio_images` | ✓ | — | Estudio Creativo IA — Generación real de imágenes (Gemini / OpenAI → Supabase Storage `creative-assets`). |
-| 20261224000600 | `creative_studio_formats` | ✓ | — | Estudio Creativo IA — Formatos visuales ampliados (Post, Carrusel, Historias y Anuncios, docs/DATA-MODEL.md): |
-| 20261224000700 | `creative_studio_polish` | ✓ | — | Estudio Creativo IA — Fase 6 (Pulido integral Producto, Velocidad, Usabilidad y UX): |
-| 20261224000800 | `security_hardening` | ✓ | — | Endurecimiento de seguridad (auditoría P0/P1): |
+| 20261224000100 | `creative_studio_phase1` | ✓ | ✓ | Estudio Creativo IA (Fase 1, docs/DATA-MODEL.md → «Estudio Creativo IA»): |
+| 20261224000200 | `creative_studio_phase2` | ✓ | ✓ | Estudio Creativo IA — Fase 2 (Estudio Visual, docs/DATA-MODEL.md): |
+| 20261224000300 | `creative_studio_phase3` | ✓ | ✓ | Estudio Creativo IA — Fase 3 (Clonador de Anuncios + Biblioteca por rubro, docs/DATA-MODEL.md): |
+| 20261224000400 | `creative_studio_phase4` | ✓ | ✓ | Estudio Creativo IA — Fase 4 (Publicación directa en redes y Meta Ads, docs/DATA-MODEL.md): |
+| 20261224000500 | `creative_studio_images` | ✓ | ✓ | Estudio Creativo IA — Generación real de imágenes (Gemini / OpenAI → Supabase Storage `creative-assets`). |
+| 20261224000600 | `creative_studio_formats` | ✓ | ✓ | Estudio Creativo IA — Formatos visuales ampliados (Post, Carrusel, Historias y Anuncios, docs/DATA-MODEL.md): |
+| 20261224000700 | `creative_studio_polish` | ✓ | ✓ | Estudio Creativo IA — Fase 6 (Pulido integral Producto, Velocidad, Usabilidad y UX): |
+| 20261224000800 | `security_hardening` | ✓ | ✓ | Endurecimiento de seguridad (auditoría P0/P1): |
 | 20261224000900 | `invoice_draft` | ✓ | ✓ | Un guardado del editor incluye la cabecera, el detalle y los vínculos que |
 | 20261224001000 | `meta_publish` | ✓ | ✓ | La reserva se confirma antes de hablar con Meta. Ningún bloqueo cruza la red. |
 | 20261224001100 | `account_kpis` | ✓ | ✓ | Una conexión es una credencial. La cuenta externa es la unidad de medición. |
@@ -216,7 +216,7 @@ Se aplican en orden de nombre. Última versión: `20261224001400`; una migració
 | `calendar-events` | `ics.js`, `index.ts` | — | — | ✓ | Edge Function calendar-events: eventos del calendario de la persona (Google Calendar, Outlook…) para cargar horas desde Horas → Semana. |
 | `connections` | `crypto.js`, `index.ts` | `connections.js`, `ga4.js`, `google-ads.js`, `mcp-client.js`, `meta-ads.js`, `search-console.js` | — | ✓ | Edge Function connections: guarda cifrado el token de una conexión y la prueba. Ver docs/CONNECTORS.md y… |
 | `connections-hook` | `crypto.js`, `index.ts` | `ga4.js`, `google-ads.js`, `meta-ads.js`, `search-console.js` | — | ✓ | Edge Function connections-hook: lo que las conexiones necesitan recibir sin la sesión de una persona. Ver… |
-| `creative-studio` | `index.ts` | — | — | — | Edge Function creative-studio: motor de IA del Estudio Creativo (Fase 1). |
+| `creative-studio` | `index.ts` | — | — | ✓ | Edge Function creative-studio: motor de IA del Estudio Creativo (Fase 1). |
 | `fx-sync` | `index.ts` | — | — | ✓ | Edge Function fx-sync: baja las cotizaciones del día de una API pública (dolarapi.com) y las guarda en cada agencia que tenga activados |
 | `invite-member` | `index.ts` | `search-console.js` | — | ✓ | Edge Function invite-member: alta de una persona del equipo por invitación de email. |
 | `mcp` | `README.md`, `crypto.js`, `index.ts` | `handler.js`, `mcp-client.js` | — | ✓ | Edge Function mcp: servidor MCP de Growthfy (Streamable HTTP sin estado). |
