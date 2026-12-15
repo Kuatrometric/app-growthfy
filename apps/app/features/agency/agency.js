@@ -8,54 +8,16 @@ import { brandChecklist, brandMark, contactLines, whatsappUrl } from '../../../.
 import { SERVICES, TEAM_SIZES, MODULE_INFO, normalizeProfile, recommendedModules, modulesForProfile } from '../../../../packages/core/src/onboarding.js';
 import { sampleInfo, loadSampleData } from '../../../../packages/client/src/sample/index.js';
 import { api } from '../../../../packages/client/src/agency/index.js';
-import { ALERT_RULES, ALWAYS_ON, MANAGE, SOURCES, TAX, alertErrors, fxProblem, settingsErrors } from '../../../../packages/client/src/agency/model.js';
+import { ALERT_RULES, ALWAYS_ON, MANAGE, SOURCES, TAX, settingsErrors } from '../../../../packages/client/src/agency/model.js';
+import * as M from '../../../../packages/client/src/agency/model.js';
 
-const STALE_DAYS = 7;
-const CONTACT_KEYS = ['contact_email', 'contact_whatsapp', 'contact_phone', 'website', 'payment_instructions', 'payment_link', 'document_footer'];
-const LOCALES = [['es-AR', 'Español (Argentina)'], ['es-UY', 'Español (Uruguay)'], ['es-CL', 'Español (Chile)'], ['es-MX', 'Español (México)'], ['es-CO', 'Español (Colombia)'],
-  ['es-PE', 'Español (Perú)'], ['es-ES', 'Español (España)'], ['pt-BR', 'Português (Brasil)'], ['en-US', 'English (US)']];
-const TIMEZONES = ['America/Argentina/Buenos_Aires', 'America/Montevideo', 'America/Santiago', 'America/Sao_Paulo', 'America/Asuncion', 'America/La_Paz', 'America/Lima',
-  'America/Bogota', 'America/Mexico_City', 'America/New_York', 'Europe/Madrid', 'UTC'];
-export const ALERT_DEFAULTS = { burn_warn_pct: 80, burn_crit_pct: 100, invoice_overdue_grace_days: 0, timesheet_missing_days: 2, contract_notice_days: 30, adjust_notice_days: 15 };
-
-/** Umbrales que solo sirven si la agencia carga horas: con el módulo Horas apagado no se muestran (el valor guardado no se toca). */
-export const HOURS_ALERT_KEYS = ['burn_warn_pct', 'burn_crit_pct', 'timesheet_missing_days'];
-/** Los umbrales que se muestran en Configuración → Alertas según si la agencia carga horas. */
-export const alertRulesFor = (hours = true) => (hours ? ALERT_RULES : ALERT_RULES.filter(r => !HOURS_ALERT_KEYS.includes(r.key)));
-/** Módulos que conceptualmente se apoyan en las horas cargadas, con lo que pierden sin Horas. */
-export const HOURS_DEPENDENTS = { capacity: 'Capacidad planifica horas por persona: sin Horas no se compara lo planificado con lo cargado.' };
-/**
- * Aviso al apagar Horas (no fuerza nada): '' si Horas queda prendido o no hay módulos prendidos que dependan de él.
- * `ids`: módulos que existen en la agencia; `off`: los que quedan apagados.
- */
-export function hoursOffNote(ids = [], off = []) {
-  if (!ids.includes('time') || !off.includes('time')) return '';
-  const lines = Object.keys(HOURS_DEPENDENTS).filter(id => ids.includes(id) && !off.includes(id)).map(id => HOURS_DEPENDENTS[id]);
-  return lines.length ? lines.join(' ') + ' Podés dejarlo prendido igual o apagarlo también.' : '';
-}
-
-/** Umbrales de alertas: enteros dentro de su rango y aviso < crítico (el primer error, o ''). */
-export function alertProblem(c) { return Object.values(alertErrors(c))[0] || ''; }
-/** Datos del emisor que salen en la hoja de la factura (migración 20261205000100): se mandan a la base solo si cambiaron. */
-export const ISSUER_KEYS = ['gross_income', 'activity_start'];
-/** Parsea una cotización («1.234,56» o «1234.56») con hasta 6 decimales. */
-export function parseRate(v) {
-  let s = String(v ?? '').trim().replace(/[^\d,.]/g, '');
-  if (!s) return null;
-  if (s.includes(',')) s = s.replace(/\./g, '').replace(',', '.');
-  const n = Number(s); return Number.isFinite(n) && n > 0 ? Math.round(n * 1e6) / 1e6 : null;
-}
-/** Última cotización (≤ hoy) por moneda. */
-export function latestRates(rates, today) {
-  const out = {};
-  for (const r of rates) if (r.on_date <= today && (!out[r.currency] || r.on_date > out[r.currency].on_date)) out[r.currency] = r;
-  return out;
-}
+// Las reglas puras viven en packages/client/src/agency/model.js (las usan esta pantalla y la de React).
+export { ALERT_DEFAULTS, HOURS_ALERT_KEYS, alertRulesFor, HOURS_DEPENDENTS, hoursOffNote, alertProblem, ISSUER_KEYS, parseRate, latestRates } from '../../../../packages/client/src/agency/model.js';
+import { STALE_FX_DAYS as STALE_DAYS, CONTACT_KEYS, LOCALES, TIMEZONES, ALERT_DEFAULTS, alertRulesFor, hoursOffNote, ISSUER_KEYS, parseRate, latestRates, rateInput } from '../../../../packages/client/src/agency/model.js';
 
 // ---------------------------------------------------------------- componente
 let onbSeq = 0;
 const onbItems = list => (list || ONBOARDING_TEMPLATE).map(title => ({ k: ++onbSeq, title }));
-const rateInput = n => (n == null ? '' : String(Number(n)).replace('.', ','));
 
 function agencyPage() {
   return {
@@ -89,21 +51,8 @@ function agencyPage() {
     },
     async reloadFx() { try { const d = await api().load(this.tid); this.fx = d.fx; this.used = d.used; } catch (_) { /* se ve en la próxima carga */ } },
     fill({ tenant, settings, fx, used }) {
-      const s = settings || {};
-      this.tenant = tenant; this.saved = s; this.fx = fx || []; this.used = used || [];
-      this.f = {
-        name: tenant?.name || '', logo_url: tenant?.logo_url || '',
-        legal_name: s.legal_name || '', cuit: s.cuit ? A.fmtCuit(s.cuit) : '', tax_condition: s.tax_condition || '', address: s.address || '', city: s.city || '',
-        gross_income: s.gross_income || '', activity_start: s.activity_start || '',
-        currency: s.currency || 'ARS', report_currency: s.report_currency || 'USD', locale: s.locale || 'es-AR', timezone: s.timezone || 'America/Argentina/Buenos_Aires',
-        weekly_hours_default: String(s.weekly_hours_default ?? 40),
-        ...Object.fromEntries(CONTACT_KEYS.map(k => [k, s[k] || ''])),
-        alert: Object.fromEntries(ALERT_RULES.map(r => [r.key, String(s.alert_config?.[r.key] ?? ALERT_DEFAULTS[r.key])])),
-        onbCustom: !!s.onboarding_template, onb: onbItems(s.onboarding_template),
-        off: s.enabled_modules ? this.toggles.filter(t => !t.locked && !s.enabled_modules.includes(t.id)).map(t => t.id) : [],
-        profile: { services: [...(normalizeProfile(s.agency_profile)?.services || [])], team: normalizeProfile(s.agency_profile)?.team_size || '' },
-        ts_ask: s.ask_hours_on_done !== false, ts_approval: !!s.timesheet_approval, ts_lock: s.timesheet_lock_days == null ? '' : String(s.timesheet_lock_days),
-      };
+      this.tenant = tenant; this.saved = settings || {}; this.fx = fx || []; this.used = used || [];
+      this.f = M.agencyForm(tenant, settings, this.toggles, onbItems);
       sampleInfo({ fresh: true }).then(x => { this.sample = x; }, () => {});
       this.orig = this.key(); this.error = ''; this.tried = false;
     },
@@ -126,39 +75,11 @@ function agencyPage() {
 
     // ---- lo que se guarda
     get tenantRow() { return { name: this.f.name.trim(), logo_url: this.f.logo_url.trim() || null }; },
-    get settingsRow() {
-      const f = this.f, txt = v => (v || '').trim() || null, int = v => (/^\d+$/.test(String(v).trim()) ? Number(v) : NaN);
-      const titles = f.onb.map(x => x.title.trim());
-      const factory = JSON.stringify(titles) === JSON.stringify(ONBOARDING_TEMPLATE);
-      return {
-        legal_name: txt(f.legal_name), cuit: f.cuit.replace(/\D/g, '') || null, tax_condition: f.tax_condition || null, address: txt(f.address), city: txt(f.city),
-        gross_income: txt(f.gross_income), activity_start: f.activity_start || null,
-        ...Object.fromEntries(CONTACT_KEYS.map(k => [k, txt(f[k])])),
-        // como la base: el WhatsApp se guarda sin espacios, guiones ni paréntesis y el pie de documentos en una sola línea
-        contact_whatsapp: (txt(f.contact_whatsapp) || '').replace(/[\s().-]/g, '') || null,
-        document_footer: (txt(f.document_footer) || '').replace(/\s*\n+\s*/g, ' ').trim() || null,
-        currency: f.currency, report_currency: f.report_currency, locale: f.locale, timezone: f.timezone, weekly_hours_default: int(f.weekly_hours_default),
-        alert_config: Object.fromEntries(ALERT_RULES.map(r => [r.key, int(f.alert[r.key])])),
-        onboarding_template: f.onbCustom && !factory ? titles : null,
-        enabled_modules: f.off.length ? this.toggles.filter(t => !f.off.includes(t.id)).map(t => t.id) : null,
-        agency_profile: this.profile,
-        // horas (migración 20261119000100): solo si la base ya tiene las columnas
-        ...(this.tsAvailable ? { ask_hours_on_done: !!f.ts_ask, timesheet_approval: !!f.ts_approval, timesheet_lock_days: String(f.ts_lock).trim() === '' ? null : int(f.ts_lock) } : {}),
-      };
-    },
-    get tsAvailable() { return !!this.saved && 'timesheet_approval' in this.saved; },
+    get settingsRow() { return M.settingsRowOf(this.f, this.toggles, { tsAvailable: this.tsAvailable }); },
+    get tsAvailable() { return M.timesheetColumns(this.saved); },
     get errors() { return this.f ? settingsErrors(this.tenantRow, this.settingsRow, { prevCuit: this.saved?.cuit || null, today: app().today }) : {}; },
     get problem() { return Object.values(this.errors)[0] || ''; },
-    /** Pestaña de cada campo con error. */
-    tabOf(k) {
-      if (['name', 'logo_url', 'cuit', 'tax_condition', ...ISSUER_KEYS].includes(k)) return 'agency';
-      if (CONTACT_KEYS.includes(k)) return 'contact';
-      if (['currency', 'report_currency', 'locale', 'timezone', 'weekly_hours_default'].includes(k)) return 'money';
-      if (k === 'onboarding') return 'onboarding';
-      if (k === 'modules') return 'modules';
-      if (k === 'timesheet_lock_days') return 'hours';
-      return 'alerts';
-    },
+    tabOf: M.tabOf,
     /** En qué pestaña está el problema, para marcarla. */
     get problemTab() { const k = Object.keys(this.errors)[0]; return k ? this.tabOf(k) : ''; },
     /** Error de un campo, visible después de intentar guardar (el CUIT y el logo también al escribir). */
@@ -193,10 +114,7 @@ function agencyPage() {
       this.busy = true; this.error = '';
       try {
         // Si no tocó el contacto, no se mandan esas columnas: una base sin la actualización sigue guardando lo demás.
-        const row = { ...this.settingsRow }, sv = this.saved || {};
-        if (CONTACT_KEYS.every(k => (row[k] || null) === (sv[k] || null))) for (const k of CONTACT_KEYS) delete row[k];
-        if (JSON.stringify(row.agency_profile) === JSON.stringify(normalizeProfile(sv.agency_profile))) delete row.agency_profile;   // idem con el perfil
-        if (ISSUER_KEYS.every(k => (row[k] || null) === (sv[k] || null))) for (const k of ISSUER_KEYS) delete row[k];   // idem con Ingresos Brutos e inicio de actividades
+        const row = M.changedSettings(this.settingsRow, this.saved);
         const out = await api().save(this.tid, this.tenantRow, row);
         app().applySettings(out.settings);
         if (this.tab === 'hours' && !this.hoursOn) this.tab = 'modules';   // la pestaña Horas se va con el módulo
@@ -291,16 +209,7 @@ function agencyPage() {
     fxCurChanged() { if (!this.fxEd.id) { const l = this.latest[this.fxEd.currency]; this.fxEd.rate = rateInput(l?.rate); if (l) this.fxEd.source = l.source; } },
     get fxRow() { return this.fxEd && { ...this.fxEd, rate: parseRate(this.fxEd.rate) }; },
     /** Errores del diálogo de cotización por campo: { on_date, rate, general }. */
-    get fxErrors() {
-      if (!this.fxEd) return {};
-      const r = this.fxRow, e = {};
-      if (!/^\d{4}-\d{2}-\d{2}$/.test(r.on_date || '')) e.on_date = 'Elegí la fecha de la cotización.';
-      else if (r.on_date > this.today) e.on_date = 'La fecha no puede ser futura.';
-      else if (this.fx.some(x => x.id !== this.fxEd.id && x.currency === this.fxEd.currency && x.on_date === this.fxEd.on_date)) e.on_date = `Ya hay una cotización de ${this.fxEd.currency} para ese día: editala desde la lista.`;
-      if (!(Number(r.rate) > 0)) e.rate = 'Escribí la cotización como número mayor que 0 (por ejemplo 1.250,50).';
-      if (!Object.keys(e).length) { const g = fxProblem(r, this.base, this.today); if (g) e.general = g; }
-      return e;
-    },
+    get fxErrors() { return this.fxEd ? M.fxFormErrors(this.fxEd, { fx: this.fx, base: this.base, today: this.today }) : {}; },
     get fxProblemText() { return Object.values(this.fxErrors)[0] || ''; },
     get fxHint() {
       const n = Object.keys(this.fxErrors).length; if (!n) return JSON.stringify(this.fxEd) === this.fxOrig && this.fxEd?.id ? 'Sin cambios' : '';
@@ -308,12 +217,7 @@ function agencyPage() {
     },
     fxShow(k) { return this.fxTried && !!this.fxErrors[k]; },
     closeFx() { return closeGuarded(this.$refs.fx); },
-    get fxJump() {
-      const r = this.fxRow, l = this.latest[r?.currency];
-      if (!r?.rate || !l || l.id === r.id || !Number(l.rate)) return null;
-      const d = ((r.rate - Number(l.rate)) / Number(l.rate)) * 100;
-      return Math.abs(d) >= 20 ? d : null;
-    },
+    get fxJump() { return M.fxJumpOf(this.fxEd, this.latest); },
     async saveFx() {
       if (this.fxProblemText) { this.fxTried = true; this.$nextTick(() => focusFirstError(this.$refs.fx)); return; }
       this.busy = true; this.fxError = '';
