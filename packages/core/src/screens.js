@@ -30,7 +30,7 @@ export const SCREENS = [
   { id: 'connections', path: 'conexiones', label: 'Conexiones', icon: 'link', group: 'Agencia', order: 93, permission: CONNECTIONS_PERMS, web: true },
   { id: 'assistant', label: 'Conectar con IA', icon: 'key', group: 'Agencia', order: 95, hidden: true },
   { id: 'notifications', label: 'Notificaciones', icon: 'bell', group: 'Agencia', order: 96, hidden: true },
-  { id: 'dev', path: 'dev', label: 'Consola de desarrollo', icon: 'terminal', group: 'Desarrollo', order: 99, devOnly: true },
+  { id: 'dev', path: 'dev', label: 'Consola de desarrollo', icon: 'terminal', group: 'Desarrollo', order: 99, devOnly: true, web: true },
 ];
 
 /**

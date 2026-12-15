@@ -18,7 +18,7 @@ const WEB_ONLY: Readonly<Record<string, NavItem[]>> = {
 
 export function webNav(session: Session): NavGroup[] {
   const visible = screens.filter(s => demo || !s.demoOnly);
-  const groups = navGroups(visible, { has: session.has, isOn: (s: Screen) => !!s.alwaysOn || moduleOn(session.settings, s.id) }) as { label: string; items: Screen[] }[];
+  const groups = navGroups(visible, { has: session.has, isOn: (s: Screen) => !!s.alwaysOn || moduleOn(session.settings, s.id), isDev: session.isDev }) as { label: string; items: Screen[] }[];
   return groups.map(g => ({
     label: g.label,
     items: [

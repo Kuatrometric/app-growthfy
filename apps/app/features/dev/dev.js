@@ -4,10 +4,9 @@
 import { app, helpers, register, guardDialog, closeGuarded } from '../../js/core.js';
 import { prettyJson, reportText } from '../../../../packages/core/src/text.js';
 import { api } from '../../../../packages/client/src/dev/index.js';
+import { MIGRATION, STATUSES, LEVELS, STATUS_CLASS, LEVEL_CLASS, statusLabel, devStats, filterReports, filterLogs, errorsOf, contextRest } from '../../../../packages/client/src/dev/model.js';
 
-const MIGRATION = '20261102000100_dev_console.sql';
-export const STATUSES = [['new', 'Nuevo'], ['in_progress', 'En curso'], ['resolved', 'Resuelto'], ['discarded', 'Descartado']];
-const LEVELS = { error: 'Error', warn: 'Aviso', info: 'Info' };
+export { STATUSES };
 
 function devPage() {
   return {
@@ -36,21 +35,12 @@ function devPage() {
     syncBadge() { const n = this.reports.filter(r => r.status === 'new').length; Alpine.store('counts').devNew = n || null; },
 
     // ---- métricas
-    get stats() {
-      const day = Date.now() - 864e5, by = s => this.reports.filter(r => r.status === s).length;
-      return { new: by('new'), in_progress: by('in_progress'), resolved: by('resolved'),
-        errors24: this.logs.filter(l => l.level === 'error' && new Date(l.created_at) > day).length,
-        users24: new Set(this.logs.filter(l => new Date(l.created_at) > day).map(l => l.auth_user_id || l.user_name)).size };
-    },
+    get stats() { return devStats(this.reports, this.logs); },
 
     // ---- reportes
-    statusLabel(s) { return (STATUSES.find(x => x[0] === s) || [s, s])[1]; },
-    statusClass(s) { return { new: 'warn', in_progress: '', resolved: 'ok', discarded: 'muted' }[s] || ''; },
-    get filteredReports() {
-      const q = this.q.trim().toLowerCase();
-      return this.reports.filter(r => (this.status === 'all' || (this.status === 'open' ? ['new', 'in_progress'].includes(r.status) : r.status === this.status))
-        && (!q || [r.message, r.reporter_name, r.reporter_email, r.tenant_name, r.page, r.dev_note].some(v => (v || '').toLowerCase().includes(q))));
-    },
+    statusLabel,
+    statusClass(s) { return STATUS_CLASS[s] || ''; },
+    get filteredReports() { return filterReports(this.reports, this.status, this.q); },
     openReport(r) {
       this.cur = r; this.edit = { status: r.status, note: r.dev_note || '' }; this.editError = '';
       guardDialog(this.$refs.drawer, () => this.editDirty); this.$refs.drawer.showModal();
@@ -69,8 +59,7 @@ function devPage() {
       this.busy = false;
     },
     async quickStatus(r, status) { this.cur = r; this.edit = { status, note: r.dev_note || '' }; await this.saveReport(); },
-    errorsOf(r) { return Array.isArray(r?.context?.errors) ? r.context.errors : []; },
-    contextRest(r) { const { errors, ...rest } = r?.context || {}; return rest; },
+    errorsOf, contextRest,
     json: prettyJson,
     copyReport(r) {
       const txt = reportText(r);
@@ -78,12 +67,8 @@ function devPage() {
     },
 
     // ---- logs
-    get filteredLogs() {
-      const q = this.q.trim().toLowerCase();
-      return this.logs.filter(l => (this.level === 'all' || l.level === this.level)
-        && (!q || [l.message, l.source, l.page, l.user_name, l.tenant_name].some(v => (v || '').toLowerCase().includes(q))));
-    },
-    levelClass(l) { return { error: 'bad', warn: 'warn', info: '' }[l] || ''; },
+    get filteredLogs() { return filterLogs(this.logs, this.level, this.q); },
+    levelClass(l) { return LEVEL_CLASS[l] || ''; },
     toggleLog(l) { this.open = this.open === l.id ? null : l.id; },
     async clearLogs(days) {
       const msg = days ? `¿Borrar los logs de hace más de ${days} días?` : '¿Borrar TODOS los logs? No se puede deshacer.';
