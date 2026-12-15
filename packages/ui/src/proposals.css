@@ -123,6 +123,11 @@
   body.gf-printing-prop, body.gf-printing-prop .app-main, body.gf-printing-prop #views { margin: 0 !important; padding: 0 !important; background: #fff !important; min-height: 0 !important; display: block !important; }
   body.gf-printing-prop .pp-sheet { display: block !important; color: #111; font-size: 10.5pt; }
   body.gf-printing-prop .pps * { print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+  /* apps/web (React): la hoja se monta como hija directa de <body> y se oculta todo lo demás */
+  body.gf-printing-web > :not(.pp-sheet) { display: none !important; }
+  body.gf-printing-web { margin: 0 !important; padding: 0 !important; background: #fff !important; }
+  body.gf-printing-web .pp-sheet { display: block !important; color: #111; font-size: 10.5pt; }
+  body.gf-printing-web .pps * { print-color-adjust: exact; -webkit-print-color-adjust: exact; }
 }
 .pps > * + * { margin-top: 0.85rem; }
 .pps-end > * + * { margin-top: 0.85rem; }
@@ -166,3 +171,4 @@
 .pps-foot { border-top: 1px solid #ccc; padding-top: 0.6rem; display: grid; gap: 0.3rem; break-inside: avoid; }
 .pps-foot p { margin: 0; }
 .pps-small { font-size: 0.82em; color: #555; }
+.pp-skel { padding: var(--space-12); }

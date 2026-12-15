@@ -13,121 +13,21 @@ import { acceptError, rejectError, buildConversion, REJECT_CODES, rejectInputErr
 import { brandMark, contactLines } from '../../../../packages/core/src/brand.js';
 import { api } from '../../../../packages/client/src/proposals/index.js';
 import { MANAGE, NO_PERM, VIEW, activeLink, itemIssue, linkExpiry, proposalIssues } from '../../../../packages/client/src/proposals/model.js';
+import * as M from '../../../../packages/client/src/proposals/model.js';
 
 export const itemError = (it, i) => itemIssue(it, i)?.message || '';
 
-/** Ítem listo para guardar: limpia los campos que no aplican al tipo y calcula el importe. */
-export function normalizeItem(it, position) {
-  const retainer = it.kind === 'retainer';
-  const adjust = retainer ? (it.adjust_index || 'none') : 'none';
-  return { position, kind: it.kind, title: String(it.title || '').trim(), description: String(it.description || '').trim() || null,
-    quantity: Number(it.quantity), unit_cents: Number(it.unit_cents), amount_cents: A.lineAmount(it.quantity, it.unit_cents),
-    hours_minutes: it.hours_minutes ?? null, rollover: retainer ? (it.rollover || 'none') : 'none', adjust_index: adjust,
-    adjust_every_months: adjust !== 'none' ? (it.adjust_every_months ?? null) : null, duration_months: retainer ? (it.duration_months ?? null) : null };
-}
-
-/**
- * Versiones de una propuesta, derivadas de `duplicated_from` (solo la demo lo guarda): { n: «Versión N», from: la que reemplaza, by: la versión más nueva que la reemplaza }.
- * Una propuesta sin vínculo es la versión 1 y no reemplaza ni es reemplazada.
- */
-export function versionInfo(p, list) {
-  const byId = new Map((list || []).map(x => [x.id, x]));
-  let n = 1, cur = p; const seen = new Set();
-  while (cur?.duplicated_from && byId.has(cur.duplicated_from) && !seen.has(cur.id)) { seen.add(cur.id); cur = byId.get(cur.duplicated_from); n++; }
-  const by = (list || []).filter(x => x.duplicated_from === p?.id).sort((a, b) => (b.number || 0) - (a.number || 0))[0] || null;
-  return { n, from: p?.duplicated_from ? byId.get(p.duplicated_from) || null : null, by, superseded: !!p?.superseded_at };
-}
-
-/** Markdown simple (párrafos y listas con «- »). Devuelve bloques para pintar con x-text: nunca HTML. */
-export function mdBlocks(text) {
-  const out = []; let para = [], list = null;
-  const flush = () => { if (para.length) out.push({ type: 'p', text: para.join(' ') }); para = []; };
-  for (const raw of String(text || '').replace(/\r/g, '').split('\n')) {
-    const line = raw.trim(), m = line.match(/^[-*•]\s+(.*)$/);
-    if (m) { flush(); if (!list) out.push(list = { type: 'ul', items: [] }); list.items.push(m[1]); continue; }
-    list = null;
-    if (!line) { flush(); continue; }
-    para.push(line);
-  }
-  flush();
-  return out;
-}
-
-/** Importe compacto: sin decimales si es redondo («US$ 1.500»), con decimales si no. */
-export const moneyText = (cents, cur) => (Number(cents) % 100 === 0 ? helpers.fmtCentsShort(cents, cur) : helpers.fmtCents(cents, cur));
-/** «US$ 1.500/mes + US$ 900 por única vez». */
-export function totalsText({ monthly_cents = 0, one_off_cents = 0 } = {}, cur) {
-  const parts = [];
-  if (monthly_cents) parts.push(moneyText(monthly_cents, cur) + '/mes');
-  if (one_off_cents) parts.push(moneyText(one_off_cents, cur) + ' por única vez');
-  return parts.join(' + ') || moneyText(0, cur);
-}
-/** Par de cifras para un KPI o la columna Total: ['US$ 1.500/mes', '+ US$ 900 única vez'], ['US$ 900 única vez'] o ['US$ 0'].
- *  La vista parte cada una con figParts() (moneda y unidad en gris, docs/STYLE-GUIDE.md V9). */
-export function moneyLines(monthly, oneOff, cur) {
-  const out = [];
-  if (monthly) out.push(moneyText(monthly, cur) + '/mes');
-  if (oneOff) out.push((monthly ? '+ ' : '') + moneyText(oneOff, cur) + ' única vez');
-  return out.length ? out : [moneyText(0, cur)];
-}
-/**
- * Filas de totales con IVA (vista previa del editor y hoja impresa, con las mismas palabras que el portal). `tax_pct` se SUMA al precio:
- * con IVA, «Subtotal / IVA / Total con IVA» de cada parte; sin IVA, «Total mensual / Total por única vez».
- */
-export function totalRows(t, pct, cur) {
-  const b = taxBreakdown(t || {}, pct), rows = [], m = c => moneyText(c, cur);
-  for (const [k, name, suf] of [['monthly', 'mensual', '/mes'], ['one_off', 'por única vez', '']]) {
-    const x = b[k]; if (!x.net) continue;
-    if (b.mode === 'added') rows.push({ l: 'Subtotal ' + name, v: m(x.net) + suf, first: true }, { l: 'IVA ' + helpers.pctText(b.pct, 2), v: '+ ' + m(x.tax) + suf }, { l: 'Total ' + name + ' con IVA', v: m(x.total) + suf, strong: true });
-    else rows.push({ l: 'Total ' + name, v: m(x.net) + suf, strong: true });
-  }
-  if (!rows.length) rows.push({ l: 'Total', v: m(0), strong: true });
-  return rows;
-}
-export const withTax = (cents, pct) => Math.round((Number(cents) || 0) * (1 + (Number(pct) || 0) / 100));
-
-const daysAgo = (ts, today) => (ts ? A.dayNum(today) - A.dayNum(helpers.dayIn(ts) || String(ts).slice(0, 10)) : null);
-export function agoText(n) { return n == null ? '' : n <= 0 ? 'hoy' : n === 1 ? 'ayer' : `hace ${n} días`; }
-/** «Vista por el cliente hace 3 días». */
-export const viewedText = (p, today) => (p?.viewed_at ? 'Vista por el cliente ' + agoText(daysAgo(p.viewed_at, today)) : '');
-export function validText(validUntil, today) {
-  if (!validUntil) return '';
-  const d = A.dayNum(validUntil) - A.dayNum(today);
-  if (d < 0) return d === -1 ? 'Venció ayer' : `Venció hace ${-d} días`;
-  if (d === 0) return 'Vence hoy';
-  return d === 1 ? 'Vence mañana' : `Vence en ${d} días`;
-}
-
-/**
- * KPIs: enviadas abiertas (fee mensual por moneda), tasa de aceptación (aceptadas ÷ decididas en los últimos 90 días; decididas =
- * aceptadas + rechazadas + vencidas) y días promedio desde el envío hasta la respuesta.
- */
-export function proposalKpis(list, today) {
-  const from = A.addDays(today, -90), day = ts => (ts ? String(ts).slice(0, 10) : '');
-  const open = list.filter(p => !p.superseded_at && ['sent', 'viewed'].includes(A.proposalDisplayStatus(p, today)));
-  const byCur = new Map();
-  for (const p of open) { const g = byCur.get(p.currency) || { currency: p.currency, monthly: 0, one_off: 0 }; g.monthly += Number(p.monthly_cents) || 0; g.one_off += Number(p.one_off_cents) || 0; byCur.set(p.currency, g); }
-  const accepted = list.filter(p => p.status === 'accepted' && day(p.accepted_at) >= from);
-  const rejected = list.filter(p => p.status === 'rejected' && day(p.rejected_at) >= from);
-  const expired = list.filter(p => A.proposalDisplayStatus(p, today) === 'expired' && p.valid_until >= from);
-  const decided = accepted.length + rejected.length + expired.length;
-  const resp = [...accepted, ...rejected].filter(p => p.sent_at).map(p => A.dayNum(day(p.accepted_at || p.rejected_at)) - A.dayNum(day(p.sent_at)));
-  return { open: open.length, openByCurrency: [...byCur.values()], accepted: accepted.length, decided,
-    acceptance_pct: decided ? (accepted.length / decided) * 100 : null, avg_days: resp.length ? A.sum(resp) / resp.length : null, responses: resp.length };
-}
+// Lo que comparten esta pantalla y la de React vive en packages/client/src/proposals/model.js; acá se le pasa el formato de la agencia.
+export { normalizeItem, versionInfo, mdBlocks, agoText, validText, proposalKpis, withTax } from '../../../../packages/client/src/proposals/model.js';
+export const moneyText = (cents, cur) => M.moneyText(cents, cur, helpers);
+export const totalsText = (t, cur) => M.totalsText(t, cur, helpers);
+export const moneyLines = (monthly, oneOff, cur) => M.moneyLines(monthly, oneOff, cur, helpers);
+export const totalRows = (t, pct, cur) => M.totalRows(t, pct, cur, helpers);
+export const viewedText = (p, today) => M.viewedText(p, today, helpers.dayIn);
+const daysAgo = (ts, today) => M.daysAgo(ts, today, helpers.dayIn);
+const { mdBlocks, agoText, withTax, proposalKpis, SEGMENTS, STATUS_CLS, ROLLOVER_SHORT, ROLLOVERS, ADJUSTS, blankItem } = M;
 
 // ---------------------------------------------------------------- componente
-const SEGMENTS = [{ key: 'active', label: 'Activas' }, { key: 'accepted', label: 'Aceptadas' }, { key: 'closed', label: 'Rechazadas y vencidas' }, { key: 'all', label: 'Todas' }];
-const STATUS_CLS = { draft: 'muted', sent: 'info', viewed: 'info', accepted: 'ok', rejected: 'bad', expired: 'warn' };
-const ROLLOVER_SHORT = { none: 'Se pierden', next_month: 'Pasan al mes siguiente', capped: 'Pasan, con tope' };
-const ROLLOVERS = ['none', 'next_month', 'capped'], ADJUSTS = ['none', 'ipc', 'usd', 'fixed_pct'];
-let itemSeq = 0;
-const itemKey = () => 'pi' + (++itemSeq);
-const hoursInput = m => (m == null ? '' : Number(m) % 60 ? A.fmtDuration(m) : String(Number(m) / 60));
-const parseQty = v => { const s = String(v ?? '').trim().replace(',', '.'); if (!s) return null; const n = Number(s); return Number.isFinite(n) ? n : NaN; };
-const parseInt0 = v => { const s = String(v ?? '').trim(); if (!s) return null; const n = Number(s); return Number.isFinite(n) ? n : NaN; };
-const blankItem = (kind = 'retainer', extra = {}) => ({ key: itemKey(), kind, title: '', description: '', qty: '1', unit: '', hours: '', rollover: 'none', adjust_index: 'none', every: '', duration: '', ...extra });
-
 function proposalsPage() {
   return {
     ...helpers, cfg, LABELS, CURRENCIES, SEGMENTS, ROLLOVERS, ADJUSTS, ROLLOVER_SHORT,
@@ -184,7 +84,7 @@ function proposalsPage() {
     memberName(id) { return this.members.find(m => m.id === id)?.name || ''; },
     statusOf(p) { return A.proposalDisplayStatus(p, this.today); },
     statusCls(st) { return STATUS_CLS[st] || 'muted'; },
-    numText(p) { return p?.number != null ? '#' + p.number : 'Nueva'; },
+    numText: M.numText,
     partyOf(p) { const d = this.deal(p.deal_id), c = this.client(p.client_id || d?.client_id); return c?.name || d?.company_name || '—'; },
     isProspect(p) { const d = this.deal(p.deal_id); return !(p.client_id || d?.client_id); },
     itemsOf(id) { return this.items.filter(i => i.proposal_id === id).sort((a, b) => a.position - b.position); },
@@ -192,20 +92,14 @@ function proposalsPage() {
     linkOf(id) { return activeLink(this.links, id); },
     urlOf(link) { return link ? shareUrl(link.token, { demo }) : ''; },
     viewedText(p) { return viewedText(p, this.today); },
-    validText(p) { return !p.superseded_at && ['sent', 'viewed', 'expired'].includes(this.statusOf(p)) ? validText(p.valid_until, this.today) : ''; },
+    validText(p) { return M.rowValidText(p, this.today); },
     totalsText, moneyText, moneyLines, withTax,
     isMonthly: k => k === 'retainer',
     fmtMonth: d => new Intl.DateTimeFormat('es-AR', { month: 'long', year: 'numeric', timeZone: 'UTC' }).format(A.dayNum(d) * 864e5).replace(' de ', ' '),
     sym: cur => helpers.fmtCents(0, cur).replace(/[\d.,\s\u00a0]+/g, ''),
     versionOf(p) { return p ? versionInfo(p, this.proposals) : {}; },   // la vista lo evalúa también sin propuesta abierta
     /** Texto corto del vínculo entre versiones: «Versión 2 · reemplaza a #2» o «Reemplazada por #4». */
-    versionText(p) {
-      if (!p) return '';
-      const v = this.versionOf(p), t = [];
-      if (v.from) t.push('Versión ' + v.n + ' · reemplaza a ' + this.numText(v.from));
-      if (v.by) t.push((v.superseded || ['sent', 'viewed', 'draft'].includes(p.status) ? 'Reemplazada por ' : 'Nueva versión: ') + this.numText(v.by));
-      return t.join(' · ');
-    },
+    versionText(p) { return M.versionText(p, this.proposals); },
     markSuperseded() {
       const p = this.current, v = p && this.versionOf(p); if (!v?.by) return;
       this.confirm('¿Marcarla como reemplazada?', `Se desactiva el link de la ${this.numText(p)} y queda marcada como «Reemplazada por ${this.numText(v.by)}».`, 'Marcar como reemplazada', async () => {
@@ -222,21 +116,10 @@ function proposalsPage() {
       return [agoText(daysAgo(p.viewed_at, this.today)), views ? this.plural(views, 'apertura', 'aperturas') : ''].filter(Boolean).join('\u00a0· ');
     },
     async openNumber(p) { if (p) await this.openProposal(p.id); },
-    get rows() {
-      return this.proposals.map(p => { const d = this.deal(p.deal_id); return { ...p, st: this.statusOf(p), party: this.partyOf(p), prospect: this.isProspect(p), owner: this.memberName(d?.owner_id) }; })
-        .sort((a, b) => (b.number || 0) - (a.number || 0));
-    },
-    inSeg(r, seg) {
-      if (seg === 'active') return ['draft', 'sent', 'viewed'].includes(r.st);
-      if (seg === 'accepted') return r.st === 'accepted';
-      if (seg === 'closed') return ['rejected', 'expired'].includes(r.st);
-      return true;
-    },
+    get rows() { return M.proposalRows(this, this.today); },
+    inSeg: M.inSeg,
     segCount(seg) { return this.rows.filter(r => this.inSeg(r, seg)).length; },
-    get shown() {
-      const q = this.q.trim().toLowerCase();
-      return this.rows.filter(r => this.inSeg(r, this.seg) && (!q || [r.title, r.party, '#' + r.number, String(r.number), r.owner].join(' ').toLowerCase().includes(q)));
-    },
+    get shown() { return M.filterRows(this.rows, this.seg, this.q); },
     get kpi() { return proposalKpis(this.proposals, this.today); },
 
     // ---- formulario
@@ -245,17 +128,7 @@ function proposalsPage() {
     get editable() { return this.canManage && this.isDraft; },
     get dirty() { return !!this.form && JSON.stringify(this.form) !== this.snap; },
     /** Errores por campo (id del control → mensaje). Se ven después del primer intento de guardar o enviar y se actualizan mientras se escribe. */
-    get fieldErrors() {
-      if (!this.tried || !this.form || !this.editable) return {};
-      const f = { ...this.form, items: this.formItems }, out = {};
-      const top = { title: 'pp-title', currency: 'pp-cur', tax: 'pp-tax', valid_until: 'pp-valid', items: 'pp-items' };
-      const pre = { title: 'pt-', qty: 'pq-', unit: 'pu-', hours: 'ph-', every: 'pe-', duration: 'pd-', kind: 'pq-' };
-      for (const x of proposalIssues(f, { sending: this.trySend, today: this.today })) {
-        const id = x.index != null ? pre[x.field] + this.form.items[x.index]?.key : top[x.field];
-        if (id && !out[id]) out[id] = x.message;
-      }
-      return out;
-    },
+    get fieldErrors() { return !this.tried || !this.form || !this.editable ? {} : M.formErrors(this.form, { sending: this.trySend, today: this.today }); },
     err(id) { return this.fieldErrors[id] || ''; },
     get summary() {
       const n = Object.keys(this.fieldErrors).length;
@@ -264,33 +137,18 @@ function proposalsPage() {
     },
     showErrors() { return focusFirstError(this.$refs.drawer); },
     guard() { guardDialog(this.$refs.drawer, () => this.dirty && this.editable); },
-    get formItems() { return this.form ? this.form.items.map((it, i) => this.fromFormItem(it, i)) : []; },
-    get totals() { return A.proposalTotals(this.formItems.map(it => ({ ...it, amount_cents: this.amountOf(it) }))); },
-    amountOf(it) { return it.quantity > 0 && it.unit_cents >= 0 ? A.lineAmount(it.quantity, it.unit_cents) : 0; },
-    fromFormItem(it, i) {
-      const unit = String(it.unit ?? '').trim() ? A.toCents(it.unit) : null;
-      const hours = String(it.hours ?? '').trim() ? (A.parseDuration(it.hours) ?? NaN) : null;
-      return { position: i, kind: it.kind, title: it.title, description: it.description, quantity: parseQty(it.qty), unit_cents: unit === null && String(it.unit ?? '').trim() ? NaN : unit,
-        hours_minutes: hours, rollover: it.rollover, adjust_index: it.adjust_index, adjust_every_months: parseInt0(it.every), duration_months: parseInt0(it.duration) };
-    },
-    toFormItem(it) {
-      return blankItem(it.kind, { title: it.title || '', description: it.description || '', qty: String(it.quantity ?? 1).replace('.', ','), unit: A.centsToInput(it.unit_cents),
-        hours: hoursInput(it.hours_minutes), rollover: it.rollover || 'none', adjust_index: it.adjust_index || 'none', every: it.adjust_every_months ?? (it.adjust_index && it.adjust_index !== 'none' ? 3 : ''), duration: it.duration_months ?? '' });
-    },
+    get formItems() { return M.formItems(this.form); },
+    get totals() { return M.formTotals(this.form); },
+    amountOf: M.amountOf,
+    fromFormItem: M.fromFormItem,
+    toFormItem: M.toFormItem,
     lineAmountText(it, i) { return moneyText(this.amountOf(this.fromFormItem(it, i)), this.form.currency); },
-    get dealOptions() { return this.deals.filter(d => !d.archived_at && (!['won', 'lost'].includes(d.stage) || d.id === this.form?.deal_id)); },
-    get clientOptions() { return this.clients.filter(c => !c.is_internal && (!c.archived_at || c.id === this.form?.client_id)); },
+    get dealOptions() { return M.dealOptions(this.deals, this.form?.deal_id); },
+    get clientOptions() { return M.clientOptions(this.clients, this.form?.client_id); },
     get formDeal() { return this.deal(this.form?.deal_id); },
-    onDeal(id) {
-      const f = this.form; f.deal_id = id; const d = this.deal(id);
-      if (d?.client_id) f.client_id = d.client_id;
-      if (d && !f.id && !f.items.some(it => it.title || it.unit)) f.currency = d.currency || f.currency;
-    },
-    blankForm() { return { id: null, title: '', deal_id: '', client_id: '', currency: cfg.CURRENCY || 'ARS', valid_until: '', tax_pct: 0, intro: '', terms: '', items: [] }; },
-    toForm(p) {
-      return { id: p.id, title: p.title || '', deal_id: p.deal_id || '', client_id: p.client_id || '', currency: p.currency, valid_until: p.valid_until || '', tax_pct: Number(p.tax_pct) || 0,
-        intro: p.intro || '', terms: p.terms || '', items: this.itemsOf(p.id).map(it => this.toFormItem(it)) };
-    },
+    onDeal(id) { this.form = M.withDeal(this.form, this.deal(id)); },
+    blankForm() { return M.blankForm(cfg.CURRENCY || 'ARS'); },
+    toForm(p) { return M.toForm(p, this.items); },
     async openProposal(id) {
       await this.ready();
       const p = this.proposals.find(x => x.id === id);
@@ -302,13 +160,7 @@ function proposalsPage() {
     async openCreate({ deal_id = '', client_id = '' } = {}) {
       await this.ready();
       if (!this.canManage) { app().toast('error', NO_PERM, 'Pedile a quien administra la agencia el permiso «Gestionar oportunidades, crear y enviar propuestas».'); return; }
-      const f = this.blankForm(), d = this.deal(deal_id), c = this.client(client_id || d?.client_id);
-      const last = [...this.proposals].sort((a, b) => String(b.created_at).localeCompare(String(a.created_at))).find(p => p.terms);
-      f.terms = last?.terms || '';
-      if (d) { f.deal_id = d.id; f.title = d.title + (d.company_name || c ? ' para ' + (c?.name || d.company_name) : ''); f.currency = d.currency || f.currency;
-        f.items.push(blankItem(d.value_kind === 'one_off' ? 'one_off' : 'retainer', { title: d.title, unit: d.value_cents ? A.centsToInput(d.value_cents) : '' })); }
-      else f.items.push(blankItem());
-      if (c) { f.client_id = c.id; if (!d) f.currency = c.currency || f.currency; }
+      const f = M.createForm(this, { deal_id, client_id, currency: cfg.CURRENCY || 'ARS' });
       this.form = f; this.snap = JSON.stringify(this.blankForm()); this.formError = ''; this.tried = false; this.trySend = false; this.result = null; this.preview = { intro: false, terms: false };
       this.openDrawer();
       this.$nextTick(() => document.getElementById('pp-title')?.focus());
@@ -406,15 +258,9 @@ function proposalsPage() {
       try { await navigator.clipboard.writeText(url); app().toast('success', 'Link copiado', 'Pegalo en el mensaje para el cliente.'); }
       catch (_) { const el = document.getElementById('pp-link'); el?.select(); app().toast('info', 'Seleccioné el link', 'Copialo con Ctrl+C (o ⌘C).'); }
     },
-    shareMessage(p) {
-      const d = this.deal(p.deal_id), hi = d?.contact_name ? 'Hola ' + d.contact_name.split(/\s+/)[0] + '! ' : 'Hola! ';
-      return `${hi}Te comparto la propuesta «${p.title}» de ${app().tenant?.name || 'la agencia'}: ${this.urlOf(this.linkOf(p.id))}`;
-    },
-    waHref(p) { return 'https://wa.me/?text=' + encodeURIComponent(this.shareMessage(p)); },
-    mailHref(p) {
-      const d = this.deal(p.deal_id);
-      return 'mailto:' + encodeURIComponent(d?.contact_email || '') + '?subject=' + encodeURIComponent('Propuesta: ' + p.title) + '&body=' + encodeURIComponent(this.shareMessage(p));
-    },
+    shareMessage(p) { return M.shareMessage(p, this.deal(p.deal_id), app().tenant?.name, this.urlOf(this.linkOf(p.id))); },
+    waHref(p) { return M.waHref(this.shareMessage(p)); },
+    mailHref(p) { return M.mailHref(p, this.deal(p.deal_id), this.shareMessage(p)); },
 
     // ---- respuesta interna
     get conversionPreview() {
@@ -431,8 +277,7 @@ function proposalsPage() {
     },
     async confirmAccept() {
       const f = this.acceptF, p = this.current;
-      if (f.name.trim().length < 2) { f.error = 'Escribí el nombre de quien aceptó.'; return; }
-      if (f.email.trim() && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(f.email.trim())) { f.error = 'Revisá el email de quien aceptó.'; return; }
+      const bad = M.acceptInputError(f.name, f.email); if (bad) { f.error = bad; return; }
       this.busy = true; f.error = '';
       try {
         const r = await api().accept(p.id, f.name.trim(), f.email.trim());
@@ -557,15 +402,9 @@ function proposalsPage() {
      * `tax_pct` se SUMA al precio: con IVA, «Subtotal / IVA / Total con IVA» de cada parte; sin IVA, «Total mensual / Total por única vez».
      */
     totalRows(t, pct, cur) { return totalRows(t, pct, cur); },
-    taxNote(pct) { return Number(pct) > 0 ? '' : taxBreakdown({}, 0).note; },
+    taxNote: M.taxNote,
     /** Monto final que acepta el cliente, con el IVA ya sumado (para el diálogo de «Marcar aceptada»). */
-    get acceptAmount() {
-      const p = this.current; if (!p) return '';
-      const b = taxBreakdown({ monthly_cents: p.monthly_cents, one_off_cents: p.one_off_cents }, p.tax_pct);
-      return b.mode === 'added'
-        ? `${totalsText({ monthly_cents: b.monthly.total, one_off_cents: b.one_off.total }, p.currency)}, con el IVA ${this.pctText(b.pct, 2)} incluido en estos totales (sin IVA: ${totalsText(p, p.currency)})`
-        : `${totalsText(p, p.currency)}. Los precios no incluyen IVA: se suma al facturar si corresponde`;
-    },
+    get acceptAmount() { const p = this.current; return p ? M.acceptAmount(p, helpers) : ''; },
 
     // ---- atajos, búsqueda y comandos
     onKey(e) {
