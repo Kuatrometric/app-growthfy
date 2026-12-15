@@ -11,7 +11,7 @@ import { nowIso } from '../../../../packages/client/src/demo/db.js';
 import { shareUrl } from '../../../../packages/core/src/share.js';
 import * as A from '../../../../packages/core/src/agency.js';
 import { applyGeneratedImage, acceptEdits } from '../../../../packages/core/src/creative-images.js';
-import { dragCard } from '../../js/drag.js';
+import { dragCard } from '../../../../packages/ui/src/drag.js';
 import { brandGuide, inkOn } from '../../../../packages/core/src/strategy.js';
 import { IDEA_ANGLES, ANGLE_LABEL, SOURCE_KINDS, SOURCE_LABEL, OUTPUT_FORMATS, FORMAT_BY_KEY, VISUAL_PACK_KINDS, VISUAL_PACK_LABEL, POST_CHANNELS, CLONE_FORMATS, CLONE_FORMAT_LABEL, ASSET_KIND_LABEL, isLogoAsset, normalizeAssetUrls, isImageAssetUrl, compressImageFile, FUNNEL_STAGES, FUNNEL_LABEL, ASPECT_RATIOS, AD_INDUSTRIES, AD_INDUSTRY_LABEL, AD_SOURCE_LABEL, PUBLISH_TARGETS, PUBLISH_TARGET_LABEL, META_CAMPAIGN_OBJECTIVES, META_OBJECTIVE_LABEL, META_AD_CTAS, ideaError, packError, packTargetFormat, adReferenceError, metaAdLibraryUrl, pinterestAdSearchUrl, publishSocialError, metaCampaignError, formatOutputToContentItem, packItemToContentItem } from '../../../../packages/core/src/creative.js';
 import { cap } from '../../../../packages/core/src/text.js';
