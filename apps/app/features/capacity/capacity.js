@@ -1,101 +1,31 @@
 // Módulo Capacidad: planificación semanal del equipo (allocation) contra la capacidad de cada persona, por proyecto,
-// con lo cargado de verdad (time_entry) para las semanas pasadas y la actual.
-// Reglas (las mismas que la base, docs/DATA-MODEL.md → allocation): week_start siempre lunes, minutes 0–10080,
-// único (member_id, project_id, week_start) → upsert. Ver con equipo:view (o la propia), editar con capacidad:manage.
+// con lo cargado de verdad (time_entry) para las semanas pasadas y la actual. Las reglas y los cálculos viven en
+// packages/client/src/capacity/model.js (los comparte con la pantalla de React, apps/web/src/features/capacity/).
 import { app, emitChange, helpers, register, instanceOf, store, guardDialog, closeGuarded, focusFirstError, shortcutBlocked } from '../../js/core.js';
 import * as A from '../../../../packages/core/src/agency.js';
 import { api } from '../../../../packages/client/src/capacity/index.js';
-import { MAX_WEEK_MIN, MSG, P, akey } from '../../../../packages/client/src/capacity/model.js';
+import * as M from '../../../../packages/client/src/capacity/model.js';
 
-/** Estado de una celda persona × semana: free (< 70 %), ok (70–94 %), full (95–100 %), over (> capacidad). */
-export function cellState(planned, capacity) {
-  const p = Number(planned) || 0, c = Number(capacity) || 0;
-  if (p > c) return 'over';
-  if (!c || !p) return 'free';
-  const pct = (p / c) * 100;
-  return pct >= 95 ? 'full' : pct >= 70 ? 'ok' : 'free';
-}
-
-/** Qué hacer al escribir en una celda: minutes 0 / vacío = borrar. → 'none' | 'upsert' | 'delete' */
-export function planCell(existing, minutes) {
-  const m = Number(minutes) || 0, cur = existing ? Number(existing.minutes) || 0 : 0;
-  if (m === cur && (existing || !m)) return 'none';
-  if (!m) return existing ? 'delete' : 'none';
-  return 'upsert';
-}
-
-/** Copia la planificación de una semana a otra (por defecto, de todos). Devuelve filas para hacer upsert. */
-export function copyWeekPlan(allocations, fromWeek, toWeek, memberIds = null) {
-  const only = memberIds ? new Set(memberIds) : null;
-  return allocations.filter(a => a.week_start === fromWeek && a.minutes > 0 && (!only || only.has(a.member_id)))
-    .map(a => ({ member_id: a.member_id, project_id: a.project_id, week_start: toWeek, minutes: a.minutes }));
-}
-
-/** Lunes desde `from` hasta `until` (inclusive), máximo 52. */
-export function weeksUntil(from, until) {
-  const out = []; let w = A.weekStart(from); const end = A.weekStart(until);
-  while (w <= end && out.length < 52) { out.push(w); w = A.addDays(w, 7); }
-  return out;
-}
-/** «Repetir hasta»: la misma asignación en cada semana desde `from` hasta `until`. */
-export const repeatPlan = ({ member_id, project_id, minutes }, from, until) => weeksUntil(from, until).map(week_start => ({ member_id, project_id, week_start, minutes }));
-
-/** Semanas (lunes) que caen en un mes, según su lunes. */
-export const weeksOfMonth = period => A.weeksFrom(A.addDays(period, 6), 6).filter(w => A.periodOf(w) === period);
-
-/**
- * Reparte `total` minutos entre semanas × personas en bloques de 15 minutos, sin perder minutos (el resto va a las primeras celdas).
- * Devuelve filas { member_id, project_id, week_start, minutes } (solo las que tienen minutos).
- */
-export function distribute(total, weeks, memberIds, project_id) {
-  const cells = weeks.flatMap(w => memberIds.map(m => ({ member_id: m, project_id, week_start: w, minutes: 0 })));
-  if (!cells.length || !(total > 0)) return [];
-  const units = Math.floor(total / 15), extra = total - units * 15, base = Math.floor(units / cells.length), rest = units % cells.length;
-  cells.forEach((c, i) => { c.minutes = (base + (i < rest ? 1 : 0)) * 15; });
-  cells[0].minutes += extra;
-  return cells.filter(c => c.minutes > 0);
-}
-
-/** Planificado de un proyecto en un mes (semanas cuyo lunes cae en el mes) contra las horas incluidas del retainer. */
-export function retainerMonthCheck(project, allocations, period) {
-  const planned = A.sum(allocations.filter(a => a.project_id === project.id && A.periodOf(a.week_start) === period), a => a.minutes);
-  const included = Number(project.hours_budget_minutes) || 0;
-  return { period, planned, included, over: planned > included, pct: included ? (planned / included) * 100 : null };
-}
-
-/** Horas cargadas por persona y semana: { 'member|week': minutos }. */
-export function realByMemberWeek(entries) {
-  const out = {};
-  for (const e of entries || []) { const k = e.member_id + '|' + A.weekStart(e.date); out[k] = (out[k] || 0) + (Number(e.minutes) || 0); }
-  return out;
-}
-
-/** Proyectos donde se puede planificar en una semana: activos, sin archivar y que no terminaron antes. */
-export const plannable = (p, week) => !!p && !p.archived_at && p.status === 'active' && (!p.end_on || p.end_on >= week) && (!p.start_on || p.start_on <= A.addDays(week, 6));
+const { MSG, P, SPANS, STATE_TEXT, STATE_TONE, CAP_ICON, akey } = M;
+export { cellState, planCell, copyWeekPlan, weeksUntil, repeatPlan, weeksOfMonth, distribute, retainerMonthCheck, realByMemberWeek, plannable } from '../../../../packages/client/src/capacity/model.js';
 
 /** Texto de horas para planificar (decimal, como se planifica): «32» o «28,5». Sin la «h»: el que lo usa la agrega. */
-export const hText = min => helpers.num((Math.round(Number(min) || 0)) / 60, 2);
+export const hText = min => M.hoursNum(helpers.num, min);
 
 // ================================================================ componente
-const SPANS = [4, 6, 8];
-const STATE_TEXT = { free: 'Con lugar', ok: 'Bien ocupada', full: 'Completa', over: 'Sobreasignada' };
-// Ícono por estado, de la misma familia circular y todos de trazo (Lucide): ◌ con lugar · ✓ en círculo bien ocupada · ◎ completa · ⚠ sobreasignada
-const CAP_ICON = { free: 'circle-dashed', ok: 'circle-check', full: 'target', over: 'alert' };
-/** Tono del .state de cada celda: Con lugar va sin tono (gris). */
-const STATE_TONE = { free: null, ok: 'ok', full: 'info', over: 'over' };
-const blankTool = () => ({ kind: 'copy', scope: 'all', member_id: '', target: '', project_id: '', from: '', until: '', hours: '', period: '', people: [], error: '', errs: {}, busy: false });
+const blankTool = () => ({ ...M.blankTool(), error: '', errs: {}, busy: false });
 
 function capacityPage() {
   return {
     ...helpers, SPANS, STATE_TEXT, STATE_TONE, CAP_ICON, hText,
     addWeek(w, n) { return w ? A.addDays(w, 7 * n) : ''; },
-    weekCount(a, b) { return weeksUntil(a, b).length; },
+    weekCount(a, b) { return M.weeksUntil(a, b).length; },
     loaded: false, loading: false, loadError: '', busy: false, gen: 0,
     tab: ['team', 'projects'].includes(store.get('capTab')) ? store.get('capTab') : 'team',
     span: SPANS.includes(Number(store.get('capSpan'))) ? Number(store.get('capSpan')) : 6,
     start: '', mWeek: 0, showReal: store.get('capReal', '1') === '1',
-    members: [], clients: [], projects: [], allocs: [], real: null,
-    byKey: {}, cap: {}, psum: {}, extra: {}, expanded: {}, addSel: {}, savingKey: '', flash: '',
+    members: [], clients: [], projects: [], allocs: [], real: null, realAll: false,
+    board: M.capacityBoard({}), extra: {}, expanded: {}, addSel: {}, savingKey: '', flash: '',
     tool: blankTool(), toolSnap: '',
 
     init() {
@@ -126,10 +56,8 @@ function capacityPage() {
     get thisWeek() { return A.weekStart(app().today); },
     get isTodayVisible() { return this.weeks.includes(this.thisWeek); },
     get rangeLabel() { const w = this.weeks; return w.length ? this.fmtShort(w[0]) + ' – ' + this.fmtShort(A.addDays(w[w.length - 1], 6)) : ''; },
-    get months() { return [...new Set(this.weeks.map(A.periodOf))]; },
     weekHead(w) { return this.fmtShort(w); },
     weekSub(w) { return w === this.thisWeek ? 'Esta semana' : w < this.thisWeek ? 'Pasada' : ''; },
-    isPast(w) { return w <= this.thisWeek; },
     goWeek(n) { this.start = n === 0 ? this.thisWeek : A.addDays(this.start, 7 * n); if (n === 0) this.mWeek = 0; },
     get mW() { return this.weeks[this.mWeek] || this.weeks[0]; },
 
@@ -144,84 +72,56 @@ function capacityPage() {
     },
     async loadPlan() {
       const g = ++this.gen, w = this.weeks, tid = app().tenant?.id; if (!tid) return;
-      // meses completos: el chequeo «planificado del mes vs incluido» usa todas las semanas del mes
-      const from = A.weekStart(A.periodOf(w[0])), to = A.periodEnd(A.periodOf(w[w.length - 1]));
-      const realTo = A.addDays(w[w.length - 1], 6) < app().today ? A.addDays(w[w.length - 1], 6) : app().today;
+      const r = M.planRange(w, app().today);
       this.busy = true;
       try {
-        const [allocs, real] = await Promise.all([api().allocations(tid, from, to), !app().hoursOn ? Promise.resolve(null) : w[0] <= app().today ? api().entries(tid, w[0], realTo).catch(() => null) : Promise.resolve([])]);   // sin el módulo Horas no hay «real» que superponer
+        // sin el módulo Horas no hay «real» que superponer
+        const [allocs, real] = await Promise.all([api().allocations(tid, r.from, r.to), !app().hoursOn ? Promise.resolve(null) : r.hasPast ? api().entries(tid, r.realFrom, r.realTo).catch(() => null) : Promise.resolve([])]);
         if (g !== this.gen) return;
-        this.allocs = allocs; this.real = real ? realByMemberWeek(real) : null; this.realAll = app().has(P.H_ALL);
+        this.allocs = allocs; this.real = real ? M.realByMemberWeek(real) : null; this.realAll = app().has(P.H_ALL);
         this.reindex();
       } catch (e) { if (g === this.gen) this.loadError = 'No se pudo cargar la planificación: ' + this.msg(e); }
       if (g === this.gen) this.busy = false;
     },
+    /** Recalcula el tablero (packages/client/src/capacity/model.js) con lo que hay cargado. */
     reindex() {
-      const byKey = {}, psum = {};
-      for (const a of this.allocs) {
-        byKey[akey(a.member_id, a.project_id, a.week_start)] = a;
-        psum[a.project_id + '|' + a.week_start] = (psum[a.project_id + '|' + a.week_start] || 0) + a.minutes;
-      }
-      const grid = A.capacityGrid(this.rows, this.allocs, this.weeks), cap = {};
-      for (const [mid, row] of grid) cap[mid] = Object.fromEntries(row);
-      this.byKey = byKey; this.psum = psum; this.cap = cap;
+      this.board = M.capacityBoard({ members: this.members, clients: this.clients, projects: this.projects, allocs: this.allocs, weeks: this.weeks,
+        real: this.real, realAll: this.realAll, meId: this.meId, canViewTeam: this.canViewTeam, thisWeek: this.thisWeek });
     },
 
-    // ---------------------------------------------------------------- referencias
-    memberById(id) { return this.members.find(m => m.id === id); },
-    projectById(id) { return this.projects.find(p => p.id === id); },
-    clientOf(p) { return p && this.clients.find(c => c.id === p.client_id); },
-    isInternal(p) { return !!this.clientOf(p)?.is_internal; },
-    projectName(id) { return this.projectById(id)?.name || 'Proyecto'; },
-    clientLabel(id) { const p = this.projectById(id), c = this.clientOf(p); return c?.is_internal ? 'Interno' : c?.name || ''; },
-    sortProjects(list) { return [...list].sort((a, b) => this.isInternal(a) - this.isInternal(b) || (this.clientOf(a)?.name || '').localeCompare(this.clientOf(b)?.name || '', 'es') || a.name.localeCompare(b.name, 'es')); },
-    /** Personas que se ven: activas y con la invitación aceptada; sin equipo:view, solo la propia. */
-    get rows() {
-      const list = A.capacityMembers(this.members).filter(m => this.canViewTeam || m.id === this.meId);
-      return list.sort((a, b) => a.name.localeCompare(b.name, 'es'));
-    },
+    // ---------------------------------------------------------------- referencias (del tablero)
+    memberById(id) { return this.board.memberById(id); },
+    projectById(id) { return this.board.projectById(id); },
+    isInternal(p) { return this.board.isInternal(p); },
+    projectName(id) { return this.board.projectName(id); },
+    clientLabel(id) { return this.board.clientLabel(id); },
+    get rows() { return this.board.rows; },
     get onlyOwn() { return !this.canViewTeam; },
-    get planProjects() { return this.sortProjects(this.projects.filter(p => plannable(p, this.weeks[0]) || this.weeks.some(w => plannable(p, w)))); },
-    get projectGroups() {
-      const groups = [];
-      for (const p of this.planProjects) {
-        const label = this.clientLabel(p.id) || 'Sin cliente'; let g = groups.find(x => x.label === label);
-        if (!g) groups.push(g = { label, projects: [] }); g.projects.push(p);
-      }
-      return groups;
-    },
+    get projectGroups() { return this.board.projectGroups; },
     isMonthlyP(p) { return p.kind === 'retainer'; },
-    get retainers() { return this.planProjects.filter(p => p.kind === 'retainer' && !this.isInternal(p)); },
+    get retainers() { return this.board.retainers; },
 
     // ---------------------------------------------------------------- celdas persona × semana
-    c(mid, w) { return this.cap[mid]?.[w] || { planned: 0, capacity: Number(this.memberById(mid)?.weekly_capacity_minutes) || 0, free: 0, over: false }; },
-    st(mid, w) { const x = this.c(mid, w); return cellState(x.planned, x.capacity); },
-    fill(mid, w) { const x = this.c(mid, w); return x.capacity ? Math.min(100, (x.planned / x.capacity) * 100) : x.planned ? 100 : 0; },
-    realMin(mid, w) { return this.real && this.isPast(w) && (this.realAll || mid === this.meId) ? this.real[mid + '|' + w] || 0 : null; },
+    c(mid, w) { return this.board.c(mid, w); },
+    st(mid, w) { return this.board.st(mid, w); },
+    fill(mid, w) { return this.board.fill(mid, w); },
+    realMin(mid, w) { return this.board.realMin(mid, w); },
     hasReal(mid, w) { return this.showReal && this.realMin(mid, w) != null; },
-    realPos(mid, w) { const x = this.c(mid, w), r = this.realMin(mid, w) || 0; return x.capacity ? Math.min(100, (r / x.capacity) * 100) : 0; },
+    realPos(mid, w) { return this.board.realPos(mid, w); },
     cellTitle(mid, w) {
       const x = this.c(mid, w), m = this.memberById(mid), r = this.realMin(mid, w);
       return `${m?.name || ''}, semana del ${this.fmtShort(w)}: ${this.hoursText(x.planned)} planificadas de ${this.hoursText(x.capacity)} (${STATE_TEXT[this.st(mid, w)].toLowerCase()})`
         + (r != null ? `. Cargadas: ${this.hoursText(r)}` : '');
     },
     freeText(mid, w) { const x = this.c(mid, w); return x.over ? this.hoursText(x.planned - x.capacity) + ' de más' : this.hoursText(x.capacity - x.planned) + ' libres'; },
-    overCount(w) { return this.rows.filter(m => this.c(m.id, w).over).length; },
-    total(w) {
-      const capacity = A.sum(this.rows, m => this.c(m.id, w).capacity), planned = A.sum(this.rows, m => this.c(m.id, w).planned);
-      return { capacity, planned, free: capacity - planned, pct: capacity ? Math.round((planned / capacity) * 100) : 0 };
-    },
-    get kpi() { const w = this.weeks.includes(this.thisWeek) ? this.thisWeek : this.weeks[0]; return { week: w, ...this.total(w), over: this.overCount(w) }; },
+    overCount(w) { return this.board.overCount(w); },
+    total(w) { return this.board.total(w); },
+    get kpi() { return this.board.kpi; },
 
     // ---------------------------------------------------------------- filas por proyecto (al expandir)
     toggle(mid) { this.expanded = { ...this.expanded, [mid]: !this.expanded[mid] }; },
-    memberProjects(mid) {
-      const ids = new Set(this.extra[mid] || []);
-      for (const a of this.allocs) if (a.member_id === mid && this.weeks.includes(a.week_start)) ids.add(a.project_id);
-      return this.sortProjects([...ids].map(id => this.projectById(id)).filter(Boolean));
-    },
-    rowTotal(mid, pid) { return A.sum(this.weeks, w => this.byKey[akey(mid, pid, w)]?.minutes || 0); },
-    addOptions(mid) { const have = new Set(this.memberProjects(mid).map(p => p.id)); return this.projectGroups.map(g => ({ ...g, projects: g.projects.filter(p => !have.has(p.id)) })).filter(g => g.projects.length); },
+    memberProjects(mid) { return this.board.memberProjects(mid, this.extra[mid]); },
+    addOptions(mid) { return this.board.addOptions(mid, this.extra[mid]); },
     addProjectRow(mid) {
       const pid = this.addSel[mid]; if (!pid) return;
       this.extra = { ...this.extra, [mid]: [...new Set([...(this.extra[mid] || []), pid])] };
@@ -229,21 +129,17 @@ function capacityPage() {
       this.$nextTick(() => document.querySelector(`[data-module="capacity"] [data-grid]:not([hidden]) input[data-m="${mid}"][data-p="${pid}"]:not(:disabled)`)?.focus());
     },
     removeExtra(mid, pid) { this.extra = { ...this.extra, [mid]: (this.extra[mid] || []).filter(x => x !== pid) }; },
-    isExtra(mid, pid) { return !this.rowTotal(mid, pid) && (this.extra[mid] || []).includes(pid); },
-    cellVal(mid, pid, w) { const a = this.byKey[akey(mid, pid, w)]; return a?.minutes ? hText(a.minutes) : ''; },
+    isExtra(mid, pid) { return !this.board.rowTotal(mid, pid) && (this.extra[mid] || []).includes(pid); },
+    cellVal(mid, pid, w) { const m = this.board.allocMinutes(mid, pid, w); return m ? hText(m) : ''; },
     cellAria(mid, pid, w) { return `${this.memberById(mid)?.name || ''}, ${this.projectName(pid)}, semana del ${this.fmtShort(w)}`; },
     async editCell(mid, pid, w, el) {
-      const raw = el.value.trim(), key = akey(mid, pid, w), cur = this.byKey[key];
+      const key = akey(mid, pid, w);
       if (!this.canManage) { el.value = this.cellVal(mid, pid, w); return app().toast('error', 'Solo lectura', MSG.noPerm); }
-      const min = raw === '' ? 0 : A.parseDuration(raw);
-      if (min == null || min > MAX_WEEK_MIN) {
-        el.value = this.cellVal(mid, pid, w);
-        return app().toast('error', min == null ? 'No entendí «' + raw + '»' : 'Demasiadas horas para una semana', 'Escribí las horas de la semana: 8, 7:30 o 12,5 (máximo 168 h).');
-      }
-      const action = planCell(cur, min);
-      if (action === 'none') { el.value = this.cellVal(mid, pid, w); return; }
+      const r = M.cellEdit(this.board.byKey[key], el.value, { member_id: mid, project_id: pid, week_start: w });
+      if (r.error) { el.value = this.cellVal(mid, pid, w); return app().toast('error', r.error.title, r.error.text); }
+      if (r.none) { el.value = this.cellVal(mid, pid, w); return; }
       this.savingKey = key;
-      const ok = await this.applyOps([{ member_id: mid, project_id: pid, week_start: w, minutes: action === 'delete' ? 0 : min }]);
+      const ok = await this.applyOps([r.op]);
       if (!ok) el.value = this.cellVal(mid, pid, w);
       this.savingKey = '';
     },
@@ -261,25 +157,19 @@ function capacityPage() {
     async applyOps(ops) {
       if (!ops.length) return true;
       try {
-        const { saved, deleted } = await api().apply(ops);
-        const gone = new Set(deleted), touched = new Set(saved.map(a => akey(a.member_id, a.project_id, a.week_start)));
-        this.allocs = [...this.allocs.filter(a => { const k = akey(a.member_id, a.project_id, a.week_start); return !gone.has(k) && !touched.has(k); }), ...saved];
+        this.allocs = M.mergeApplied(this.allocs, await api().apply(ops));
         this.reindex(); emitChange('allocation', 'capacity');
         return true;
       } catch (e) { app().toast('error', 'No se pudo guardar la planificación', this.msg(e)); if (this.$refs.toolDlg?.open) this.tool.error = this.msg(e); return false; }
     },
 
     // ---------------------------------------------------------------- proyectos × semanas
-    get projectRows() { return this.planProjects.filter(p => this.weeks.some(w => this.psum[p.id + '|' + w]) || (p.kind === 'retainer' && !this.isInternal(p))); },
-    pw(pid, w) { return this.psum[pid + '|' + w] || 0; },
-    prow(pid) { return A.sum(this.weeks, w => this.pw(pid, w)); },
-    monthChecks(p) {
-      if (p.kind !== 'retainer' || this.isInternal(p) || !p.hours_budget_minutes) return [];
-      return this.months.filter(per => A.retainerRunsIn(p, per)).map(per => retainerMonthCheck(p, this.allocs, per));
-    },
+    get projectRows() { return this.board.projectRows; },
+    pw(pid, w) { return this.board.pw(pid, w); },
+    monthChecks(p) { return this.board.monthChecks(p); },
     monthName(per) { return new Intl.DateTimeFormat('es-AR', { month: 'short', timeZone: 'UTC' }).format(A.dayNum(per) * 864e5).replace('.', ''); },
-    peopleOn(pid, w) { return this.rows.filter(m => this.byKey[akey(m.id, pid, w)]).map(m => `${m.name}: ${this.hoursText(this.byKey[akey(m.id, pid, w)].minutes)}`).join('\n'); },
-    get overRetainers() { return this.retainers.filter(p => this.monthChecks(p).some(x => x.over)).length; },
+    peopleOn(pid, w) { return this.rows.filter(m => this.board.byKey[akey(m.id, pid, w)]).map(m => `${m.name}: ${this.hoursText(this.board.byKey[akey(m.id, pid, w)].minutes)}`).join('\n'); },
+    get overRetainers() { return this.board.overRetainers; },
 
     // ---------------------------------------------------------------- foco desde las alertas
     async focusMember(member_id) {
@@ -304,8 +194,7 @@ function capacityPage() {
     // ---------------------------------------------------------------- herramientas
     openTool(kind, preset = {}) {
       if (!this.canManage) return app().toast('error', 'Solo lectura', MSG.noPerm);
-      const t = blankTool(), w0 = this.isTodayVisible ? this.thisWeek : this.weeks[0];
-      Object.assign(t, { kind, target: A.addDays(w0, 7), from: w0, until: A.addDays(w0, 7 * 7), period: A.periodOf(A.addDays(w0, 6)) }, preset);
+      const t = { ...blankTool(), ...M.newTool(kind, { weeks: this.weeks, thisWeek: this.thisWeek, preset }) };
       if (kind === 'retainer') { t.project_id ||= this.retainers[0]?.id || ''; this.fillRetainer(t); }
       this.tool = t; this.toolSnap = this.toolKey;
       this.$refs.toolDlg.showModal();
@@ -315,70 +204,28 @@ function capacityPage() {
     closeTool() { return closeGuarded(this.$refs.toolDlg); },
     focusToolErr() { focusFirstError(this.$refs.toolDlg); },
     get toolErrCount() { return Object.keys(this.tool.errs || {}).length; },
-    /** Marca los campos con error, lleva el foco al primero y corta. */
-    toolFail(errs) { this.tool.errs = errs; this.$nextTick(() => this.focusToolErr()); return false; },
     fillRetainer(t = this.tool) {
-      const p = this.projectById(t.project_id);
-      t.hours = p?.hours_budget_minutes ? hText(p.hours_budget_minutes) : '';
-      // por defecto, quienes ya tienen horas planificadas en ese proyecto en el mes
-      const weeks = weeksOfMonth(t.period), ids = new Set(this.allocs.filter(a => a.project_id === t.project_id && weeks.includes(a.week_start)).map(a => a.member_id));
-      t.people = this.rows.filter(m => ids.has(m.id)).map(m => m.id);
+      Object.assign(t, M.retainerDefaults(t, { project: this.projectById(t.project_id), allocs: this.allocs, rows: this.rows, num: helpers.num }));
     },
-    get toolWeeks() { const out = []; for (let i = -8; i <= 26; i++) out.push(A.addDays(this.thisWeek, i * 7)); return out; },
-    get toolPeriods() { const p = A.periodOf(app().today); return [-1, 0, 1, 2, 3].map(n => A.addMonths(p, n)); },
+    get toolWeeks() { return M.toolWeeks(this.thisWeek); },
+    get toolPeriods() { return M.toolPeriods(app().today); },
     periodLabel(per) { return new Intl.DateTimeFormat('es-AR', { month: 'long', year: 'numeric', timeZone: 'UTC' }).format(A.dayNum(per) * 864e5); },
     togglePerson(id) { const t = this.tool; t.people = t.people.includes(id) ? t.people.filter(x => x !== id) : [...t.people, id]; },
-    get retainerPreview() {
-      const t = this.tool, min = A.parseDuration(t.hours), weeks = weeksOfMonth(t.period);
-      if (!t.project_id || !min || !t.people.length) return { weeks, rows: [], min: min || 0, others: 0 };
-      const rows = distribute(min, weeks, t.people, t.project_id);
-      const others = A.sum(this.allocs.filter(a => a.project_id === t.project_id && weeks.includes(a.week_start) && !t.people.includes(a.member_id)), a => a.minutes);
-      return { weeks, rows, min, others, per: Object.fromEntries(t.people.map(id => [id, A.sum(rows.filter(r => r.member_id === id), r => r.minutes)])) };
-    },
+    get retainerPreview() { return M.retainerPreview(this.tool, this.allocs); },
     async runTool() {
       const t = this.tool; t.error = ''; t.errs = {};
-      let ops = [];
+      const errs = M.toolErrors(t);
+      if (Object.keys(errs).length) { t.errs = errs; this.$nextTick(() => this.focusToolErr()); return; }
       try {
-        if (t.kind === 'copy') {
-          if (!t.target) return this.toolFail({ target: 'Elegí la semana a completar.' });
-          if (t.scope === 'member' && !t.member_id) return this.toolFail({ member_id: 'Elegí la persona.' });
-          const prev = A.addDays(t.target, -7), ids = t.scope === 'member' ? [t.member_id] : this.rows.map(m => m.id);
-          t.busy = true;
-          const src = await api().allocations(app().tenant.id, prev, prev);
-          ops = copyWeekPlan(src, prev, t.target, ids).filter(o => plannable(this.projectById(o.project_id), t.target));
-          if (!ops.length) { t.busy = false; return (t.error = 'La semana del ' + this.fmtShort(prev) + ' no tiene horas planificadas para copiar.'); }
-        } else if (t.kind === 'repeat') {
-          const min = A.parseDuration(t.hours);
-          const errs = {};
-          if (!t.member_id) errs.member_id = 'Elegí la persona.';
-          if (!t.project_id) errs.project_id = 'Elegí el proyecto.';
-          if (min == null || min < 1 || min > MAX_WEEK_MIN) errs.hours = 'Escribí las horas por semana: 8, 7:30 o 12,5 (máximo 168 h).';
-          if (!t.until || t.until < t.from) errs.until = '«Hasta» tiene que ser igual o posterior a «Desde».';
-          else if (A.dayNum(t.until) - A.dayNum(t.from) >= 52 * 7) errs.until = 'Se puede repetir hasta 52 semanas por vez.';
-          if (Object.keys(errs).length) return this.toolFail(errs);
-          ops = repeatPlan({ member_id: t.member_id, project_id: t.project_id, minutes: min }, t.from, t.until);
-          const p = this.projectById(t.project_id); if (p?.end_on) ops = ops.filter(o => o.week_start <= p.end_on);
-          if (!ops.length) return (t.error = 'El proyecto termina antes de esa semana.');
-        } else {
-          const pv = this.retainerPreview;
-          const errs = {};
-          if (!t.project_id) errs.project_id = 'Elegí el proyecto mensual.';
-          if (!pv.min) errs.hours = 'Escribí las horas del mes a repartir: 40 o 37:30.';
-          if (!t.people.length) errs.people = 'Elegí al menos una persona.';
-          if (Object.keys(errs).length) return this.toolFail(errs);
-          // quienes se eligieron quedan con exactamente lo repartido (las semanas sin horas se borran)
-          const have = new Set(pv.rows.map(r => akey(r.member_id, r.project_id, r.week_start)));
-          ops = [...pv.rows, ...this.allocs.filter(a => a.project_id === t.project_id && pv.weeks.includes(a.week_start) && t.people.includes(a.member_id) && !have.has(akey(a.member_id, a.project_id, a.week_start)))
-            .map(a => ({ member_id: a.member_id, project_id: a.project_id, week_start: a.week_start, minutes: 0 }))];
-        }
         t.busy = true;
-        const ok = await this.applyOps(ops);
+        const source = t.kind === 'copy' ? await api().allocations(app().tenant.id, M.copySource(t), M.copySource(t)) : [];
+        const r = M.toolOps(t, { allocs: this.allocs, rows: this.rows, projectById: id => this.projectById(id), source, fmtShort: d => this.fmtShort(d) });
+        if (r.error) { t.busy = false; t.error = r.error; return; }
+        const ok = await this.applyOps(r.ops);
         t.busy = false;
         if (!ok) return;
         this.$refs.toolDlg.close();
-        const n = ops.filter(o => o.minutes > 0).length;
-        app().toast('success', t.kind === 'copy' ? 'Semana copiada' : t.kind === 'repeat' ? 'Asignación repetida' : 'Proyecto mensual planificado',
-          this.plural(n, 'asignación guardada', 'asignaciones guardadas') + '.');
+        app().toast('success', M.TOOL_DONE[t.kind], this.plural(r.ops.filter(o => o.minutes > 0).length, 'asignación guardada', 'asignaciones guardadas') + '.');
         if (t.kind === 'copy' && !this.weeks.includes(t.target)) this.start = t.target;
       } catch (e) { t.busy = false; t.error = this.msg(e); app().toast('error', 'No se pudo guardar la planificación', this.msg(e)); }
     },

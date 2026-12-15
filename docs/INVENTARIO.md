@@ -97,7 +97,7 @@ Las Edge Functions no importan de `packages/`: usan la copia generada en `apps/a
 
 ## React y TanStack (`apps/web/` y `packages/react/`)
 
-`apps/web` se arma con Vite y se publica en `/web/`. Features (4, `apps/web/src/features/`): `expenses`, `import`, `permissions`, `session`. Cómo se suma una: `docs/REACT.md`.
+`apps/web` se arma con Vite y se publica en `/web/`. Features (5, `apps/web/src/features/`): `capacity`, `expenses`, `import`, `permissions`, `session`. Cómo se suma una: `docs/REACT.md`.
 
 | Archivo de `packages/react/src/` (TypeScript, agnóstico del proyecto) | Qué dice su encabezado |
 |---|---|
@@ -108,6 +108,7 @@ Las Edge Functions no importan de `packages/`: usan la copia generada en `apps/a
 | `packages/react/src/query.ts` | Cliente de TanStack Query con valores por defecto para apps de gestión, y la fábrica de claves de caché de cada dominio. |
 | `packages/react/src/router.ts` | Router de TanStack con el historial elegido por el proyecto y el QueryClient en el contexto de las rutas, |
 | `packages/react/src/shortcuts.ts` | Atajos de teclado de una pantalla. Agnóstico: no sabe qué hace cada tecla, solo cuándo no corresponde atenderla. |
+| `packages/react/src/stored-state.ts` | Estado que sobrevive a recargar: se guarda en localStorage con una clave. Agnóstico: no sabe qué se guarda. |
 
 | Librería de npm (`apps/web/package.json`) | Versión | Uso |
 |---|---|---|

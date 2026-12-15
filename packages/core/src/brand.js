@@ -8,6 +8,13 @@ export function initials(name = '') {
 }
 /** Tono (0–359) estable a partir de un texto: el mismo nombre siempre da el mismo color. */
 export function hueOf(text = '') { let h = 0; for (const c of String(text)) h = (h * 31 + c.charCodeAt(0)) % 3600; return Math.round(h * 137.508) % 360; }
+/** Iniciales de una persona: «Ana María Pérez» → «AM». */
+export const personInitials = (name = '') => (name || '?').split(/\s+/).filter(Boolean).slice(0, 2).map(w => w[0]).join('').toUpperCase();
+/**
+ * Tono del avatar de una persona a partir de su id. Proporción áurea sobre el rango de 140°: ids parecidos (p1, p2…) caen en tonos bien distintos.
+ * Solo 180–319° (verdeazulados, azules y violetas): los avatares no usan el rojo, el ámbar ni el verde de los estados (STYLE-GUIDE §3).
+ */
+export function avatarHue(id) { let h = 0; for (const c of String(id || '')) h = (h * 31 + c.charCodeAt(0)) % 3600; return 180 + Math.floor((h * 0.618034) % 1 * 140); }
 /**
  * { kind: 'logo' | 'monogram', url, initials, hue, name } — el llamador muestra el logo y, si falla la carga (`onerror`), pasa al monograma.
  * `agency`: { name, logo_url }.

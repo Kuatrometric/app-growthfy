@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { initials, brandMark, contactLines, whatsappUrl, hueOf } from '../packages/core/src/brand.js';
+import { initials, brandMark, contactLines, whatsappUrl, hueOf, personInitials, avatarHue } from '../packages/core/src/brand.js';
 
 test('sello de la agencia: logo https o monograma estable', () => {
   assert.equal(initials('Impulso Digital'), 'ID'); assert.equal(initials('Growthfy'), 'GR'); assert.equal(initials(''), '?');
@@ -32,4 +32,13 @@ test('brandChecklist: qué falta para que los documentos se vean profesionales',
   const c = brandChecklist({ contact_email: 'hola@x.com', contact_whatsapp: '', payment_instructions: 'CBU 123', logo_url: '' });
   assert.deepEqual(c.map(x => x.ok), [true, false, true, false]);
   assert.deepEqual(brandChecklist({ contact_email: 'mal', contact_phone: '+54 11 5555-0100', payment_link: 'https://p.ar', logo_url: 'https://x/l.png' }).map(x => x.ok), [false, true, true, true]);
+});
+
+test('personInitials y avatarHue: iniciales de una persona y un tono estable en 180–319°', () => {
+  assert.equal(personInitials('Ana María Pérez'), 'AM');
+  assert.equal(personInitials('Sofía'), 'S');
+  assert.equal(personInitials(''), '?');
+  for (const id of ['m1', 'm2', 'm3', 'uuid-123', '']) { const h = avatarHue(id); assert.ok(h >= 180 && h < 320, id + ' → ' + h); }
+  assert.equal(avatarHue('m1'), avatarHue('m1'));
+  assert.notEqual(avatarHue('m1'), avatarHue('m2'));
 });

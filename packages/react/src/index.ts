@@ -5,3 +5,4 @@ export { allows, PermissionsProvider, usePermission, Can, type Has, type Permiss
 export { ErrorBoundary, DefaultErrorFallback, type ErrorBoundaryProps, type FallbackProps } from './error-boundary.ts';
 export { AppProvider, type AppProviderProps } from './app-provider.ts';
 export { shortcutBlocked, isSubmitShortcut, useShortcuts, type KeyLike } from './shortcuts.ts';
+export { readStored, writeStored, useStoredState, type StorageLike } from './stored-state.ts';

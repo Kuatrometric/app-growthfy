@@ -6,7 +6,7 @@ import { renderToString } from 'react-dom/server';
 import { createRootRouteWithContext, createRoute } from '@tanstack/react-router';
 import {
   createQueryClient, createQueryKeys, isPermanentError, retryTransient, QUERY_DEFAULTS,
-  createAppRouter, resolveHistory, HISTORIES, allows, AppProvider, Can, shortcutBlocked, isSubmitShortcut, routeSearch, parseRouteSearch, type AppRouterContext,
+  createAppRouter, resolveHistory, HISTORIES, allows, AppProvider, Can, shortcutBlocked, isSubmitShortcut, routeSearch, parseRouteSearch, readStored, writeStored, type AppRouterContext,
 } from '../packages/react/src/index.ts';
 
 test('createQueryKeys arma claves jerárquicas para invalidar de lo general a lo particular', () => {
@@ -103,4 +103,19 @@ test('routeSearch corta la búsqueda de la página que el historial por hash le 
   assert.equal(routeSearch('?kind=time'), '?kind=time');
   assert.equal(routeSearch(''), '');
   assert.deepEqual({ ...parseRouteSearch('?kind=time?demo') }, { kind: 'time' });
+});
+
+test('readStored y writeStored: leen y validan lo guardado, y no rompen sin almacenamiento', () => {
+  const mem = new Map<string, string>();
+  const storage = { getItem: (k: string) => mem.get(k) ?? null, setItem: (k: string, v: string) => { mem.set(k, v); } };
+  const span = (raw: string) => ([4, 6, 8].includes(Number(raw)) ? Number(raw) : undefined);
+  assert.equal(readStored('span', 6, span, storage), 6, 'sin nada guardado, el valor por defecto');
+  writeStored('span', '8', storage);
+  assert.equal(readStored('span', 6, span, storage), 8);
+  writeStored('span', '5', storage);
+  assert.equal(readStored('span', 6, span, storage), 6, 'lo que no pasa la validación se descarta');
+  const broken = { getItem: () => { throw new Error('bloqueado'); }, setItem: () => { throw new Error('bloqueado'); } };
+  assert.equal(readStored('span', 6, span, broken), 6);
+  assert.doesNotThrow(() => writeStored('span', '4', broken));
+  assert.equal(readStored('span', 6, span, null), 6);
 });

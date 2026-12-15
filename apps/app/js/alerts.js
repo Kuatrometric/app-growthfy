@@ -14,7 +14,8 @@ let refIdx = emptyIndex();
 const CAT_SHORT = { burn: 'consumo de horas', billing: 'facturación', contracts: 'contratos y ajustes', work: 'tareas y horas', clients: 'onboarding',
   sales: 'comercial', content: 'contenidos', capacity: 'capacidad' };
 
-/** A qué módulo lleva cada tipo de entidad y con qué método del módulo se abre (docs/MODULES.md). También lo usan los links directos (shell.js). */
+/** A qué módulo lleva cada tipo de entidad y con qué método del módulo se abre (docs/MODULES.md). También lo usan los links directos (shell.js).
+ *  `param`: si la pantalla ya vive en React (`web: true`), la entidad viaja como parámetro de su ruta (#/capacidad?member=<id>). */
 export const TARGETS = {
   project: { module: 'projects', method: 'openProject', label: 'el proyecto' },
   client: { module: 'clients', method: 'openClient', label: 'el cliente' },
@@ -24,7 +25,7 @@ export const TARGETS = {
   deal: { module: 'crm', method: 'openDeal', label: 'la oportunidad' },
   proposal: { module: 'proposals', method: 'openProposal', label: 'la propuesta' },
   content: { module: 'content', method: 'openItem', label: 'el contenido' },
-  capacity: { module: 'capacity', method: 'focusMember', label: 'la planificación' },
+  capacity: { module: 'capacity', method: 'focusMember', param: 'member', label: 'la planificación' },
   timesheet: { module: 'time', method: 'openTimesheet', label: 'la semana' },
   member: { module: 'team', method: 'openPerson', label: 'la ficha' },
   strategy: { module: 'strategy', method: 'openStrategy', label: 'la estrategia' },   // «#/estrategia/<cliente>»: el editor de ese cliente (al cargar y al cambiar el hash)
@@ -130,7 +131,7 @@ export function createAlerts() {
       const t = this.target(a); this.markRead(a);
       document.getElementById('notif-pop')?.querySelector('[aria-expanded="true"]')?.click();
       if (!t) return;
-      if (await app().go(t.module) && t.method) instanceOf(t.module)?.[t.method]?.(a.entity_id);
+      if (await app().go(t.module, t.param ? { [t.param]: a.entity_id } : undefined) && t.method) instanceOf(t.module)?.[t.method]?.(a.entity_id);
     },
     /** Abre la campana. Después del clic que la pidió (si no, el «clic afuera» del popover la vuelve a cerrar en el mismo evento). */
     openPanel() { setTimeout(() => { const b = document.querySelector('#notif-pop > button'); if (b?.getAttribute('aria-expanded') !== 'true') b?.click(); }); },
