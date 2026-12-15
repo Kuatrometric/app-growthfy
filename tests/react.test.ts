@@ -6,7 +6,7 @@ import { renderToString } from 'react-dom/server';
 import { createRootRouteWithContext, createRoute } from '@tanstack/react-router';
 import {
   createQueryClient, createQueryKeys, isPermanentError, retryTransient, QUERY_DEFAULTS,
-  createAppRouter, resolveHistory, HISTORIES, allows, AppProvider, Can, shortcutBlocked, isSubmitShortcut, type AppRouterContext,
+  createAppRouter, resolveHistory, HISTORIES, allows, AppProvider, Can, shortcutBlocked, isSubmitShortcut, routeSearch, parseRouteSearch, type AppRouterContext,
 } from '../packages/react/src/index.ts';
 
 test('createQueryKeys arma claves jerárquicas para invalidar de lo general a lo particular', () => {
@@ -95,4 +95,12 @@ test('shortcutBlocked deja pasar una tecla suelta y frena modificadores, diálog
   assert.equal(isSubmitShortcut({ key: 'Enter', metaKey: true }), true);
   assert.equal(isSubmitShortcut({ key: 'Enter', ctrlKey: true }), true);
   assert.equal(isSubmitShortcut({ key: 'Enter' }), false);
+});
+
+test('routeSearch corta la búsqueda de la página que el historial por hash le pega a la de la ruta', () => {
+  assert.equal(routeSearch('?kind=time?demo'), '?kind=time');
+  assert.equal(routeSearch('?kind=time?demo=m3&x=1'), '?kind=time');
+  assert.equal(routeSearch('?kind=time'), '?kind=time');
+  assert.equal(routeSearch(''), '');
+  assert.deepEqual({ ...parseRouteSearch('?kind=time?demo') }, { kind: 'time' });
 });

@@ -118,7 +118,7 @@ export function createShell(views) {
       addEventListener('hashchange', () => this.fixRoute());
       matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => this.applyTheme());
       window.addEventListener('gf:import', async e => {
-        if (await this.go('import')) instanceOf('import')?.openImport(e.detail?.kind);
+        if (await this.go('import', { kind: e.detail?.kind })) instanceOf('import')?.openImport(e.detail?.kind);
       });
       window.addEventListener('gf:context-refresh', () => this.refreshMe());
       // Cronómetro global: lo lee de localStorage (lo escribe Horas), se actualiza al arrancar/parar y entre pestañas.
@@ -451,15 +451,18 @@ export function createShell(views) {
       }) }));
     },
     /** Dirección de una pantalla que ya vive en apps/web; en la demo, con la persona elegida. */
-    webHref(m) { return webHref(m, { demo, persona: demo ? this.me?.id : '' }); },
+    webHref(m, params) { return webHref(m, { demo, persona: demo ? this.me?.id : '', params }); },
     /** El href de un ítem del menú: #/<path>, o /web/… si la pantalla ya está en React. */
     navHref(m) { return m.web ? this.webHref(m) : '#/' + m.path; },
-    /** Ir a un módulo. Si hay un panel abierto con cambios sin guardar, pregunta antes de irse (y cierra el panel si se confirma). */
-    async go(id) {
+    /**
+     * Ir a un módulo. Si hay un panel abierto con cambios sin guardar, pregunta antes de irse (y cierra el panel si se confirma).
+     * Si la pantalla ya está en React (bandera web), navega a /web/ con `params` (la acción que se le pide) y devuelve false.
+     */
+    async go(id, params) {
       const m = modules.find(x => x.id === id); if (!this.canOpen(m)) return false;
       if (id !== this.page && pageGuards.get(this.page)?.() && !(await this.confirmDiscard())) return false;
       if (!(await this.leaveOpenDialogs())) return false;
-      if (m.web) { location.assign(this.webHref(m)); return false; }
+      if (m.web) { location.assign(this.webHref(m, params)); return false; }
       if (id !== this.page) this.routeNotice = null;
       location.hash = '#/' + m.path; this.page = id; return this.readyView(id);
     },

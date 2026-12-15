@@ -1,6 +1,6 @@
 // Cómo se muestran fechas, importes y números en toda la interfaz (Alpine y React), con el idioma, la moneda y la zona horaria de la agencia.
 // Puro: sin DOM. packages/ui/src/core.js lo usa para sus helpers y apps/web para los suyos (lib/format.ts).
-import { dayNum } from './agency.js';
+import { dayNum, fmtDuration } from './agency.js';
 
 /** Monedas que se pueden elegir en un importe. */
 export const CURRENCIES = ['ARS', 'USD', 'EUR', 'BRL', 'CLP', 'UYU', 'PEN', 'MXN'];
@@ -27,12 +27,15 @@ export function figParts(text) {
  * @param {{ locale?: string, currency?: string, timezone?: string }} [options]
  */
 export function createFormat({ locale = 'es-AR', currency = 'ARS', timezone } = {}) {
-  let shortFmt, shortYearFmt, longFmt, money;
+  let shortFmt, shortYearFmt, longFmt, money, timeFmt, rtf;
   const make = (loc, cur) => {
     shortFmt = new Intl.DateTimeFormat(loc, { day: 'numeric', month: 'short', timeZone: 'UTC' });
     shortYearFmt = new Intl.DateTimeFormat(loc, { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
     longFmt = new Intl.DateTimeFormat(loc, { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
     money = new Intl.NumberFormat(loc, { style: 'currency', currency: cur, maximumFractionDigits: 2 });
+    rtf = new Intl.RelativeTimeFormat(loc, { numeric: 'auto' });
+    try { timeFmt = new Intl.DateTimeFormat(loc, { hour: '2-digit', minute: '2-digit', hourCycle: 'h23', timeZone: timezone || 'America/Argentina/Buenos_Aires' }); }
+    catch { timeFmt = new Intl.DateTimeFormat(loc, { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }); }
   };
   try { make(locale, currency); } catch { locale = 'es-AR'; currency = 'ARS'; make(locale, currency); }
   const numFmts = new Map();
@@ -47,6 +50,8 @@ export function createFormat({ locale = 'es-AR', currency = 'ARS', timezone } = 
     try { return new Intl.NumberFormat(locale, { style: 'currency', currency: cur, maximumFractionDigits: 2 }).format(Number(n) || 0); } catch { return fmtMoney(n); }
   };
   const fmtCents = (cents, cur) => (cents == null ? '' : fmtMoneyIn((Number(cents) || 0) / 100, cur));
+  const dayOf = ts => dayIn(ts, timezone);
+  const time = ts => (ts ? timeFmt.format(new Date(ts)) : '');
   return {
     locale, currency, timezone,
     num,
@@ -73,5 +78,26 @@ export function createFormat({ locale = 'es-AR', currency = 'ARS', timezone } = 
     figParts,
     /** `plural(1, 'abierta', 'abiertas')` → «1 abierta»; `plural(2, 'abierta', 'abiertas')` → «2 abiertas». */
     plural: (n, one, other) => num(n, 3) + ' ' + (Number(n) === 1 ? one : other),
+    /** Día calendario (AAAA-MM-DD) de un instante en la zona horaria de la agencia. */
+    dayIn: dayOf,
+    /** Instante → «14:05» (24 h, zona horaria de la agencia). */
+    time,
+    /** Instante → «8 nov · 14:05». */
+    when(ts) { return ts ? this.fmtShort(dayOf(ts)) + ' · ' + time(ts) : ''; },
+    /** Instante → «hace 5 minutos», «ayer», «en 3 días». */
+    relTime(ts) {
+      if (!ts) return '';
+      const s = (new Date(ts).getTime() - Date.now()) / 1000, a = Math.abs(s);
+      const [v, u] = a < 60 ? [s, 'second'] : a < 3600 ? [s / 60, 'minute'] : a < 86400 ? [s / 3600, 'hour'] : a < 2592000 ? [s / 86400, 'day'] : [s / 2592000, 'month'];
+      return rtf.format(Math.round(v), /** @type {Intl.RelativeTimeFormatUnit} */ (u));
+    },
+    /** Minutos → «12:30» (horas:minutos). */
+    fmtHours: min => fmtDuration(min),
+    /** Minutos → «12,5 h». */
+    hoursText: (min, max = 1) => num((Number(min) || 0) / 60, max) + '\u00a0h',
+    /** Porcentaje legible: `pctText(39.4)` → «39,4 %». */
+    pctText(n, max = 1) { const v = num(n, max); return v === '' ? '' : v + '\u00a0%'; },
+    /** Porcentaje entero de a sobre b (0 si b es 0). */
+    pct: (a, b) => (b ? Math.round((a / b) * 100) : 0),
   };
 }

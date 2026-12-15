@@ -276,7 +276,7 @@ function homePage() {
     },
     async runStep(st) {
       if (st.key === 'sample') return this.loadSample();
-      if (st.key === 'import') { if (await app().go('import')) instanceOf('import')?.openImport('clients'); return; }
+      if (st.key === 'import') { if (await app().go('import', { kind: 'clients' })) instanceOf('import')?.openImport('clients'); return; }
       return this.openIn(st.module, st.method);
     },
     // ---- datos de ejemplo (packages/client/src/sample/)
