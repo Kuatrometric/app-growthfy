@@ -94,7 +94,7 @@ Las dependencias van en una sola dirección, `lib/` y `components/` → `feature
 | `ConfirmDialog({ id, open, title, confirm, cancel, destructive, busy, onConfirm, onCancel })` | Confirmación con dos botones (`alert-dialog` de Basecoat, `role="alertdialog"`) |
 | `Money({ text })` | Cifra de KPI con la moneda más chica (`.money` y `.cur`) |
 | `Icon({ name })` | Ícono del sprite |
-| `Menu({ label, icon, items, align })` | Menú desplegable con el marcado de Basecoat (`.dropdown-menu`). Se cierra con Escape, con un clic afuera o al elegir, y las flechas recorren las opciones |
+| `Menu({ label, icon, items, align, variant, id, disabled, kbd })` | Menú desplegable con el marcado de Basecoat (`.dropdown-menu`). Se cierra con Escape, con un clic afuera o al elegir, y las flechas recorren las opciones. Con `id`, un atajo lo abre con `document.getElementById(id).click()` |
 | `Toaster` | Los avisos de `lib/toast.ts`. Va una vez, en `app/index.tsx` |
 
 ## Pantalla migrada: el patrón (Gastos)
@@ -117,6 +117,7 @@ Lo que en Alpine era `instanceOf(id).metodo(arg)` (abrir el importador en un tip
 - La ruta declara lo que acepta con `validateSearch` (`app/routes/import.tsx`: `#/importar?kind=clients`) y se lo pasa a la pantalla.
 - Desde Alpine: `app().go('import', { kind: 'clients' })`. Si la pantalla tiene `web: true`, `go` navega a `webHref(pantalla, { params })` (`packages/core/src/screens.js`).
 - Desde React: `screenHref(id, persona, params)` de `lib/screens.ts` da el href, dentro de esta app o en la de Alpine.
+- Al redirigir de Alpine a React, `openPage` pasa también la búsqueda de la ruta (`/#/conexiones?google=ok&id=…` → `/web/#/conexiones?google=ok&id=…`), así una vuelta de Google o Meta que llegue a la app de Alpine no se pierde.
 - Desde las alertas de Alpine: `TARGETS` (`apps/app/js/alerts.js`) dice con `param` cómo viaja la entidad (`capacity` → `#/capacidad?member=<id>`). La campana y los links directos (`#/capacidad/<id>`) lo usan para llegar a la pantalla de React.
 - Si la acción no debe repetirse al recargar (mostrar a una persona), la pantalla avisa cuando ya la mostró y la ruta la saca de la dirección con `navigate({ search: {}, replace: true })` (`app/routes/capacity.tsx`).
 - `createAppRouter` limpia la búsqueda con `parseRouteSearch`: el historial por hash le pega la de la página (`?demo`) a la de la ruta.
@@ -167,7 +168,7 @@ PAGE='/web/?demo' node tests/browser-check.mjs '#/gastos' --shot gastos.png   # 
 | 3. Sesión, login y `?demo` en `apps/web` | #40 | Hecha |
 | 4. Shell (menú, barra superior, barra del teléfono) con el catálogo `packages/core/src/screens.js` | #41 | Hecha |
 | 5. Piloto: Gastos en React, con tests de componentes, avisos, atajos y la redirección desde Alpine | #42 | Hecha |
-| 6. Migrar el resto de las pantallas, de a una | Importar datos (#44), Capacidad (rama `t3/web-capacidad`) | En curso |
+| 6. Migrar el resto de las pantallas, de a una | Importar datos (#44), Capacidad (#45), Conexiones (rama `t3/web-conexiones`) | En curso |
 | 7. Portal y backoffice | | Sin empezar |
 | 8. Cierre: borrar Alpine y sacar `unsafe-eval` de la CSP | | Sin empezar |
 

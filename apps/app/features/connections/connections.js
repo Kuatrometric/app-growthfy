@@ -11,150 +11,16 @@
 import { app, emitChange, helpers, register, instanceOf, guardDialog, closeGuarded, focusFirstError, shortcutBlocked, isDenied, MISSING_CODES } from '../../js/core.js';
 import * as C from '../../../../packages/connectors/src/connections.js';
 import { api } from '../../../../packages/client/src/connections/index.js';
-import { DUP_ACCOUNT, DUP_NAME, MANAGE, MAX_CONN, NO_PERM, assistantPatch, brandOf, isOauth, noAccount, norm, providerText } from '../../../../packages/client/src/connections/model.js';
+import { MANAGE, MAX_CONN, NO_PERM, assistantPatch, brandOf, isOauth, providerText,
+  STATUS_ICON, hostOf, accountCounts, oauthProviders, googleReturn, withoutGoogleReturn, lastSync, syncState, accessExpiry, hasAssistant, isMissingColumn,
+  assistantBlock, toolRows, connectionSummary, clientChoices, losesToken, writeError, sortAccounts } from '../../../../packages/client/src/connections/model.js';
 
 const MIGRATION = '20261127000100_connections.sql';
 const ASSISTANT_MIGRATION = '20261128000100_assistant_external.sql';
 const SEP = '\u00a0· ';
-/** Por qué el asistente no ofrece una herramienta (toolRow().why → texto). */
-export const TOOL_WHY = { name: 'el nombre no es compatible', disabled: 'la conexión no está habilitada', write: 'no se permite modificar datos',
-  token: 'falta cargar el token', check: 'la última prueba falló' };
-/** Por qué el asistente no ve una conexión aunque esté habilitada (assistantBlock() → texto). */
-export const BLOCK_TEXT = { token: 'falta cargar el token', check: 'la última prueba falló' };
-
-// ---------------------------------------------------------------- funciones puras (apps/app/features/connections/connections.test.mjs)
-/** Host de una dirección («mcp.windsor.ai»); '' si no se puede leer. */
-export function hostOf(url) { try { return new URL(String(url ?? '').trim()).host; } catch { return ''; } }
-/** Cuentas por conexión: { [connection_id]: { total, unassigned } }. */
-export function accountCounts(accounts = []) {
-  const m = {};
-  for (const a of accounts) { const k = (m[a.connection_id] ||= { total: 0, unassigned: 0 }); k.total++; if (!a.client_id) k.unassigned++; }
-  return m;
-}
-/** «3 herramientas · 3 cuentas · 1 sin asignar» (sin herramientas no las nombra; sin cuentas lo dice). */
-export function countsText({ tools = 0, accounts = 0, unassigned = 0 } = {}) {
-  const n = (v, one, other) => v + ' ' + (v === 1 ? one : other);
-  return [tools ? n(tools, 'herramienta', 'herramientas') : '', accounts ? n(accounts, 'cuenta', 'cuentas') : 'Sin cuentas', unassigned ? unassigned + ' sin asignar' : ''].filter(Boolean).join(SEP);
-}
-/** Proveedores que hoy se conectan iniciando sesión (para el menú «Conectar», el estado vacío y ⌘K). */
-export const oauthProviders = () => C.PROVIDERS.filter(p => p.available && p.auth === 'oauth');
-/** «3 sitios · 1 sin asignar» / «2 propiedades»; sin ninguna lo dice. */
-export function sitesText({ accounts = 0, unassigned = 0 } = {}, providerId = 'search_console') {
-  const t = providerText(providerId);
-  return [accounts ? t.count(accounts) : t.none, unassigned ? unassigned + ' sin asignar' : ''].filter(Boolean).join(SEP);
-}
-/**
- * Resultado de la vuelta de Google leído de la ruta («#/conexiones?google=ok&id=…»): { result: 'ok' | 'cancelada' | 'error', id } o null si la
- * ruta no trae ninguno. Un valor desconocido cuenta como error; el `id` solo acompaña a `ok`.
- */
-export function googleReturn(hash) {
-  const [path, query = ''] = String(hash ?? '').replace(/^#\/?/, '').split('?');
-  if (path.split('/')[0] !== 'conexiones') return null;
-  const q = new URLSearchParams(query);
-  if (!q.has('google')) return null;
-  const result = ['ok', 'cancelada'].includes(q.get('google')) ? q.get('google') : 'error';
-  return { result, id: result === 'ok' ? q.get('id') || null : null, ...(q.get('via') === 'meta' ? { via: 'meta' } : {}) };   // `via`: la vuelta fue de Meta, no de Google
-}
-/** La misma ruta sin el resultado de Google (para que no se repita al refrescar); lo demás de la dirección se conserva. */
-export function withoutGoogleReturn(hash) {
-  const [path, query = ''] = String(hash ?? '').split('?');
-  const q = new URLSearchParams(query); q.delete('google'); q.delete('id'); q.delete('via');
-  const rest = q.toString();
-  return path + (rest ? '?' + rest : '');
-}
-/**
- * Última sincronización para mostrar: { ok, label, message, at } con la palabra del resultado («Sincronizó bien» / «Falló»); null si nunca corrió.
- */
-export function lastSync(c) {
-  if (!c?.last_sync_at) return null;
-  const ok = c.last_sync_ok === true;
-  return { ok, label: ok ? 'Sincronizó bien' : 'Falló', message: c.last_sync_message || (ok ? 'Se guardaron los datos.' : 'No se pudieron traer los datos.'), at: c.last_sync_at };
-}
-/**
- * ¿Se puede sincronizar? { can, reason, assigned }: hace falta la cuenta conectada y al menos un sitio (o propiedad) asignado a un cliente sin archivar
- * (las mismas reglas y textos que syncConnection). `clients` es opcional: sin la lista, todo cliente asignado cuenta.
- */
-export function syncState(conn, accounts = [], clients = null) {
-  const archived = new Set((clients || []).filter(c => c.archived_at).map(c => c.id));
-  const assigned = accounts.filter(a => a.connection_id === conn?.id && a.client_id && !archived.has(a.client_id)).length;
-  const reason = !conn?.secret_set_at ? noAccount(conn?.provider) : !assigned ? providerText(conn.provider).noAssigned : '';
-  return { can: !reason, reason, assigned };
-}
-/**
- * Vencimiento del acceso para mostrar: { expired, soon, text } o null si la conexión no vence (Google) o no lo dice.
- * `soon`: faltan 7 días o menos (la renovación automática ya debería haber pasado: conviene volver a conectar).
- */
-export function accessExpiry(c, now = Date.now()) {
-  const at = Date.parse(c?.secret_expires_at || ''); if (!c?.secret_set_at || !Number.isFinite(at)) return null;
-  const days = Math.ceil((at - now) / 86400000), brand = brandOf(c.provider);
-  if (days <= 0) return { expired: true, soon: false, text: `El acceso de ${brand} venció. Volvé a conectar la cuenta para seguir trayendo datos.` };
-  return { expired: false, soon: days <= 7, text: days <= 7 ? `El acceso de ${brand} vence ${days === 1 ? 'mañana' : 'en ' + days + ' días'}. Volvé a conectar la cuenta para no dejar de traer datos.`
-    : `El acceso de ${brand} vence en ${days} días; Growthfy intenta renovarlo solo.` };
-}
-/** ¿La fila trae las columnas del asistente? (false = la base todavía no tiene la migración 20261128000100_assistant_external). */
-export const hasAssistant = c => typeof c?.slug === 'string' && !!c.slug && typeof c.assistant_enabled === 'boolean';
-/** ¿El error dice que falta una columna? (Postgres 42703, PostgREST PGRST204): la migración del asistente no está aplicada. */
-export const isMissingColumn = e => ['42703', 'PGRST204'].includes(e?.code);
-/** Por qué el asistente no ve la conexión aunque esté habilitada: 'token' (no tiene) · 'check' (la última prueba falló) · '' (la ve). */
-export const assistantBlock = c => (!c?.secret_set_at ? 'token' : c.last_check_ok === false ? 'check' : '');
-/**
- * Fila de una herramienta para mostrar: { name, description, readOnly, offered, why, reason, aiName }.
- * `offered`: el asistente la ofrece hoy (a un token de IA con los permisos que hagan falta). Si no, `why` es la clave del motivo y `reason` su texto.
- * `aiName`: el nombre con el que la ve la IA; null si no se ofrece.
- */
-export function toolRow(conn, tool) {
-  const name = String(tool?.name ?? ''), readOnly = tool?.read_only === true, ai = conn?.slug ? C.externalToolName(conn.slug, name) : null;
-  const why = !ai ? 'name' : !conn.assistant_enabled ? 'disabled' : !C.toolOffered(conn, tool) ? 'write' : assistantBlock(conn);
-  return { name, description: tool?.description || '', readOnly, offered: !why, why, reason: why ? TOOL_WHY[why] : '', aiName: why ? null : ai };
-}
-export const toolRows = conn => (Array.isArray(conn?.tools) ? conn.tools : []).map(t => toolRow(conn, t));
-/** Renglón del asistente en la lista: «Asistente: sí · 3 herramientas»; '' si la conexión no está habilitada (o la base no tiene la función). */
-export function assistantSummary(c) {
-  if (!hasAssistant(c) || !c.assistant_enabled) return '';
-  const block = assistantBlock(c);
-  if (block) return 'Asistente: no la ve (' + BLOCK_TEXT[block] + ')';
-  const n = toolRows(c).filter(t => t.offered).length;
-  return 'Asistente: sí' + SEP + (n ? n + (n === 1 ? ' herramienta' : ' herramientas') : 'sin herramientas');
-}
-/**
- * Lo que muestra la lista de una conexión: estado (palabra + tono), proveedor, host, contadores y el renglón del asistente.
- * Una conexión con inicio de sesión (`oauth: true`: Search Console, GA4) muestra la cuenta (`account`), sus sitios o propiedades y la última sincronización
- * (`sync`, con la palabra del resultado adelante si falló) en vez de dirección y herramientas; el asistente no aplica.
- */
-export function connectionSummary(c, counts = {}) {
-  const status = C.connectionStatus(c), k = counts[c.id] || { total: 0, unassigned: 0 }, tools = Array.isArray(c.tools) ? c.tools.length : 0;
-  const base = { status, statusText: C.statusText(c), tone: C.STATUS_TONE[status], provider: C.providerOf(c.provider)?.label || c.provider, accounts: k.total, unassigned: k.unassigned };
-  if (isOauth(c)) {
-    const s = lastSync(c);
-    return { ...base, oauth: true, account: c.account_label || '', host: '', tools: 0, counts: sitesText({ accounts: k.total, unassigned: k.unassigned }, c.provider), assistant: '',
-      sync: status === 'needs_secret' ? providerText(c.provider).connectToRead : !s ? 'Todavía no se sincronizó.' : (s.ok ? '' : 'La última sincronización falló: ') + s.message, syncAt: s?.at || null };
-  }
-  return { ...base, oauth: false, account: '', host: hostOf(c.endpoint_url), tools, counts: countsText({ tools, accounts: k.total, unassigned: k.unassigned }), assistant: assistantSummary(c), sync: '', syncAt: null };
-}
-/** Clientes a los que se puede asignar una cuenta: ni internos ni archivados, por nombre. El ya asignado se conserva aunque esté archivado. */
-export function clientChoices(clients = [], currentId = null) {
-  return clients.filter(c => !c.is_internal && (!c.archived_at || c.id === currentId))
-    .sort((a, b) => String(a.name).localeCompare(String(b.name), 'es'))
-    .map(c => ({ id: c.id, label: c.name + (c.archived_at ? ' (archivado)' : '') }));
-}
-/** ¿Guardar este borrador borra el token y la última prueba? (cambió la dirección de una conexión que ya tiene token). */
-export function losesToken(saved, draft) {
-  return !!saved?.secret_set_at && String(draft?.endpoint_url ?? '').trim() !== String(saved.endpoint_url ?? '').trim();
-}
-/** Texto de un error al escribir (`kind`: 'connection' | 'account'): permiso, duplicado, o null si es otro error. */
-export function writeError(e, kind = 'connection') {
-  if (isDenied(e)) return NO_PERM;
-  if (e?.code === '23505') return kind === 'account' ? DUP_ACCOUNT : DUP_NAME;
-  return null;
-}
-/** Cuentas de una conexión: primero las sin asignar, después por nombre o identificador. */
-export function sortAccounts(accounts = [], connectionId) {
-  const key = a => norm(a.name || a.external_id);
-  return accounts.filter(a => a.connection_id === connectionId).sort((a, b) => (!!a.client_id - !!b.client_id) || key(a).localeCompare(key(b), 'es'));
-}
+export { TOOL_WHY, BLOCK_TEXT, STATUS_ICON, hostOf, accountCounts, countsText, oauthProviders, sitesText, googleReturn, withoutGoogleReturn, lastSync, syncState, accessExpiry, hasAssistant, isMissingColumn, assistantBlock, toolRow, toolRows, assistantSummary, connectionSummary, clientChoices, losesToken, writeError, sortAccounts } from '../../../../packages/client/src/connections/model.js';
 
 // ---------------------------------------------------------------- componente
-const STATUS_ICON = { needs_secret: 'key', untested: 'clock', ok: 'circle-check', error: 'alert' };
 const emptyAccount = () => ({ external_id: '', name: '', client_id: '' });
 
 function connectionsPage() {

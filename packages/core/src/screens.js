@@ -27,7 +27,7 @@ export const SCREENS = [
   { id: 'team', path: 'equipo', label: 'Equipo', icon: 'users', group: 'Agencia', order: 80, permission: ['equipo:view'] },
   { id: 'agency', path: 'agencia', label: 'Configuración', icon: 'settings', group: 'Agencia', order: 90, permission: ['agencia:manage'] },
   { id: 'import', path: 'importar', label: 'Importar datos', icon: 'import', group: 'Agencia', order: 92, permission: ['clientes:manage', 'proyectos:manage', 'horas:own', 'horas:manage_all', 'facturacion:manage'], web: true },
-  { id: 'connections', path: 'conexiones', label: 'Conexiones', icon: 'link', group: 'Agencia', order: 93, permission: CONNECTIONS_PERMS },
+  { id: 'connections', path: 'conexiones', label: 'Conexiones', icon: 'link', group: 'Agencia', order: 93, permission: CONNECTIONS_PERMS, web: true },
   { id: 'assistant', label: 'Conectar con IA', icon: 'key', group: 'Agencia', order: 95, hidden: true },
   { id: 'notifications', label: 'Notificaciones', icon: 'bell', group: 'Agencia', order: 96, hidden: true },
   { id: 'dev', path: 'dev', label: 'Consola de desarrollo', icon: 'terminal', group: 'Desarrollo', order: 99, devOnly: true },

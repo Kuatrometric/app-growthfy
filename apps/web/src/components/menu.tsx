@@ -11,11 +11,19 @@ interface MenuProps {
   icon?: string;
   items: MenuItem[];
   align?: 'start' | 'end';
+  /** 'primary' para la acción principal de la pantalla; por defecto, outline. */
+  variant?: 'primary' | 'outline';
+  /** id del botón (para abrirlo desde un atajo: document.getElementById(id).click()). */
+  id?: string;
+  disabled?: boolean;
+  /** La tecla del atajo, que se muestra en el botón. */
+  kbd?: string;
 }
 
-export function Menu({ label, icon, items, align = 'end' }: MenuProps) {
+export function Menu({ label, icon, items, align = 'end', variant = 'outline', id: triggerId, disabled = false, kbd }: MenuProps) {
   const [open, setOpen] = useState(false);
   const id = useId();
+  const trigger = triggerId ?? id + '-trigger';
   const root = useRef<HTMLDivElement>(null);
   const button = useRef<HTMLButtonElement>(null);
   const options = () => [...(root.current?.querySelectorAll<HTMLElement>('[role="menuitem"]') ?? [])];
@@ -39,11 +47,11 @@ export function Menu({ label, icon, items, align = 'end' }: MenuProps) {
 
   return (
     <div className="dropdown-menu" ref={root} onKeyDown={onKey}>
-      <button ref={button} type="button" className="btn" data-variant="outline" data-size="sm" id={id + '-trigger'} aria-haspopup="menu" aria-controls={id + '-list'} aria-expanded={open}
-        onClick={() => setOpen(o => !o)}>
-        {icon && <Icon name={icon} />}{label}<Icon name="chevron-down" className="i sm" /></button>
+      <button ref={button} type="button" className="btn" data-variant={variant === 'outline' ? 'outline' : undefined} data-size="sm" id={trigger} aria-haspopup="menu" aria-controls={id + '-list'} aria-expanded={open}
+        disabled={disabled} onClick={() => setOpen(o => !o)}>
+        {icon && <Icon name={icon} />}{label}{kbd && <kbd className="kbd ml-xs">{kbd}</kbd>}<Icon name="chevron-down" className="i sm" /></button>
       <div data-popover aria-hidden={!open} data-align={align}>
-        <div role="menu" id={id + '-list'} aria-labelledby={id + '-trigger'}>
+        <div role="menu" id={id + '-list'} aria-labelledby={trigger}>
           {items.map(it => (
             <div key={it.label} role="menuitem" tabIndex={-1} onClick={() => { close(); it.onSelect(); }}
               onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); close(); it.onSelect(); } }}>
