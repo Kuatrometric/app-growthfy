@@ -158,7 +158,10 @@ export function createShell(views) {
     async openPage() {
       const id = this.page, hash = location.hash, link = deepLink(hash);
       const web = modules.find(x => x.id === id && x.web);
-      if (web && this.canOpen(web)) { location.replace(this.webHref(web)); return; }   // ya vive en apps/web (React)
+      if (web && this.canOpen(web)) {   // ya vive en apps/web (React): «#/capacidad/<id>» pasa como parámetro de la ruta (TARGETS → param)
+        const param = link && Object.values(TARGETS).find(x => x.module === id && x.param)?.param;
+        location.replace(this.webHref(web, param ? { [param]: link.id } : undefined)); return;
+      }
       if (!await this.readyView(id) || location.hash !== hash || !link) return;
       const m = modules.find(x => x.path === link.path && x.id === id);
       if (!m) return;

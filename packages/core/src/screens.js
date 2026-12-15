@@ -20,7 +20,7 @@ export const SCREENS = [
   { id: 'tasks', path: 'tareas', label: 'Tareas', icon: 'tasks', group: 'Operación', order: 40, permission: ['tareas:view', 'tareas:manage', 'horas:own'] },
   { id: 'content', path: 'contenidos', label: 'Contenidos', icon: 'calendar-check', group: 'Operación', order: 45, permission: ['contenidos:view'] },
   { id: 'time', path: 'horas', label: 'Horas', icon: 'timer', group: 'Operación', order: 50, permission: ['horas:own', 'horas:view_all'] },
-  { id: 'capacity', path: 'capacidad', label: 'Capacidad', icon: 'gauge', group: 'Operación', order: 55, permission: ['equipo:view', 'capacidad:manage'] },
+  { id: 'capacity', path: 'capacidad', label: 'Capacidad', icon: 'gauge', group: 'Operación', order: 55, permission: ['equipo:view', 'capacidad:manage'], web: true },
   { id: 'invoices', path: 'facturacion', label: 'Facturación', icon: 'receipt', group: 'Finanzas', order: 60, permission: ['facturacion:view'] },
   { id: 'expenses', path: 'gastos', label: 'Gastos', icon: 'wallet', group: 'Finanzas', order: 70, permission: ['gastos:view'], web: true },
   { id: 'reports', path: 'reportes', label: 'Reportes', icon: 'bar-chart', group: a => (a.has('finanzas:view') ? 'Finanzas' : 'Clientes'), order: 75, permission: ['finanzas:view', 'reportes:view'] },

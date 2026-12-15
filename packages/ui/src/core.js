@@ -6,6 +6,7 @@ import { dayNum, addDays, toCents } from '../../core/src/agency.js';
 import { MISSING_CODES, MISSING_TEXT, isMissing, check, functionError, isDenied, errorText } from '../../core/src/errors.js';
 import { LABELS } from '../../core/src/labels.js';
 import { pick, pickCols } from '../../core/src/objects.js';
+import { avatarHue, personInitials } from '../../core/src/brand.js';
 import { createFormat, todayIn, dayIn, CURRENCIES } from '../../core/src/format.js';
 import { configureClient } from '../../client/src/runtime.js';
 export { PERM };
@@ -75,10 +76,9 @@ applyLocale();
 
 /** Funciones de vista que se mezclan en cualquier componente de Alpine. */
 export const helpers = {
-  initials(name = '') { return (name || '?').split(/\s+/).filter(Boolean).slice(0, 2).map(w => w[0]).join('').toUpperCase(); },
-  // Proporción áurea sobre el rango de 140°: ids parecidos (p1, p2…) caen en tonos bien distintos. Solo 180–319° (verdeazulados, azules y violetas):
-  // los monogramas y avatares no usan el rojo, el ámbar ni el verde de los estados (STYLE-GUIDE §3)
-  hue(id) { let h = 0; for (const c of String(id || '')) h = (h * 31 + c.charCodeAt(0)) % 3600; return 180 + Math.floor((h * 0.618034) % 1 * 140); },
+  initials(name = '') { return personInitials(name); },
+  /** Tono del avatar (packages/core/src/brand.js → avatarHue). */
+  hue(id) { return avatarHue(id); },
   /** «30 oct» para fechas del año en curso y «30 oct 2024» para las demás. Los formateadores viven en packages/core/src/format.js. */
   fmtShort(d, withYear = false) { return fmt.fmtShort(d, withYear); },
   fmtLong(d) { return fmt.fmtLong(d); },

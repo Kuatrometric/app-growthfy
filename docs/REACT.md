@@ -35,6 +35,7 @@ Versiones exactas en `apps/web/package.json` y el `package.json` de la raíz (y 
 | `Can`, `usePermission`, `allows` | Muestran u ocultan según `has(code)`, que inyecta el proyecto. Un permiso puede ser un código, una lista (alcanza con uno) o `null`. **Solo es interfaz: el que decide es el backend** |
 | `ErrorBoundary` | Corta un error de render y ofrece reintentar, incluidas las consultas que fallaron |
 | `useShortcuts(onKey, enabled)`, `shortcutBlocked(e)`, `isSubmitShortcut(e)` | Atajos de teclado de una pantalla. `shortcutBlocked` frena una tecla con modificador, con un diálogo abierto o mientras se escribe en un campo; `isSubmitShortcut` es Cmd/Ctrl+Enter |
+| `useStoredState(key, fallback, parse, format)`, `readStored`, `writeStored` | Estado que sobrevive a recargar, en `localStorage`. `parse` descarta lo guardado que ya no sirve; sin almacenamiento (modo privado) vale solo para esa visita |
 
 ## `apps/web`: estructura
 
@@ -93,6 +94,7 @@ Las dependencias van en una sola dirección, `lib/` y `components/` → `feature
 | `ConfirmDialog({ id, open, title, confirm, cancel, destructive, busy, onConfirm, onCancel })` | Confirmación con dos botones (`alert-dialog` de Basecoat, `role="alertdialog"`) |
 | `Money({ text })` | Cifra de KPI con la moneda más chica (`.money` y `.cur`) |
 | `Icon({ name })` | Ícono del sprite |
+| `Menu({ label, icon, items, align })` | Menú desplegable con el marcado de Basecoat (`.dropdown-menu`). Se cierra con Escape, con un clic afuera o al elegir, y las flechas recorren las opciones |
 | `Toaster` | Los avisos de `lib/toast.ts`. Va una vez, en `app/index.tsx` |
 
 ## Pantalla migrada: el patrón (Gastos)
@@ -104,6 +106,7 @@ Las dependencias van en una sola dirección, `lib/` y `components/` → `feature
 3. **Componentes por zona:** página, estadísticas, filtros, tabla y panel. El panel es un `Dialog` con un estado `draft` propio: pregunta antes de descartar cambios, valida con la misma función que la demo y muestra en solo lectura lo que no se puede editar.
 4. **Los mismos atajos y avisos que en Alpine** (`useShortcuts`, `toast`), con las mismas teclas y los mismos textos.
 5. **Tests de componentes** (`*.test.tsx`) contra la demo: lista, filtros, panel y permisos con varias personas.
+   Si la pantalla recuerda preferencias (`useStoredState` de `packages/react`, con las mismas claves de `localStorage` que Alpine), el test limpia `localStorage` en `beforeEach`.
 6. **Los estilos de la pantalla van a `packages/ui/src/<id>.css`** (como `billing.css` e `import.css`): la app de Alpine los enlaza en `apps/app/index.html` y la feature de React los importa (`import '@growthfy/ui/import.css'`). Una app no importa de otra.
 7. **Se enciende con `web: true`** en el catálogo. Desde ese momento Alpine redirige.
 
@@ -114,6 +117,8 @@ Lo que en Alpine era `instanceOf(id).metodo(arg)` (abrir el importador en un tip
 - La ruta declara lo que acepta con `validateSearch` (`app/routes/import.tsx`: `#/importar?kind=clients`) y se lo pasa a la pantalla.
 - Desde Alpine: `app().go('import', { kind: 'clients' })`. Si la pantalla tiene `web: true`, `go` navega a `webHref(pantalla, { params })` (`packages/core/src/screens.js`).
 - Desde React: `screenHref(id, persona, params)` de `lib/screens.ts` da el href, dentro de esta app o en la de Alpine.
+- Desde las alertas de Alpine: `TARGETS` (`apps/app/js/alerts.js`) dice con `param` cómo viaja la entidad (`capacity` → `#/capacidad?member=<id>`). La campana y los links directos (`#/capacidad/<id>`) lo usan para llegar a la pantalla de React.
+- Si la acción no debe repetirse al recargar (mostrar a una persona), la pantalla avisa cuando ya la mostró y la ruta la saca de la dirección con `navigate({ search: {}, replace: true })` (`app/routes/capacity.tsx`).
 - `createAppRouter` limpia la búsqueda con `parseRouteSearch`: el historial por hash le pega la de la página (`?demo`) a la de la ruta.
 
 ## Tests de componentes
@@ -162,7 +167,7 @@ PAGE='/web/?demo' node tests/browser-check.mjs '#/gastos' --shot gastos.png   # 
 | 3. Sesión, login y `?demo` en `apps/web` | #40 | Hecha |
 | 4. Shell (menú, barra superior, barra del teléfono) con el catálogo `packages/core/src/screens.js` | #41 | Hecha |
 | 5. Piloto: Gastos en React, con tests de componentes, avisos, atajos y la redirección desde Alpine | #42 | Hecha |
-| 6. Migrar el resto de las pantallas, de a una | Importar datos (rama `t3/web-importar`) | En curso |
+| 6. Migrar el resto de las pantallas, de a una | Importar datos (#44), Capacidad (rama `t3/web-capacidad`) | En curso |
 | 7. Portal y backoffice | | Sin empezar |
 | 8. Cierre: borrar Alpine y sacar `unsafe-eval` de la CSP | | Sin empezar |
 
