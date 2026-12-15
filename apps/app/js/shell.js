@@ -1,7 +1,7 @@
 // Shell de la app: sesión, agencia activa, navegación, tema y paleta ⌘K. Las alertas de la campana están en alerts.js.
 import { cfg, demo, db, configured, check, store, helpers, modules, todayIn, authLink, applyLocale, pageGuards, instanceOf } from './core.js';
 import { demoContext, DEMO_PERSONAS, setDemoPersona, demoSettings } from '../../../packages/client/src/demo/db.js';
-import { setLogging, logEvent, recentEvents, clientContext } from './devlog.js';
+import { setLogging, logEvent, recentEvents, clientContext } from '../../../packages/ui/src/devlog.js';
 import { api as sessionApi } from '../../../packages/client/src/session/index.js';
 import { includes } from '../../../packages/core/src/rbac.js';
 import { navGroups, tabItems, webHref } from '../../../packages/core/src/screens.js';

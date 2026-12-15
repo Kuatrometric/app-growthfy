@@ -2,24 +2,30 @@
 // Junta los errores de JavaScript y los errores que se le muestran al usuario, los guarda en memoria (los últimos van adjuntos
 // a cada «Reportar un error») y, con sesión iniciada, los envía a la base con log_client_event. Nunca rompe la app: si el envío
 // falla, se ignora. La base limita cuántos acepta por persona; acá además se evitan repetidos.
-import { demo, db, isMissing } from './core.js';
-import { api } from '../../../packages/client/src/telemetry/index.js';
+// Lo usan la app de Alpine (apps/app/js/main.js y shell.js) y la de React (apps/web/src/main.tsx): no depende de Alpine.
+import { demo, db } from '../../client/src/runtime.js';
+import { isMissing } from '../../core/src/errors.js';
+import { api } from '../../client/src/telemetry/index.js';
 
 const RECENT_MAX = 20, SEND_MAX = 30, DEDUPE_MS = 60_000;
 const recent = [];          // { at, level, source, message, page, detail }
 const lastSent = new Map(); // clave → instante del último envío
 let sent = 0, enabled = false, missing = false;
 
+// La pantalla: el primer tramo del hash (#/clientes/… → clientes), igual en Alpine y en React (hash history).
 const page = () => (location.hash.replace(/^#\/?/, '').split(/[/?]/)[0]) || '';
 const clip = (s, n) => { s = String(s ?? ''); return s.length > n ? s.slice(0, n) + '…' : s; };
 
-/** Se activa al entrar a la app con sesión y se apaga al salir: sin sesión la base no acepta logs. */
+/** Se activa al entrar a la app con sesión y se apaga al salir: sin sesión la base no acepta logs. @param {boolean} on */
 export function setLogging(on) { enabled = !!on && !demo && !!db; }
 
 /** Últimos eventos (para adjuntarlos a un reporte). */
 export const recentEvents = () => recent.map(e => ({ ...e }));
 
-/** Registra un evento. level: error | warn | info. source: js | promise | toast | api… (minúsculas). */
+/**
+ * Registra un evento. level: error | warn | info. source: js | promise | toast | api… (minúsculas).
+ * @param {string} level @param {string} source @param {string} message @param {Record<string, unknown>} [detail]
+ */
 export function logEvent(level, source, message, detail = {}) {
   try {
     const ev = { at: new Date().toISOString(), level, source, message: clip(message, 2000), page: page(), detail };

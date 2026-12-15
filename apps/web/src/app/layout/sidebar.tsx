@@ -2,11 +2,10 @@
 // Abrir y cerrar lo maneja React (aria-hidden e inert), sin el JS de Basecoat.
 import type { MouseEvent } from 'react';
 import { Link } from '@tanstack/react-router';
-import { initials } from '@growthfy/core/brand.js';
 import { Icon } from '../../components/icon.tsx';
 import { cfg, demo } from '../../lib/env.ts';
 import type { Session } from '../../lib/client.ts';
-import { useSignOut } from '../../features/session/index.ts';
+import { UserMenu } from './user-menu.tsx';
 import type { NavGroup } from './nav.ts';
 import logo from '../../../../../packages/ui/src/assets/logo.svg?url';
 
@@ -20,13 +19,15 @@ interface SidebarProps {
 }
 
 export function Sidebar({ session, groups, pathname, open, onClose, isMobile }: SidebarProps) {
-  const signOut = useSignOut();
   // En el teléfono el menú tapa la pantalla: se cierra al elegir algo o al tocar afuera.
   const onClick = (e: MouseEvent<HTMLElement>) => {
     const target = e.target as HTMLElement;
     if (target === e.currentTarget || (isMobile() && target.closest('a'))) onClose();
   };
-  const leaveDemo = () => { location.href = location.pathname; };
+  // La pantalla abierta, para el contexto de «Reportar un error».
+  const current = groups.flatMap(g => g.items).find(i => i.inApp && i.to === pathname);
+  const page = pathname === '/' ? 'home' : current?.id ?? pathname.replace(/^\//, '');
+  const pageName = pathname === '/' ? 'Inicio' : current?.label ?? '';
 
   return (
     <aside id="sidebar" className="sidebar" data-side="left" data-sidebar-initialized="true" aria-label="Navegación" aria-hidden={!open} inert={!open} onClick={onClick}>
@@ -60,15 +61,7 @@ export function Sidebar({ session, groups, pathname, open, onClose, isMobile }: 
             </div>
           ))}
         </section>
-        <footer>
-          <div className="user-btn">
-            <span className="av lg">{initials(session.me.name)}</span>
-            <span className="who"><strong className="small">{session.me.name}</strong><span className="muted xs">{session.me.roleName}</span></span>
-          </div>
-          {demo
-            ? <button type="button" className="btn w-full" data-variant="ghost" data-size="sm" onClick={leaveDemo}><Icon name="logout" />Salir de la demo</button>
-            : <button type="button" className="btn w-full" data-variant="ghost" data-size="sm" disabled={signOut.isPending} onClick={() => signOut.mutate()}><Icon name="logout" />{signOut.isPending ? 'Cerrando…' : 'Cerrar sesión'}</button>}
-        </footer>
+        <footer><UserMenu session={session} page={page} module={pageName} /></footer>
       </nav>
     </aside>
   );
