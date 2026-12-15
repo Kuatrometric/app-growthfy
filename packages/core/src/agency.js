@@ -328,6 +328,15 @@ export const isPendingMember = m => m.auth_user_id === null;
 /** Personas que cuentan para capacidad: activas y con la invitación aceptada. */
 export const capacityMembers = members => members.filter(m => m.active !== false && !isPendingMember(m));
 
+/** Semáforo de utilización (horas cargadas ÷ capacidad): una sola definición para Equipo e Inicio. */
+export const UTIL_BANDS = { low: 60, high: 100 };
+/** Clase de ritmo (`pace-ok` / `pace-warn` / `pace-over`) de una utilización en %. */
+export const utilPace = pct => (pct > UTIL_BANDS.high ? 'pace-over' : pct >= UTIL_BANDS.low ? 'pace-ok' : 'pace-warn');
+/** Utilización en palabras, por clase de `utilPace` (el color de la barra nunca va solo). */
+export const UTIL_TEXT = { 'pace-ok': 'En rango', 'pace-warn': 'Baja', 'pace-over': 'Sobrecarga' };
+/** Ícono de cada clase de `utilPace` (forma además del color). */
+export const UTIL_ICON = { 'pace-ok': 'check', 'pace-warn': 'trending-down', 'pace-over': 'alert' };
+
 export function utilization(members, entries, from, to) {
   const days = workdays(from, to);
   const rows = capacityMembers(members).map(m => {

@@ -1,8 +1,9 @@
-/* Estilos de Equipo (team) y Configuración (agency). docs/MODULES.md */
+/* Estilos de Equipo (team) y Configuración (agency): los usan la app de Alpine (apps/app/index.html) y la de React (apps/web). docs/MODULES.md */
 
 /* ---------- Equipo ---------- */
-.tm-kpis:has(> .stat:nth-child(3)[style*="display: none"]) { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-.tm-kpis[data-n="2"]:has(> .stat:nth-child(3)[style*="display: none"]) { grid-template-columns: repeat(2, minmax(0, 1fr)); }   /* sin Horas ni Capacidad: personas e invitaciones */
+/* data-n: cuántos números se muestran (sin Horas no hay utilización; sin Horas ni Capacidad, solo personas e invitaciones) */
+.tm-kpis[data-n="3"] { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.tm-kpis[data-n="2"] { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .tm-people tbody tr.tm-off { opacity: 0.62; }
 /* Persona: nombre + badges en una línea y «puesto · email» en otra (recortado con «…», completo en el title) */
 .tm-people td.c-main .row > div { min-width: 0; flex: 1; }
@@ -61,7 +62,7 @@
 .tm-matrix th.ctr .xs { font-weight: 400; }
 
 @media (max-width: 48rem) {
-  .tm-kpis, .tm-kpis:has(> .stat:nth-child(3)[style*="display: none"]) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .tm-kpis, .tm-kpis[data-n] { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .tm-kpis .stat:nth-child(odd) { border-left: 0; }
   .tm-kpis .stat:nth-child(n + 3) { border-top: 1px solid var(--border); }
   .tm-kpis[data-n="2"] .stat:nth-child(n + 3) { border-top: 0; }

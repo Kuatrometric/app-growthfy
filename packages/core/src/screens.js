@@ -24,7 +24,7 @@ export const SCREENS = [
   { id: 'invoices', path: 'facturacion', label: 'Facturación', icon: 'receipt', group: 'Finanzas', order: 60, permission: ['facturacion:view'] },
   { id: 'expenses', path: 'gastos', label: 'Gastos', icon: 'wallet', group: 'Finanzas', order: 70, permission: ['gastos:view'], web: true },
   { id: 'reports', path: 'reportes', label: 'Reportes', icon: 'bar-chart', group: a => (a.has('finanzas:view') ? 'Finanzas' : 'Clientes'), order: 75, permission: ['finanzas:view', 'reportes:view'] },
-  { id: 'team', path: 'equipo', label: 'Equipo', icon: 'users', group: 'Agencia', order: 80, permission: ['equipo:view'] },
+  { id: 'team', path: 'equipo', label: 'Equipo', icon: 'users', group: 'Agencia', order: 80, permission: ['equipo:view'], web: true },
   { id: 'agency', path: 'agencia', label: 'Configuración', icon: 'settings', group: 'Agencia', order: 90, permission: ['agencia:manage'] },
   { id: 'import', path: 'importar', label: 'Importar datos', icon: 'import', group: 'Agencia', order: 92, permission: ['clientes:manage', 'proyectos:manage', 'horas:own', 'horas:manage_all', 'facturacion:manage'], web: true },
   { id: 'connections', path: 'conexiones', label: 'Conexiones', icon: 'link', group: 'Agencia', order: 93, permission: CONNECTIONS_PERMS, web: true },

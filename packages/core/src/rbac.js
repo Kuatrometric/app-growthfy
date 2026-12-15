@@ -70,6 +70,7 @@ const covers = (patterns, code) => patterns.some(p => matches(p, code));
 /** Permiso implícito → el permiso que lo da (private.effective_perms replica la misma lista). */
 export const IMPLIED = { 'clientes:portal': 'clientes:manage', 'horas:own': 'horas:view_all', 'proyectos:edit': 'proyectos:manage', 'proyectos:fees': 'proyectos:manage' };
 /** Permisos efectivos (concretos, en el orden del catálogo): rol + grants − denies; deny gana. Igual que private_rbac.effective_perms. */
+/** @param {{ role?: string[], grants?: string[], denies?: string[] }} [perms] */
 export function effective({ role = [], grants = [], denies = [] } = {}) {
   const g = [...role, ...grants];
   return CODES.filter(c => !covers(denies, c) && (covers(g, c) || (c in IMPLIED && covers(g, IMPLIED[c]) && !covers(denies, IMPLIED[c]))));

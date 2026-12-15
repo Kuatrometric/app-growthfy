@@ -2,7 +2,7 @@
 // Toda la lógica de negocio vive en Supabase (RLS, triggers y funciones). Acá solo se lee,
 // se envía y se muestran los mensajes de error de la base. En la demo (?demo) no hay base: cada pantalla usa la demo de su dominio en packages/client/src/<id>/demo.js.
 import { PERM } from '../../core/src/rbac.js';
-import { dayNum, addDays, toCents } from '../../core/src/agency.js';
+import { dayNum, addDays, toCents, UTIL_BANDS, UTIL_TEXT, utilPace } from '../../core/src/agency.js';
 import { MISSING_CODES, MISSING_TEXT, isMissing, check, functionError, isDenied, errorText } from '../../core/src/errors.js';
 import { LABELS } from '../../core/src/labels.js';
 import { pick, pickCols } from '../../core/src/objects.js';
@@ -61,10 +61,7 @@ export { todayIn, dayIn };   // viven en packages/core/src/format.js
 export { LABELS };   // los textos de los valores de la base viven en packages/core/src/labels.js
 /** Texto del ritmo de consumo de horas (un solo vocabulario en toda la app). */
 export const PACE_TEXT = { ok: 'Va bien', warn: 'Consume rápido', over: 'Se pasó' };
-/** Semáforo de utilización (horas cargadas ÷ capacidad): una sola definición para Equipo e Inicio. */
-export const UTIL_BANDS = { low: 60, high: 100 };
-/** Utilización en palabras, por clase de `utilPace` (el color de la barra nunca va solo). */
-export const UTIL_TEXT = { 'pace-ok': 'En rango', 'pace-warn': 'Baja', 'pace-over': 'Sobrecarga' };
+export { UTIL_BANDS, UTIL_TEXT };   // el semáforo de utilización vive en packages/core/src/agency.js
 export const UTIL_LEGEND = 'En rango (verde): de 60 % a 100 % de la capacidad · Baja (naranja): menos de 60 % · Sobrecarga (rojo): más de 100 %.';
 
 let fmt = createFormat();
@@ -94,7 +91,7 @@ export const helpers = {
   /** Minutos → «12,5 h». */
   hoursText(min, max = 1) { return fmt.hoursText(min, max); },
   /** Clase de ritmo (`pace-ok` / `pace-warn` / `pace-over`) de una utilización en %. */
-  utilPace(pct) { return pct > UTIL_BANDS.high ? 'pace-over' : pct >= UTIL_BANDS.low ? 'pace-ok' : 'pace-warn'; },
+  utilPace(pct) { return utilPace(pct); },
   UTIL_LEGEND,
   UTIL_TEXT,
   /** Ícono de cada estado (`.state`): forma además del color. */
