@@ -1,7 +1,7 @@
 // La sesión arranca con el catálogo de rutas. Cada vista se monta cuando se abre.
 import { modules } from './core.js';
 import { createViews } from './views.js';
-import './devlog.js';   // primero: así registra también los errores del arranque
+import '../../../packages/ui/src/devlog.js';   // primero: así registra también los errores del arranque
 import { createShell, watchPageTitle, keepPopoversOnScreen } from './shell.js';
 import { createAlerts } from './alerts.js';
 import { trackVisit, screenOf } from './track.js';

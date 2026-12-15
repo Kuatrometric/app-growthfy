@@ -1,5 +1,6 @@
 // Entrar y salir con email y contraseña (Supabase Auth). Después de cada uno se vuelve a leer la sesión y se tira la caché de datos.
 import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { setLogging } from '@growthfy/ui/devlog.js';
 import { db } from '../../../lib/supabase.ts';
 import { setSession } from '../../../lib/client.ts';
 import { sessionKey } from './get-session.ts';
@@ -33,6 +34,7 @@ export function useSignOut() {
     mutationFn: async () => { if (db) await db.auth.signOut(); },
     onSuccess: () => {
       setSession(null);
+      setLogging(false);
       queryClient.clear();   // los datos eran de esa persona: no quedan en memoria
     },
   });
