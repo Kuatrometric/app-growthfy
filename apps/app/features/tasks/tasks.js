@@ -15,7 +15,7 @@
 // pregunta «¿Cuánto te llevó?» (tenant_settings.ask_hours_on_done) y carga la hora con Horas (instanceOf('time').quickLog).
 import { app, emitChange, cfg, demo, db, store, dayNum, dayIn, addDays, helpers, register, instanceOf, LABELS, guardDialog, closeGuarded, focusFirstError, shortcutBlocked } from '../../js/core.js';
 import * as A from '../../../../packages/core/src/agency.js';
-import { dragCard, trackPointer } from '../../js/drag.js';
+import { dragCard, trackPointer } from '../../../../packages/ui/src/drag.js';
 import { mentionQuery, mentionMatches, insertMention, mentionsIn, splitMentions } from '../../../../packages/core/src/timesheets.js';
 import { cap } from '../../../../packages/core/src/text.js';
 import * as AI from '../../../../packages/core/src/task-ai.js';

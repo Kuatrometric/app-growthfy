@@ -22,7 +22,7 @@ export const TARGETS = {
   invoice: { module: 'invoices', method: 'openInvoice', label: 'la factura' },
   task: { module: 'tasks', method: 'openTask', label: 'la tarea' },
   time: { module: 'time', method: null, label: 'Horas' },
-  deal: { module: 'crm', method: 'openDeal', label: 'la oportunidad' },
+  deal: { module: 'crm', method: 'openDeal', param: 'deal', label: 'la oportunidad' },
   proposal: { module: 'proposals', method: 'openProposal', param: 'proposal', label: 'la propuesta' },
   content: { module: 'content', method: 'openItem', label: 'el contenido' },
   capacity: { module: 'capacity', method: 'focusMember', param: 'member', label: 'la planificación' },

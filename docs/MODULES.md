@@ -83,7 +83,7 @@ register({ id: 'clients', component: clientsPage,
 - Después de escribir, avisá: `emitChange('client', 'clients')` (tabla y id de tu módulo; emite `gf:data-changed`, recalcula las alertas y refresca otros módulos).
 - Utilidades compartidas, antes de escribir la tuya: dinero en campos `A.toCents` / `A.centsToInput` y fechas en `packages/core/src/agency.js`; `esc`, `toCsv`/`csvCell`
   (neutraliza fórmulas), `waLink`, `telHref`, `cap` y `textOrNull` en `packages/core/src/text.js`; `tid()`, `pick`, `pickCols`, `isDenied`, `functionError` (Edge Functions),
-  `downloadFile`, `shortcutBlocked` (atajos de una tecla), `tabFromKey` y los helpers `time(ts)`/`when(ts)` en `core.js`; arrastre con `dragCard`/`trackPointer` (`apps/app/js/drag.js`);
+  `downloadFile`, `shortcutBlocked` (atajos de una tecla), `tabFromKey` y los helpers `time(ts)`/`when(ts)` en `core.js`; arrastre con `dragCard`/`trackPointer` (`packages/ui/src/drag.js`, sin Alpine: también lo usa React);
   Alpine con `loadAlpine()` (`packages/ui/src/alpine.js`);
   `minutesAgo` y `vfail` para la demo en `packages/client/src/demo/db.js`; «falta la migración» con `this.missingFeature(e, migración)` o `isMissing(e)` (`packages/core/src/errors.js`).
 - Respuestas viejas: si una carga puede pisarse con otra (cambiar de cliente rápido), usá un contador de generación y descartá las respuestas viejas.
@@ -108,7 +108,7 @@ Para abrir otra pantalla usá `if (await app().go(id)) instanceOf(id)?.metodo(..
 | invoices | `openInvoice(id)`, `openCreate({ client_id, project_id, period })` |
 | expenses | `openCreate({ client_id, project_id })` |
 | team | `openMember(id)` |
-| crm | `openDeal(id)`, `openCreate({ client_id })` |
+| crm | en React: `#/comercial?deal=<id>` abre una oportunidad y `?new=1&client=<id>&stage=<etapa>` arma una nueva |
 | proposals | `openProposal(id)`, `openCreate({ deal_id, client_id })` |
 | content | `openItem(id)`, `openCreate({ client_id, publish_on })`, `filterBy({ client_id })` |
 | capacity | `focusMember(member_id)` |
@@ -119,7 +119,7 @@ Para abrir otra pantalla usá `if (await app().go(id)) instanceOf(id)?.metodo(..
 
 Links públicos para el cliente: `packages/core/src/share.js` → `shareUrl(token)` arma `<origen>/portal.html#t=<token>` (usalo siempre, no armes la URL a mano).
 
-Las alertas (`apps/app/js/alerts.js`) usan `openProject`, `openClient`, `openInvoice`, `openTask`, `openDeal`, `openProposal`, `openItem`, `focusMember` y `openTimesheet`.
+Las alertas (`apps/app/js/alerts.js`) usan `openProject`, `openClient`, `openInvoice`, `openTask`, `openItem` y `openTimesheet`; las de pantallas que ya viven en React (oportunidades, propuestas, capacidad, equipo) llevan la entidad como parámetro de la ruta (`param` en `TARGETS`).
 
 ## Menú lateral
 

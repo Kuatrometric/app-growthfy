@@ -1,5 +1,5 @@
 // Arrastre con eventos de puntero (funciona igual en todos los navegadores y desde cualquier punto de la tarjeta).
-// Lo usan los tableros de Tareas, CRM y Contenidos, y el Gantt de Tareas.
+// Lo usan los tableros de Tareas, Oportunidades y Contenidos y el Gantt de Tareas, en Alpine y en React (no depende de ninguno de los dos).
 
 /**
  * Sigue el puntero hasta que se suelta: `move(ev)` en cada movimiento y `end(ev, cancel)` una sola vez al soltar,
