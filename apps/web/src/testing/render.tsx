@@ -12,16 +12,16 @@ import { queryClient } from '../lib/query-client.ts';
 import { SessionContext } from '../lib/session-context.ts';
 
 /** La sesión de una persona de la demo, como la arma features/session al entrar. */
-export async function demoSession(persona = 'm1'): Promise<Session> {
+export async function demoSession(persona = 'm1', { isDev = false } = {}): Promise<Session> {
   setDemoPersona(persona);
-  const session = sessionView(await sessionApi().context());
+  const session = sessionView(await sessionApi().context(), { isDev });
   setSession(session);
   return session;
 }
 
 /** render de Testing Library con los proveedores de la app y la sesión de `persona`. */
-export async function renderAs(ui: ReactElement, persona = 'm1') {
-  const session = await demoSession(persona);
+export async function renderAs(ui: ReactElement, persona = 'm1', opts: { isDev?: boolean } = {}) {
+  const session = await demoSession(persona, opts);
   // El QueryClient de la app, vacío: lib/client.ts lo invalida después de cada escritura (emitChange), como en la app.
   queryClient.clear();
   const result = render(

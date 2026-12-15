@@ -97,7 +97,7 @@ Las Edge Functions no importan de `packages/`: usan la copia generada en `apps/a
 
 ## React y TanStack (`apps/web/` y `packages/react/`)
 
-`apps/web` se arma con Vite y se publica en `/web/`. Features (10, `apps/web/src/features/`): `agency`, `capacity`, `connections`, `crm`, `expenses`, `import`, `permissions`, `proposals`, `session`, `team`. Cómo se suma una: `docs/REACT.md`.
+`apps/web` se arma con Vite y se publica en `/web/`. Features (11, `apps/web/src/features/`): `agency`, `capacity`, `connections`, `crm`, `dev`, `expenses`, `import`, `permissions`, `proposals`, `session`, `team`. Cómo se suma una: `docs/REACT.md`.
 
 | Archivo de `packages/react/src/` (TypeScript, agnóstico del proyecto) | Qué dice su encabezado |
 |---|---|

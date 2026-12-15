@@ -18,7 +18,8 @@ export async function getSession(): Promise<Session | null> {
     const { data } = await db.auth.getSession();
     if (!data.session) { setSession(null); return null; }
   }
-  const session = sessionView(await sessionApi().context(), { timezone: cfg.TIMEZONE });
+  const [ctx, isDev] = await Promise.all([sessionApi().context(), (sessionApi().isDeveloper() as Promise<boolean>).catch(() => false)]);   // sin la migración de la consola, nadie es desarrollador
+  const session = sessionView(ctx, { timezone: cfg.TIMEZONE, isDev });
   setSession(session);
   return session;
 }
