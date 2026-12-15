@@ -6,7 +6,8 @@ import { CONNECTIONS_PERMS } from './rbac.js';
  * Cada pantalla: id (carpeta en apps/app/features/), path (#/<path>), label, icon (packages/ui/src/icons.svg), group del menú
  * (o una función de la sesión, `{ has }`), order, permission (alcanza con uno; null = cualquiera) y banderas:
  * menu: false (no va en el menú, solo por URL), parent (a qué ítem del menú pertenece), hidden (panel, no pantalla),
- * alwaysOn (no se apaga), devOnly (solo desarrolladores), demoOnly (solo en ?demo), soon (todavía no está).
+ * alwaysOn (no se apaga), devOnly (solo desarrolladores), demoOnly (solo en ?demo), soon (todavía no está),
+ * web (ya vive en apps/web, React: el menú de las dos apps abre /web/#/<path> y la app de Alpine redirige ahí).
  */
 export const SCREENS = [
   { id: 'home', path: 'inicio', label: 'Inicio', icon: 'home', group: 'General', order: 10 },
@@ -21,7 +22,7 @@ export const SCREENS = [
   { id: 'time', path: 'horas', label: 'Horas', icon: 'timer', group: 'Operación', order: 50, permission: ['horas:own', 'horas:view_all'] },
   { id: 'capacity', path: 'capacidad', label: 'Capacidad', icon: 'gauge', group: 'Operación', order: 55, permission: ['equipo:view', 'capacidad:manage'] },
   { id: 'invoices', path: 'facturacion', label: 'Facturación', icon: 'receipt', group: 'Finanzas', order: 60, permission: ['facturacion:view'] },
-  { id: 'expenses', path: 'gastos', label: 'Gastos', icon: 'wallet', group: 'Finanzas', order: 70, permission: ['gastos:view'] },
+  { id: 'expenses', path: 'gastos', label: 'Gastos', icon: 'wallet', group: 'Finanzas', order: 70, permission: ['gastos:view'], web: true },
   { id: 'reports', path: 'reportes', label: 'Reportes', icon: 'bar-chart', group: a => (a.has('finanzas:view') ? 'Finanzas' : 'Clientes'), order: 75, permission: ['finanzas:view', 'reportes:view'] },
   { id: 'team', path: 'equipo', label: 'Equipo', icon: 'users', group: 'Agencia', order: 80, permission: ['equipo:view'] },
   { id: 'agency', path: 'agencia', label: 'Configuración', icon: 'settings', group: 'Agencia', order: 90, permission: ['agencia:manage'] },
@@ -31,6 +32,14 @@ export const SCREENS = [
   { id: 'notifications', label: 'Notificaciones', icon: 'bell', group: 'Agencia', order: 96, hidden: true },
   { id: 'dev', path: 'dev', label: 'Consola de desarrollo', icon: 'terminal', group: 'Desarrollo', order: 99, devOnly: true },
 ];
+
+/**
+ * Dirección de una pantalla que vive en apps/web (bandera web). En la demo pasa la persona (`?demo=m3`) para que React entre como la misma.
+ * @param {{ path?: string }} screen
+ * @param {{ demo?: boolean, persona?: string }} [opts]
+ */
+export const webHref = (screen, { demo = false, persona = '' } = {}) =>
+  '/web/' + (demo ? '?demo' + (persona ? '=' + encodeURIComponent(persona) : '') : '') + '#/' + (screen.path ?? '');
 
 /** La pantalla de un #/<path>, o undefined. */
 export const screenByPath = (path, screens = SCREENS) => screens.find(s => s.path === path);

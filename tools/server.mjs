@@ -1,6 +1,8 @@
 // Servidor de desarrollo de Growthfy, sin dependencias (http, fs, path de Node).
 // Sirve las páginas de entrada (/, /portal.html, /admin, /privacidad.html), apps/<app>/{js,ui,views,assets}/ y packages/*/src/ con la misma ruta que tienen en el repo; genera /config.js desde variables de entorno (o .env); cualquier otra ruta
 // es una ruta de la app y devuelve apps/app/index.html. Toda la lógica de negocio vive en Supabase (o en packages/client/src/demo/ con ?demo).
+// /web/ sale del build de apps/web (apps/web/dist, con `npm run build:web`): así se prueban las dos apps juntas en el mismo origen.
+// Para trabajar en React con recarga en caliente se usa Vite (`npm run dev:web`).
 //
 // Uso: node tools/server.mjs        (PORT=8410 por defecto, HOST=127.0.0.1)
 import http from 'node:http';
@@ -26,6 +28,18 @@ const send = (res, status, body, type, extra = {}) => {
   res.writeHead(status, { ...headers, 'Content-Type': type, 'Content-Length': Buffer.byteLength(body), 'Cache-Control': 'no-store', ...extra });
   res.end(body);
 };
+
+const WEB_DIST = path.join(ROOT, 'apps', 'web', 'dist');
+
+/** Archivo de /web/ dentro de apps/web/dist, o null si la ruta sale de ahí o tiene algo oculto. */
+function webFile(pathname) {
+  const rel = safeDecode(pathname.slice('/web'.length) || '/');
+  if (rel.includes('\0')) return null;
+  const file = path.resolve(WEB_DIST, '.' + path.posix.normalize(rel));
+  const inside = path.relative(WEB_DIST, file);
+  if (inside.startsWith('..') || path.isAbsolute(inside) || inside.split(path.sep).some(p => p.startsWith('.'))) return null;
+  return inside ? file : path.join(WEB_DIST, 'index.html');
+}
 
 /** Ruta pública dentro de ROOT, o null (fuera de las carpetas públicas, con «..», con archivos ocultos). */
 function publicFile(pathname) {
@@ -58,6 +72,13 @@ const server = http.createServer(async (req, res) => {
     const { pathname } = new URL(req.url, 'http://localhost');
     if (pathname === '/config.js') return send(res, 200, configJs(), MIME['.js']);
     if (pathname === '/healthz') return send(res, 200, JSON.stringify({ ok: true, service: 'growthfy' }), MIME['.json']);
+    if (pathname === '/web') return send(res, 308, '', 'text/plain; charset=utf-8', { Location: '/web/' });
+    if (pathname.startsWith('/web/')) {
+      const file = webFile(pathname);
+      if (file && await serveFile(req, res, file)) return;
+      if (file && !path.extname(pathname) && await serveFile(req, res, path.join(WEB_DIST, 'index.html'))) return;
+      return send(res, 404, file && !path.extname(pathname) ? 'Falta el build de apps/web: corré npm run build:web' : 'No encontrado', 'text/plain; charset=utf-8');
+    }
     const entry = ENTRY_PAGES[pathname === '/' ? '/index.html' : pathname === '/admin' ? '/admin.html' : pathname];
     const file = entry ? path.join(ROOT, entry) : publicFile(pathname);
     if (file && await serveFile(req, res, file)) return;

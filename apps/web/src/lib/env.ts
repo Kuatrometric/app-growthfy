@@ -15,5 +15,10 @@ declare global {
 }
 
 export const cfg: AppConfig = window.APP_CONFIG ?? {};
-export const demo = new URLSearchParams(location.search).has('demo');
+const params = new URLSearchParams(location.search);
+export const demo = params.has('demo');
+/** En la demo, la persona con la que se entra (?demo=m3, la deja la app de Alpine al pasar a React). Vacío = la de siempre. */
+export const demoPersona = demo ? params.get('demo') ?? '' : '';
 export const hasBackend = !!(cfg.SUPABASE_URL && cfg.SUPABASE_ANON_KEY);
+/** Mac o iPhone: los atajos se muestran con ⌘ en vez de Ctrl (igual que isMac en la app de Alpine). */
+export const isMac = /Mac|iPhone|iPad/.test(navigator.platform);

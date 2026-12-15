@@ -3,9 +3,10 @@
 // se envía y se muestran los mensajes de error de la base. En la demo (?demo) no hay base: cada pantalla usa la demo de su dominio en packages/client/src/<id>/demo.js.
 import { PERM } from '../../core/src/rbac.js';
 import { fmtDuration, dayNum, addDays, toCents } from '../../core/src/agency.js';
-import { MISSING_CODES, isMissing, check, functionError } from '../../core/src/errors.js';
+import { MISSING_CODES, isMissing, check, functionError, isDenied } from '../../core/src/errors.js';
 import { LABELS } from '../../core/src/labels.js';
 import { pick, pickCols } from '../../core/src/objects.js';
+import { createFormat, todayIn, dayIn, CURRENCIES } from '../../core/src/format.js';
 import { configureClient } from '../../client/src/runtime.js';
 export { PERM };
 
@@ -37,8 +38,7 @@ export { MISSING_CODES, isMissing, check, functionError, pick, pickCols };   // 
 export const app = () => window.Alpine.store('app');
 /** Id de la agencia con sesión (todas las consultas filtran por tenant_id). */
 export const tid = () => app().tenant.id;
-/** Error de permisos de la base (RLS o 42501). */
-export const isDenied = e => e?.code === '42501' || /row-level security|permission denied/i.test(e?.message || '');
+export { isDenied, CURRENCIES };   // viven en packages/core (errors.js y format.js)
 /** Descarga `content` como archivo `name` (CSV, CSR…). La URL se libera después: si se libera en el acto, algunos navegadores cortan la descarga. */
 export function downloadFile(name, content, type = 'text/csv;charset=utf-8') {
   const url = URL.createObjectURL(content instanceof Blob ? content : new Blob([content], { type }));
@@ -60,9 +60,7 @@ export const store = {
   set(k, v) { try { localStorage.setItem(k, v); } catch (_) {} },
 };
 export { dayNum, addDays, toCents };   // las fechas y centavos viven en packages/core/src/agency.js; se reexportan porque casi todos los módulos ya importan core.js
-export const todayIn = tz => { try { return new Intl.DateTimeFormat('en-CA', { timeZone: tz }).format(new Date()); } catch (_) { return new Date().toISOString().slice(0, 10); } };
-/** Día calendario (AAAA-MM-DD) de un instante, en la zona horaria de la agencia: así un registro de las 22:00 no cae en el día siguiente (UTC). */
-export const dayIn = (ts, tz) => { if (!ts) return ''; try { return new Intl.DateTimeFormat('en-CA', { timeZone: tz }).format(new Date(ts)); } catch (_) { return String(ts).slice(0, 10); } };
+export { todayIn, dayIn };   // viven en packages/core/src/format.js
 
 export { LABELS };   // los textos de los valores de la base viven en packages/core/src/labels.js
 /** Texto del ritmo de consumo de horas (un solo vocabulario en toda la app). */
@@ -72,20 +70,13 @@ export const UTIL_BANDS = { low: 60, high: 100 };
 /** Utilización en palabras, por clase de `utilPace` (el color de la barra nunca va solo). */
 export const UTIL_TEXT = { 'pace-ok': 'En rango', 'pace-warn': 'Baja', 'pace-over': 'Sobrecarga' };
 export const UTIL_LEGEND = 'En rango (verde): de 60 % a 100 % de la capacidad · Baja (naranja): menos de 60 % · Sobrecarga (rojo): más de 100 %.';
-export const CURRENCIES = ['ARS', 'USD', 'EUR', 'BRL', 'CLP', 'UYU', 'PEN', 'MXN'];
 
-let shortFmt, shortYearFmt, longFmt, rtf, money, numFmts = new Map(), locale = 'es-AR';
-/** (Re)crea los formateadores con el idioma y la moneda vigentes: se llama al arrancar y cuando la agencia tiene su propia configuración. */
+let fmt = createFormat(), rtf, locale = 'es-AR';
+/** (Re)crea los formateadores con el idioma, la moneda y la zona horaria vigentes: se llama al arrancar y cuando la agencia tiene su propia configuración. */
 export function applyLocale() {
-  const make = (locale, currency) => {
-    shortFmt = new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'short', timeZone: 'UTC' });
-    shortYearFmt = new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
-    longFmt = new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
-    rtf = new Intl.RelativeTimeFormat(locale, { numeric: 'auto' });
-    money = new Intl.NumberFormat(locale, { style: 'currency', currency, maximumFractionDigits: 2 });
-  };
-  numFmts = new Map();
-  try { make(cfg.LOCALE, cfg.CURRENCY || 'ARS'); locale = cfg.LOCALE; } catch (_) { make('es-AR', 'ARS'); locale = 'es-AR'; }   // un valor inválido nunca rompe la app
+  fmt = createFormat({ locale: cfg.LOCALE || 'es-AR', currency: cfg.CURRENCY || 'ARS', timezone: cfg.TIMEZONE });   // un valor inválido vuelve a es-AR y ARS
+  locale = fmt.locale;
+  rtf = new Intl.RelativeTimeFormat(locale, { numeric: 'auto' });
 }
 applyLocale();
 
@@ -95,29 +86,16 @@ export const helpers = {
   // Proporción áurea sobre el rango de 140°: ids parecidos (p1, p2…) caen en tonos bien distintos. Solo 180–319° (verdeazulados, azules y violetas):
   // los monogramas y avatares no usan el rojo, el ámbar ni el verde de los estados (STYLE-GUIDE §3)
   hue(id) { let h = 0; for (const c of String(id || '')) h = (h * 31 + c.charCodeAt(0)) % 3600; return 180 + Math.floor((h * 0.618034) % 1 * 140); },
-  /** «30 oct» para fechas del año en curso y «30 oct 2024» para las demás (los datos abarcan varios años). */
-  fmtShort(d, withYear = false) {
-    if (!d) return '';
-    const day = String(d).slice(0, 10), ms = dayNum(day) * 864e5, clean = x => x.replace(/\./g, '').replace(/\bsept\b/, 'sep');   // todos los meses en 3 letras (Intl da «sept»)
-    if (!withYear && day.slice(0, 4) === todayIn(cfg.TIMEZONE).slice(0, 4)) return clean(shortFmt.format(ms));
-    // «2 oct 2025»: en el orden del idioma, pero sin los «de» ni las comas que agrega Intl
-    return clean(shortYearFmt.formatToParts(ms).map(x => x.type === 'literal' ? ' ' : x.value).join('').replace(/\s+/g, ' ').trim());
-  },
-  fmtLong(d) { return d ? longFmt.format(dayNum(d) * 864e5) : ''; },
-  fmtMoney(n) { return money.format(Number(n) || 0); },
+  /** «30 oct» para fechas del año en curso y «30 oct 2024» para las demás. Los formateadores viven en packages/core/src/format.js. */
+  fmtShort(d, withYear = false) { return fmt.fmtShort(d, withYear); },
+  fmtLong(d) { return fmt.fmtLong(d); },
+  fmtMoney(n) { return fmt.fmtMoney(n); },
   /** Importe en una moneda; sin moneda, la base de la agencia. */
-  fmtMoneyIn(n, currency) {
-    if (!currency || currency === (cfg.CURRENCY || 'ARS')) return this.fmtMoney(n);
-    try { return new Intl.NumberFormat(locale, { style: 'currency', currency, maximumFractionDigits: 2 }).format(Number(n) || 0); } catch (_) { return this.fmtMoney(n); }
-  },
+  fmtMoneyIn(n, currency) { return fmt.fmtMoneyIn(n, currency); },
   /** Centavos → «US$ 1.234,56». En la base todo el dinero son centavos enteros (docs/DATA-MODEL.md). */
-  fmtCents(cents, currency) { return cents == null ? '' : this.fmtMoneyIn((Number(cents) || 0) / 100, currency); },
+  fmtCents(cents, currency) { return fmt.fmtCents(cents, currency); },
   /** Centavos sin decimales («US$ 1.235»): para KPIs y tablas resumen. */
-  fmtCentsShort(cents, currency) {
-    if (cents == null) return '';
-    try { return new Intl.NumberFormat(locale, { style: 'currency', currency: currency || cfg.CURRENCY || 'ARS', maximumFractionDigits: 0 }).format(Math.round((Number(cents) || 0) / 100)); }
-    catch (_) { return this.fmtCents(cents, currency); }
-  },
+  fmtCentsShort(cents, currency) { return fmt.fmtCentsShort(cents, currency); },
   /** Minutos → «12:30» (horas:minutos). */
   fmtHours(min) { return fmtDuration(min); },
   /** Minutos → «12,5 h». */
@@ -132,22 +110,13 @@ export const helpers = {
   lbl(group, value) { return LABELS[group]?.[value] ?? value ?? ''; },
   LABELS,
   /** Número con el separador decimal y de miles del idioma de la agencia (`num(39.4)` → «39,4»). */
-  num(n, max = 1) {
-    if (n == null || n === '' || !Number.isFinite(Number(n))) return '';
-    if (!numFmts.has(max)) numFmts.set(max, new Intl.NumberFormat(locale, { maximumFractionDigits: max }));
-    return numFmts.get(max).format(Number(n));
-  },
+  num(n, max = 1) { return fmt.num(n, max); },
   /** Porcentaje legible: `pctText(39.4)` → «39,4 %». */
   pctText(n, max = 1) { const v = this.num(n, max); return v === '' ? '' : v + '\u00a0%'; },
-  /** Cifra de KPI en tres partes para achicar la moneda y la unidad (`.cur`, `.unit` en packages/ui/src/patterns.css):
-   *  `figParts('US$ 3.606/mes')` → ['US$ ', '3.606', '/mes']; `figParts('12,5 h')` → ['', '12,5', ' h']. Sin número, todo va en el medio.
-   *  El signo va con la cifra, a tamaño completo, aunque venga delante de la moneda: `figParts('−US$ 1.200')` → ['US$ ', '−1.200', '']. */
-  figParts(text) {
-    const s = String(text ?? ''), m = s.match(/^([+\-−]?)(\D*?)([+\-−]?\d(?:[\d.,]*\d)?)(.*)$/s);
-    return m ? [m[2], m[1] + m[3], m[4]] : ['', s, ''];
-  },
+  /** Cifra de KPI en tres partes (`figParts('US$ 3.606/mes')` → ['US$ ', '3.606', '/mes']): packages/core/src/format.js. */
+  figParts(text) { return fmt.figParts(text); },
   /** `plural(1, 'abierta', 'abiertas')` → «1 abierta»; `plural(2, 'abierta', 'abiertas')` → «2 abiertas». */
-  plural(n, one, other) { return this.num(n, 3) + ' ' + (Number(n) === 1 ? one : other); },
+  plural(n, one, other) { return fmt.plural(n, one, other); },
   dayIn(ts) { return dayIn(ts, cfg.TIMEZONE); },
   /** Instante → «14:05» (24 h, zona horaria de la agencia). */
   time(ts) {

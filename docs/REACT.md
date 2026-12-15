@@ -34,6 +34,7 @@ Versiones exactas en `apps/web/package.json` y el `package.json` de la raíz (y 
 | `AppProvider({ queryClient, has, errorFallback, onError })` | Junta QueryClient, permisos y corte de errores. Va alrededor del `RouterProvider` |
 | `Can`, `usePermission`, `allows` | Muestran u ocultan según `has(code)`, que inyecta el proyecto. Un permiso puede ser un código, una lista (alcanza con uno) o `null`. **Solo es interfaz: el que decide es el backend** |
 | `ErrorBoundary` | Corta un error de render y ofrece reintentar, incluidas las consultas que fallaron |
+| `useShortcuts(onKey, enabled)`, `shortcutBlocked(e)`, `isSubmitShortcut(e)` | Atajos de teclado de una pantalla. `shortcutBlocked` frena una tecla con modificador, con un diálogo abierto o mientras se escribe en un campo; `isSubmitShortcut` es Cmd/Ctrl+Enter |
 
 ## `apps/web`: estructura
 
@@ -67,17 +68,53 @@ Las dependencias van en una sola dirección, `lib/` y `components/` → `feature
 - **Configuración:** la misma `/config.js` que las apps de Alpine (`configJs` en `tools/site.mjs`), cargada antes del bundle. Un build sirve para cualquier backend. En desarrollo la sirve un plugin de `vite.config.ts` con las variables de entorno o el `.env` de la raíz.
 - **Demo:** `/web/?demo` corre todo en la base en memoria de `packages/client/src/demo/`, como `/?demo`. Sin backend configurado y sin `?demo`, la pantalla de entrada ofrece la demo.
 - **`lib/client.ts`** llama a `configureClient` (base, `demo`, config, sesión y aviso de cambios). Se importa en `app/index.tsx` antes que nada. Después de una escritura (`emitChange`) se invalida toda la caché de TanStack Query.
-- **`features/session`**: la consulta `['session']` lee la sesión guardada de Supabase y `current_context` (o la persona de la demo) con `packages/client/src/session`, y arma con `sessionView` (`session/model.js`) lo mismo que leen los dominios con `app()`: `me`, `tenant`, `settings`, `has`, `hasAny`, `memberTable`, `today` y `hoursOn`. `SessionGate` muestra el login hasta que hay sesión y pasa `has` a `<Can>` y `usePermission`. `UserMenu` muestra quién está adentro y permite salir.
+- **`features/session`**: la consulta `['session']` lee la sesión guardada de Supabase y `current_context` (o la persona de la demo) con `packages/client/src/session`, y arma con `sessionView` (`session/model.js`) lo mismo que leen los dominios con `app()`: `me`, `tenant`, `settings`, `has`, `hasAny`, `memberTable`, `today` y `hoursOn`. `SessionGate` muestra el login hasta que hay sesión, pasa `has` a `<Can>` y `usePermission` y deja la sesión en `lib/session-context.ts`, de donde la lee cualquier feature con `useCurrentSession()`.
+- **Persona de la demo:** `?demo=m3` entra como esa persona (`DEMO_PERSONAS` en `packages/client/src/demo/db.js`). Las dos apps la pasan al saltar de una a otra, así no se pierde la elegida.
 - Para usar un dominio: `import { api } from '@growthfy/client/<id>/index.js'` dentro de `features/<id>/api/`. La función de la consulta llama a `api().<método>(tid())`.
 
 ## El shell
 
 `app/layout/` arma el marco con las mismas clases que la app de Alpine (`sidebar`, `app-main`, `topbar`, `crumbs`, `page`, `app-tabbar`):
 
-- **Menú:** `nav.ts` toma el catálogo de `packages/core/src/screens.js` y lo filtra con `navGroups`, la misma regla que el shell de Alpine (permisos, módulos encendidos en la agencia y pantallas de la demo). Una pantalla que está en `MIGRATED` abre su ruta de React; las demás llevan a la app de Alpine (`/#/<path>`, con `?demo` si corresponde). `WEB_ONLY` suma las pantallas que solo existen acá (Permisos).
+- **Menú:** `nav.ts` toma el catálogo de `packages/core/src/screens.js` y lo filtra con `navGroups`, la misma regla que el shell de Alpine (permisos, módulos encendidos en la agencia y pantallas de la demo). Una pantalla con la bandera `web` en el catálogo abre su ruta de React (`MIGRATED` se arma con esas); las demás llevan a la app de Alpine (`/#/<path>`, con `?demo=<persona>` si corresponde). `WEB_ONLY` suma las pantallas que solo existen acá (Permisos).
 - **Teléfono:** la barra inferior muestra los cuatro accesos de `tabItems` y «Más», que abre el menú. Elegir algo, tocar afuera o Escape lo cierran.
 - **Pie del menú:** la persona, su rol y «Cerrar sesión» (en la demo, «Salir de la demo»).
 - **Íconos:** `components/icon.tsx` usa el sprite de `packages/ui/src/icons.svg`, que Vite publica como archivo.
+- **Avisos:** `toast(categoría, título, detalle)` de `lib/toast.ts`, desde cualquier lado (un `onSuccess`, un atajo). Los pinta `components/toaster.tsx` con el markup de Basecoat y las mismas duraciones que Alpine: 10 s un error, 5 s el resto, en pausa con el mouse encima.
+- **Del lado de Alpine:** una pantalla con `web: true` en `packages/core/src/screens.js` lleva a `/web/#/<path>` desde el menú, la barra del teléfono, ⌘K y `go()`, y si se abre por URL (`/#/gastos`), `openPage` redirige (`apps/app/js/shell.js`).
+
+## Componentes compartidos (`src/components/`)
+
+| Componente | Para qué |
+|---|---|
+| `ModulePage({ id, className })` | El marco de una pantalla migrada: `<div data-module="<id>">` con la `section.page` adentro. `data-module` no puede ir en la página: `shell.css` lo vuelve `display: contents` y la página perdería su padding |
+| `PageHeader({ title, description })` | La cabecera (`page-head`) con las acciones como hijos |
+| `Dialog({ open, onRequestClose, className, labelledBy, side, role })` | `<dialog>` nativo controlado por React. Escape y el clic en el fondo piden cerrar con `onRequestClose`, así quien lo usa decide (por ejemplo, preguntar antes de perder cambios). Con `className="drawer"` y `side="right"` es un panel lateral |
+| `ConfirmDialog({ id, open, title, confirm, cancel, destructive, busy, onConfirm, onCancel })` | Confirmación con dos botones (`alert-dialog` de Basecoat, `role="alertdialog"`) |
+| `Money({ text })` | Cifra de KPI con la moneda más chica (`.money` y `.cur`) |
+| `Icon({ name })` | Ícono del sprite |
+| `Toaster` | Los avisos de `lib/toast.ts`. Va una vez, en `app/index.tsx` |
+
+## Pantalla migrada: el patrón (Gastos)
+
+`features/expenses/` es el modelo para la fase 6:
+
+1. **La lógica que comparte con Alpine sale de la pantalla:** totales, filtros, meses, borrador, validación y textos en `packages/client/src/expenses/model.js`, y los formateadores en `packages/core/src/format.js` (`createFormat`, que React usa con `useFormat()` de `lib/format.ts`). Alpine importa lo mismo, así las dos pantallas no se separan mientras conviven.
+2. **Una sola lectura** (`api/get-expenses.ts`, `useQuery` habilitado solo si la persona tiene el permiso de ver) y **una mutación por acción** (`api/save-expense.ts`). Después de escribir se llama a `emitChange`, que invalida la caché.
+3. **Componentes por zona:** página, estadísticas, filtros, tabla y panel. El panel es un `Dialog` con un estado `draft` propio: pregunta antes de descartar cambios, valida con la misma función que la demo y muestra en solo lectura lo que no se puede editar.
+4. **Los mismos atajos y avisos que en Alpine** (`useShortcuts`, `toast`), con las mismas teclas y los mismos textos.
+5. **Tests de componentes** (`*.test.tsx`) contra la demo: lista, filtros, panel y permisos con varias personas.
+6. **Se enciende con `web: true`** en el catálogo. Desde ese momento Alpine redirige.
+
+## Tests de componentes
+
+Vitest con happy-dom y Testing Library (`apps/web/vitest.config.ts`). Corren dentro de `npm test` y solos con `npm run test:web`.
+
+- Van al lado del componente: `features/<id>/components/<algo>.test.tsx`.
+- La URL del entorno lleva `?demo`: `lib/client.ts` conecta `packages/client` con la base en memoria, la misma de `/web/?demo`.
+- `renderAs(ui, persona)` de `src/testing/render.tsx` pinta con QueryClient, permisos y la sesión de una persona de la demo: `m1` dirección, `m2` account manager, `m3` especialista, `m5` sin montos y `m6` finanzas.
+- Se busca por rol y por texto visible (`getByRole('button', { name: 'Cargar gasto' })`), como lo encuentra una persona. Para escribir y hacer clic, `userEvent`.
+- La lógica pura sigue en `node --test` (`tests/*.test.ts` y `*.test.mjs`).
 - En desarrollo (`npm run dev:web`) los links a Alpine no abren, porque Vite no sirve la app de Alpine. Para probarlos hay que usar el build (`node tools/build.mjs --demo`).
 
 ## Sumar una feature
@@ -86,9 +123,10 @@ Las dependencias van en una sola dirección, `lib/` y `components/` → `feature
 2. Las escrituras van en un archivo por acción (`api/update-<algo>.ts`) con `useMutation`, y al terminar invalidan su clave (`queryClient.invalidateQueries({ queryKey: keys.lists() })`).
 3. `src/features/<id>/components/`: los componentes leen los datos con el hook, no con `fetch`.
 4. `src/features/<id>/index.ts`: lo que se ofrece al resto de la app.
-5. `src/app/routes/<id>.tsx`: la ruta con `loader: ({ context }) => context.queryClient.ensureQueryData(...)`, sumada al árbol de `src/app/router.ts`. Si reemplaza una pantalla de Alpine, su id va en `MIGRATED` (`app/layout/nav.ts`) con la misma ruta (`/gastos`); si es nueva, en `WEB_ONLY`. Como el router está registrado (`Register` en `router.ts`), un `<Link to>` a una ruta que no existe no compila.
+5. `src/app/routes/<id>.tsx`: la ruta con `loader: ({ context }) => context.queryClient.ensureQueryData(...)`, sumada al árbol de `src/app/router.ts`. Si reemplaza una pantalla de Alpine, se usa la misma ruta (`/gastos`) y se le pone `web: true` en `packages/core/src/screens.js`; si es nueva, va en `WEB_ONLY` (`app/layout/nav.ts`). Como el router está registrado (`Register` en `router.ts`), un `<Link to>` a una ruta que no existe no compila.
 6. Lo que se calcula va en una función pura, en `packages/core/` si es regla de negocio, y se prueba con `node --test`.
-7. `npm run typecheck`, `npm run lint:arch`, `npm test` y `node tools/inventario.mjs`.
+7. Tests de componentes de la feature (ver «Tests de componentes»).
+8. `npm run typecheck`, `npm run lint:arch`, `npm test` y `node tools/inventario.mjs`.
 
 Textos y aspecto siguen `docs/STYLE-GUIDE.md`: se usan las clases de `packages/ui` (`page-head`, `card`, `btn`, `empty-state`, `stack-*`, `row`).
 
@@ -98,13 +136,29 @@ Textos y aspecto siguen `docs/STYLE-GUIDE.md`: se usan las clases de `packages/u
 npm run dev:web                 # Vite en http://127.0.0.1:5173/web/ con recarga en caliente
 npm run build:web               # solo apps/web, en apps/web/dist/
 npm run typecheck               # tsc sobre apps/web, packages/react y tests/*.test.ts
+npm run test:web                # tests de componentes (Vitest)
 node tools/build.mjs --demo     # el sitio completo: arma apps/web en dist/web/
+PAGE='/web/?demo' node tests/browser-check.mjs '#/gastos' --shot gastos.png   # React en Chrome headless (necesita build:web)
 ```
 
-`tools/server.mjs` no sirve `/web/`: en desarrollo se usa Vite. En producción, Vercel, Cloudflare Pages o Netlify sirven `dist/web/` con la misma CSP que el resto, y como Vite no deja scripts en línea no hace falta tocarla.
+`tools/server.mjs` sirve `/web/` desde `apps/web/dist` (hay que correr antes `npm run build:web`). Así las dos apps conviven en el mismo origen, como en producción, y se prueba el salto entre ellas. Para trabajar en React con recarga en caliente se usa Vite. En producción, Vercel, Cloudflare Pages o Netlify sirven `dist/web/` con la misma CSP que el resto, y como Vite no deja scripts en línea no hace falta tocarla.
+
+## Estado de la migración (épica #38)
+
+| Fase | PR | Estado |
+|---|---|---|
+| 0 y 1. Base de React y TanStack, TypeScript | #37 | Hecha |
+| 2. `packages/client` sin Alpine (`configureClient`) | #39 | Hecha |
+| 3. Sesión, login y `?demo` en `apps/web` | #40 | Hecha |
+| 4. Shell (menú, barra superior, barra del teléfono) con el catálogo `packages/core/src/screens.js` | #41 | Hecha |
+| 5. Piloto: Gastos en React, con tests de componentes, avisos, atajos y la redirección desde Alpine | #42 | Hecha |
+| 6. Migrar el resto de las pantallas, de a una | | Sin empezar |
+| 7. Portal y backoffice | | Sin empezar |
+| 8. Cierre: borrar Alpine y sacar `unsafe-eval` de la CSP | | Sin empezar |
+
+Para cada pantalla de la fase 6 se sigue «Pantalla migrada: el patrón», de la más chica a la más grande (líneas de js y html de `apps/app/features/<id>/`).
 
 ## Lo que falta (a propósito)
 
-- **Lo que el login de Alpine tiene y este no:** crear una agencia, recuperar la contraseña, aceptar una invitación y elegir persona en la demo. Mientras tanto se hacen en la app principal (`/`).
+- **Lo que el login de Alpine tiene y este no:** crear una agencia, recuperar la contraseña y aceptar una invitación. Mientras tanto se hacen en la app principal (`/`). La persona de la demo llega por `?demo=<id>`, pero todavía no se elige desde React.
 - **Migrar pantallas**: de a una, cuando haga falta. **El shell no tiene todavía** la paleta ⌘K, los contadores del menú, las notificaciones, el cronómetro ni el selector de tema.
-- **Tests de componentes** con DOM (Vitest y Testing Library): por ahora se prueba la lógica pura y se revisa en el navegador.

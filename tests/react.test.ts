@@ -6,7 +6,7 @@ import { renderToString } from 'react-dom/server';
 import { createRootRouteWithContext, createRoute } from '@tanstack/react-router';
 import {
   createQueryClient, createQueryKeys, isPermanentError, retryTransient, QUERY_DEFAULTS,
-  createAppRouter, resolveHistory, HISTORIES, allows, AppProvider, Can, type AppRouterContext,
+  createAppRouter, resolveHistory, HISTORIES, allows, AppProvider, Can, shortcutBlocked, isSubmitShortcut, type AppRouterContext,
 } from '../packages/react/src/index.ts';
 
 test('createQueryKeys arma claves jerárquicas para invalidar de lo general a lo particular', () => {
@@ -80,4 +80,19 @@ test('AppProvider inyecta los permisos: Can muestra o pone el reemplazo', () => 
   assert.match(html, /sin permiso/);
   assert.doesNotMatch(html, /Editar/);
   assert.throws(() => renderToString(h(AppProvider, {} as never, null)), /queryClient/);
+});
+
+test('shortcutBlocked deja pasar una tecla suelta y frena modificadores, diálogos abiertos y campos de texto', () => {
+  const none = () => false;
+  assert.equal(shortcutBlocked({ key: '/' }, none), false);
+  assert.equal(shortcutBlocked({ key: 'c', metaKey: true }, none), true);
+  assert.equal(shortcutBlocked({ key: 'c', ctrlKey: true }, none), true);
+  assert.equal(shortcutBlocked({ key: 'c', altKey: true }, none), true);
+  assert.equal(shortcutBlocked({ key: '[' }, () => true), true, 'con un diálogo abierto');
+  const input = { closest: (s: string) => (s.includes('input') ? {} : null) };
+  assert.equal(shortcutBlocked({ key: 'c', target: input }, none), true, 'escribiendo en un campo');
+  assert.equal(shortcutBlocked({ key: 'c', target: { closest: () => null } }, none), false);
+  assert.equal(isSubmitShortcut({ key: 'Enter', metaKey: true }), true);
+  assert.equal(isSubmitShortcut({ key: 'Enter', ctrlKey: true }), true);
+  assert.equal(isSubmitShortcut({ key: 'Enter' }), false);
 });

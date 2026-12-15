@@ -42,7 +42,7 @@ Lo que existe en el código y la documentación de referencia todavía no mencio
 
 Cada pantalla es una carpeta `apps/app/features/<id>/`: `<id>.js` (realApi + demoApi + componente), `<id>.html` (la vista), y si los tiene `<id>.css` y sus tests `*.test.mjs`. Páginas aparte: `apps/portal/portal.html` (`apps/portal/js/`), `apps/admin/admin.html` (`apps/admin/js/`), `apps/app/privacidad.html`.
 
-## Lógica pura (28, `packages/core/src/`)
+## Lógica pura (29, `packages/core/src/`)
 
 | Archivo | Qué dice su encabezado |
 |---|---|
@@ -59,6 +59,7 @@ Cada pantalla es una carpeta `apps/app/features/<id>/`: `<id>.js` (realApi + dem
 | `packages/core/src/deeplink.js` | Links directos a una entidad: «#/<pantalla>/<uuid>» (los arman los avisos de Growthfy Watch, docs/WEBHOOKS.md). Sin DOM: probado con Node. |
 | `packages/core/src/delete.js` | Eliminar para siempre: conteos de la confirmación y reglas, con la misma forma que las vistas previas de la base |
 | `packages/core/src/errors.js` | Errores de la base: funciones puras que comparten la app (core.js) y las páginas que no la cargan. |
+| `packages/core/src/format.js` | Cómo se muestran fechas, importes y números en toda la interfaz (Alpine y React), con el idioma, la moneda y la zona horaria de la agencia. |
 | `packages/core/src/import.js` | Importador de planillas (módulo Importar datos): funciones puras, sin DOM ni red (apps/app/features/import/import.test.mjs). |
 | `packages/core/src/labels.js` | Textos de los valores de la base (enums de docs/DATA-MODEL.md): datos puros que comparten las pantallas, la demo y packages/client. |
 | `packages/core/src/notify.js` | Notificaciones fuera de la app (email y WhatsApp): catálogo y reglas puras que usan la pantalla y la demo. |
@@ -96,7 +97,7 @@ Las Edge Functions no importan de `packages/`: usan la copia generada en `apps/a
 
 ## React y TanStack (`apps/web/` y `packages/react/`)
 
-`apps/web` se arma con Vite y se publica en `/web/`. Features (2, `apps/web/src/features/`): `permissions`, `session`. Cómo se suma una: `docs/REACT.md`.
+`apps/web` se arma con Vite y se publica en `/web/`. Features (3, `apps/web/src/features/`): `expenses`, `permissions`, `session`. Cómo se suma una: `docs/REACT.md`.
 
 | Archivo de `packages/react/src/` (TypeScript, agnóstico del proyecto) | Qué dice su encabezado |
 |---|---|
@@ -106,6 +107,7 @@ Las Edge Functions no importan de `packages/`: usan la copia generada en `apps/a
 | `packages/react/src/permissions.ts` | Permisos en la interfaz: solo muestran u ocultan. El que decide es el backend. |
 | `packages/react/src/query.ts` | Cliente de TanStack Query con valores por defecto para apps de gestión, y la fábrica de claves de caché de cada dominio. |
 | `packages/react/src/router.ts` | Router de TanStack con el historial elegido por el proyecto y el QueryClient en el contexto de las rutas, |
+| `packages/react/src/shortcuts.ts` | Atajos de teclado de una pantalla. Agnóstico: no sabe qué hace cada tecla, solo cuándo no corresponde atenderla. |
 
 | Librería de npm (`apps/web/package.json`) | Versión | Uso |
 |---|---|---|

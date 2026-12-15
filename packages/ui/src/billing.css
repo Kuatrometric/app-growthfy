@@ -1,4 +1,4 @@
-/* Estilos de Facturación y Gastos (docs/MODULES.md). Todo va acotado a los dos módulos para no pisar a nadie. */
+/* Estilos de Facturación y Gastos, los de la app de Alpine y los de apps/web (docs/MODULES.md). Todo va acotado a los dos módulos para no pisar a nadie. */
 :is([data-module="invoices"], [data-module="expenses"]) {
   .minw-0 { min-width: 0; }
   .m-0 { margin: 0; }

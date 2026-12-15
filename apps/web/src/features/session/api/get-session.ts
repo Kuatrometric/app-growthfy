@@ -3,7 +3,8 @@
 import { queryOptions, useQuery } from '@tanstack/react-query';
 import { api as sessionApi } from '@growthfy/client/session/index.js';
 import { sessionView } from '@growthfy/client/session/model.js';
-import { cfg, demo } from '../../../lib/env.ts';
+import { DEMO_PERSONAS, setDemoPersona } from '@growthfy/client/demo/db.js';
+import { cfg, demo, demoPersona } from '../../../lib/env.ts';
 import { db } from '../../../lib/supabase.ts';
 import { setSession, type Session } from '../../../lib/client.ts';
 
@@ -11,6 +12,7 @@ export const sessionKey = ['session'] as const;
 
 /** null = nadie entró todavía (hay que mostrar el login). */
 export async function getSession(): Promise<Session | null> {
+  if (demo && demoPersona && DEMO_PERSONAS.some((p: { id: string }) => p.id === demoPersona)) setDemoPersona(demoPersona);
   if (!demo) {
     if (!db) return null;
     const { data } = await db.auth.getSession();

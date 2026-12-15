@@ -1,7 +1,8 @@
-// Muestra el login hasta que hay sesión; con sesión, pasa sus permisos a <Can> y usePermission y pinta la app.
+// Muestra el login hasta que hay sesión; con sesión, la deja en el contexto (useCurrentSession), pasa sus permisos a <Can> y usePermission y pinta la app.
 import type { ReactNode } from 'react';
 import { PermissionsProvider } from '@growthfy/react';
 import { cfg, demo, hasBackend } from '../../../lib/env.ts';
+import { SessionContext } from '../../../lib/session-context.ts';
 import { useSession } from '../api/get-session.ts';
 import { LoginForm } from './login-form.tsx';
 
@@ -50,5 +51,9 @@ export function SessionGate({ children }: { children: ReactNode }) {
       </AuthScreen>
     );
   }
-  return <PermissionsProvider has={session.data.has}>{children}</PermissionsProvider>;
+  return (
+    <SessionContext.Provider value={session.data}>
+      <PermissionsProvider has={session.data.has}>{children}</PermissionsProvider>
+    </SessionContext.Provider>
+  );
 }

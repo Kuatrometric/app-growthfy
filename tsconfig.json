@@ -22,5 +22,5 @@
     "noEmit": true,
     "skipLibCheck": true
   },
-  "include": ["apps/web/src", "apps/web/vite.config.ts", "packages/react/src", "tests/**/*.ts"]
+  "include": ["apps/web/src", "apps/web/vite.config.ts", "apps/web/vitest.config.ts", "packages/react/src", "tests/**/*.ts"]
 }

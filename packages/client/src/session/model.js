@@ -2,10 +2,10 @@
 // La app de Alpine la arma en su store (apps/app/js/shell.js, con getters reactivos); apps/web la arma con sessionView.
 // Lo que leen los dominios: me, tenant, settings, has, hasAny, memberTable, today y hoursOn.
 import { includes } from '../../../core/src/rbac.js';
+import { todayIn } from '../../../core/src/format.js';
 import { ALWAYS_ON } from '../agency/model.js';
 
-/** Día de hoy (AAAA-MM-DD) en la zona horaria de la agencia. */
-export const todayIn = tz => { try { return new Intl.DateTimeFormat('en-CA', { timeZone: tz }).format(new Date()); } catch { return new Date().toISOString().slice(0, 10); } };
+export { todayIn };
 
 /** ¿El módulo está encendido en la agencia? Sin lista (enabled_modules NULL), todos. */
 export const moduleOn = (settings, id) => !settings?.enabled_modules || ALWAYS_ON.includes(id) || settings.enabled_modules.includes(id);

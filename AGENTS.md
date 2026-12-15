@@ -35,11 +35,12 @@ node tools/server.mjs                              # http://127.0.0.1:8410 (demo
 npm run dev:web                              # apps/web (React) con Vite: http://127.0.0.1:5173/web/
 npm run typecheck                            # TypeScript de apps/web y packages/react (npm test lo corre primero)
 npm install                                  # una vez: dependency-cruiser (solo desarrollo)
-npm test                                     # tests de Node + smoke del servidor (incluye inventario, skills y arquitectura)
+npm test                                     # tests de Node, de componentes de apps/web (Vitest) y smoke del servidor (incluye inventario, skills y arquitectura)
+npm run test:web                             # solo los tests de componentes de apps/web
 npm run lint:arch                            # solo las reglas de arquitectura (.dependency-cruiser.cjs)
 node tools/inventario.mjs                  # regenera docs/INVENTARIO.md
 cd apps/api/supabase/tests/local && npm install && npm test   # migraciones, rollbacks y tests SQL en Postgres embebido
-node tests/browser-check.mjs '#/clientes' --shot <archivo>.png   # demo en Chrome headless (WIDTH=390 para móvil)
+node tests/browser-check.mjs '#/clientes' --shot <archivo>.png   # demo en Chrome headless (WIDTH=390 para móvil; PAGE='/web/?demo' para React, después de npm run build:web)
 node tools/build.mjs --write-vercel                # si cambió un script en línea (CSP por hash)
 ```
 

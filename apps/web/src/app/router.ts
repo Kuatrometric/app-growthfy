@@ -5,8 +5,9 @@ import { queryClient } from '../lib/query-client.ts';
 import { rootRoute } from './routes/root.tsx';
 import { homeRoute } from './routes/home.tsx';
 import { permissionsRoute } from './routes/permissions.tsx';
+import { expensesRoute } from './routes/expenses.tsx';
 
-const routeTree = rootRoute.addChildren([homeRoute, permissionsRoute]);
+const routeTree = rootRoute.addChildren([homeRoute, permissionsRoute, expensesRoute]);
 
 export const router = createAppRouter({ routeTree, queryClient, history: 'hash' });
 

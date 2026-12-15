@@ -6,10 +6,10 @@ import { rootRoute } from './root.tsx';
 
 function PermissionsPage() {
   return (
-    <>
+    <section className="page">
       <PageHeader title="Permisos" description="Todos los permisos por módulo, y cuáles tenés vos." />
       <PermissionList />
-    </>
+    </section>
   );
 }
 
