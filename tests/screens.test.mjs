@@ -53,5 +53,6 @@ test('webHref: la dirección de una pantalla que ya vive en apps/web, con la per
   assert.equal(webHref(gastos, { demo: true }), '/web/?demo#/gastos');
   assert.equal(webHref(gastos, { demo: true, persona: 'm3' }), '/web/?demo=m3#/gastos');
   assert.equal(webHref(gastos, { persona: 'm3' }), '/web/#/gastos', 'fuera de la demo no se pasa la persona');
+  assert.equal(webHref({ path: 'importar' }, { demo: true, params: { kind: 'time', x: '', y: null } }), '/web/?demo#/importar?kind=time', 'los parámetros vacíos no van');
   for (const s of SCREENS.filter(x => x.web)) assert.ok(s.path, `${s.id} necesita path para tener ruta en React`);
 });

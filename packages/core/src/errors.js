@@ -3,6 +3,10 @@
 /** Códigos de PostgREST/Postgres cuando falta una función (PGRST202, 42883) o una tabla (PGRST205, 42P01): la migración no está aplicada. */
 export const MISSING_CODES = ['PGRST202', '42883', 'PGRST205', '42P01'];
 export const isMissing = e => MISSING_CODES.includes(e?.code);
+/** Lo que ve la persona cuando falta aplicar una migración (el nombre de la migración va a la consola, no a la pantalla). */
+export const MISSING_TEXT = 'Esta función todavía no está habilitada en el servidor. Avisá a quien administra el sistema.';
+/** El texto de un error para mostrarlo: su mensaje, o el valor tal cual. */
+export const errorText = e => (e && typeof e === 'object' && 'message' in e && e.message ? String(e.message) : String(e));
 
 /** Devuelve `data` o lanza el error de Supabase, para encadenar con await. */
 export const check = ({ data, error }) => { if (error) throw error; return data; };

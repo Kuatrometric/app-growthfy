@@ -104,7 +104,17 @@ Las dependencias van en una sola dirección, `lib/` y `components/` → `feature
 3. **Componentes por zona:** página, estadísticas, filtros, tabla y panel. El panel es un `Dialog` con un estado `draft` propio: pregunta antes de descartar cambios, valida con la misma función que la demo y muestra en solo lectura lo que no se puede editar.
 4. **Los mismos atajos y avisos que en Alpine** (`useShortcuts`, `toast`), con las mismas teclas y los mismos textos.
 5. **Tests de componentes** (`*.test.tsx`) contra la demo: lista, filtros, panel y permisos con varias personas.
-6. **Se enciende con `web: true`** en el catálogo. Desde ese momento Alpine redirige.
+6. **Los estilos de la pantalla van a `packages/ui/src/<id>.css`** (como `billing.css` e `import.css`): la app de Alpine los enlaza en `apps/app/index.html` y la feature de React los importa (`import '@growthfy/ui/import.css'`). Una app no importa de otra.
+7. **Se enciende con `web: true`** en el catálogo. Desde ese momento Alpine redirige.
+
+## Abrir una pantalla con una acción
+
+Lo que en Alpine era `instanceOf(id).metodo(arg)` (abrir el importador en un tipo, abrir un registro…), en React es un parámetro de la ruta:
+
+- La ruta declara lo que acepta con `validateSearch` (`app/routes/import.tsx`: `#/importar?kind=clients`) y se lo pasa a la pantalla.
+- Desde Alpine: `app().go('import', { kind: 'clients' })`. Si la pantalla tiene `web: true`, `go` navega a `webHref(pantalla, { params })` (`packages/core/src/screens.js`).
+- Desde React: `screenHref(id, persona, params)` de `lib/screens.ts` da el href, dentro de esta app o en la de Alpine.
+- `createAppRouter` limpia la búsqueda con `parseRouteSearch`: el historial por hash le pega la de la página (`?demo`) a la de la ruta.
 
 ## Tests de componentes
 
@@ -152,7 +162,7 @@ PAGE='/web/?demo' node tests/browser-check.mjs '#/gastos' --shot gastos.png   # 
 | 3. Sesión, login y `?demo` en `apps/web` | #40 | Hecha |
 | 4. Shell (menú, barra superior, barra del teléfono) con el catálogo `packages/core/src/screens.js` | #41 | Hecha |
 | 5. Piloto: Gastos en React, con tests de componentes, avisos, atajos y la redirección desde Alpine | #42 | Hecha |
-| 6. Migrar el resto de las pantallas, de a una | | Sin empezar |
+| 6. Migrar el resto de las pantallas, de a una | Importar datos (rama `t3/web-importar`) | En curso |
 | 7. Portal y backoffice | | Sin empezar |
 | 8. Cierre: borrar Alpine y sacar `unsafe-eval` de la CSP | | Sin empezar |
 

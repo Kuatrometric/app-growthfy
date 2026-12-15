@@ -3,5 +3,10 @@
   "version": "0.2.0",
   "private": true,
   "description": "Estilos compartidos, íconos, Alpine, motion, gráficos y el núcleo del navegador (core.js) que usan la app, el portal y el backoffice.",
-  "type": "module"
+  "type": "module",
+  "exports": {
+    "./*.js": "./src/*.js",
+    "./*.css": "./src/*.css",
+    "./*.svg": "./src/*.svg"
+  }
 }

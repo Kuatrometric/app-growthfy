@@ -1,7 +1,7 @@
 // Router de TanStack con el historial elegido por el proyecto y el QueryClient en el contexto de las rutas,
 // para que cada `loader` precargue con `context.queryClient.ensureQueryData(...)`.
 import {
-  createRouter, createHashHistory, createBrowserHistory, createMemoryHistory,
+  createRouter, createHashHistory, defaultParseSearch, createBrowserHistory, createMemoryHistory,
   type AnyRoute, type RouterHistory, type RouterConstructorOptions, type TrailingSlashOption,
 } from '@tanstack/react-router';
 import type { QueryClient } from '@tanstack/react-query';
@@ -22,6 +22,13 @@ export function resolveHistory(history: HistoryName | RouterHistory = 'hash'): R
   if (!(history in HISTORIES)) throw new TypeError(`Historial desconocido: ${history} (hash, browser o memory)`);
   return HISTORIES[history]();
 }
+
+/**
+ * La búsqueda de la ruta sin lo que le pega el historial por hash: con `/web/?demo#/importar?kind=time`, TanStack lee
+ * `?kind=time?demo` (la búsqueda del # más la de la página) y `kind` llegaría como «time?demo». Se corta en el segundo «?».
+ */
+export const routeSearch = (search: string): string => search.replace(/^(\?[^?]*)\?.*$/s, '$1');
+export const parseRouteSearch = (search: string) => defaultParseSearch(routeSearch(search));
 
 /** Lo que toda ruta recibe en `context`. Cada proyecto puede sumar lo suyo. */
 export interface AppRouterContext {
@@ -49,6 +56,7 @@ export function createAppRouter<T extends AnyRoute, C extends object = object>({
     // La caché la maneja TanStack Query: el router no guarda su propia copia de lo que devuelven los loaders.
     defaultPreloadStaleTime: 0,
     scrollRestoration: true,
+    parseSearch: parseRouteSearch,
     ...options,
   } as BaseOptions<T>);
 }

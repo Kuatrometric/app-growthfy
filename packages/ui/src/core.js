@@ -2,8 +2,8 @@
 // Toda la lógica de negocio vive en Supabase (RLS, triggers y funciones). Acá solo se lee,
 // se envía y se muestran los mensajes de error de la base. En la demo (?demo) no hay base: cada pantalla usa la demo de su dominio en packages/client/src/<id>/demo.js.
 import { PERM } from '../../core/src/rbac.js';
-import { fmtDuration, dayNum, addDays, toCents } from '../../core/src/agency.js';
-import { MISSING_CODES, isMissing, check, functionError, isDenied } from '../../core/src/errors.js';
+import { dayNum, addDays, toCents } from '../../core/src/agency.js';
+import { MISSING_CODES, MISSING_TEXT, isMissing, check, functionError, isDenied, errorText } from '../../core/src/errors.js';
 import { LABELS } from '../../core/src/labels.js';
 import { pick, pickCols } from '../../core/src/objects.js';
 import { createFormat, todayIn, dayIn, CURRENCIES } from '../../core/src/format.js';
@@ -39,12 +39,7 @@ export const app = () => window.Alpine.store('app');
 /** Id de la agencia con sesión (todas las consultas filtran por tenant_id). */
 export const tid = () => app().tenant.id;
 export { isDenied, CURRENCIES };   // viven en packages/core (errors.js y format.js)
-/** Descarga `content` como archivo `name` (CSV, CSR…). La URL se libera después: si se libera en el acto, algunos navegadores cortan la descarga. */
-export function downloadFile(name, content, type = 'text/csv;charset=utf-8') {
-  const url = URL.createObjectURL(content instanceof Blob ? content : new Blob([content], { type }));
-  const a = Object.assign(document.createElement('a'), { href: url, download: name });
-  document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 1000);
-}
+export { downloadFile } from './download.js';   // sin Alpine: lo usa también apps/web
 /** Pestañas con teclado (patrón ARIA de tablist): ← y → pasan a la anterior o la siguiente (dando la vuelta), Inicio y Fin a la primera y la última. Devuelve el id o null. */
 export function tabFromKey(key, ids, current) {
   const i = ids.indexOf(current), n = ids.length;
@@ -71,12 +66,10 @@ export const UTIL_BANDS = { low: 60, high: 100 };
 export const UTIL_TEXT = { 'pace-ok': 'En rango', 'pace-warn': 'Baja', 'pace-over': 'Sobrecarga' };
 export const UTIL_LEGEND = 'En rango (verde): de 60 % a 100 % de la capacidad · Baja (naranja): menos de 60 % · Sobrecarga (rojo): más de 100 %.';
 
-let fmt = createFormat(), rtf, locale = 'es-AR';
+let fmt = createFormat();
 /** (Re)crea los formateadores con el idioma, la moneda y la zona horaria vigentes: se llama al arrancar y cuando la agencia tiene su propia configuración. */
 export function applyLocale() {
   fmt = createFormat({ locale: cfg.LOCALE || 'es-AR', currency: cfg.CURRENCY || 'ARS', timezone: cfg.TIMEZONE });   // un valor inválido vuelve a es-AR y ARS
-  locale = fmt.locale;
-  rtf = new Intl.RelativeTimeFormat(locale, { numeric: 'auto' });
 }
 applyLocale();
 
@@ -97,9 +90,9 @@ export const helpers = {
   /** Centavos sin decimales («US$ 1.235»): para KPIs y tablas resumen. */
   fmtCentsShort(cents, currency) { return fmt.fmtCentsShort(cents, currency); },
   /** Minutos → «12:30» (horas:minutos). */
-  fmtHours(min) { return fmtDuration(min); },
+  fmtHours(min) { return fmt.fmtHours(min); },
   /** Minutos → «12,5 h». */
-  hoursText(min, max = 1) { return this.num((Number(min) || 0) / 60, max) + '\u00a0h'; },
+  hoursText(min, max = 1) { return fmt.hoursText(min, max); },
   /** Clase de ritmo (`pace-ok` / `pace-warn` / `pace-over`) de una utilización en %. */
   utilPace(pct) { return pct > UTIL_BANDS.high ? 'pace-over' : pct >= UTIL_BANDS.low ? 'pace-ok' : 'pace-warn'; },
   UTIL_LEGEND,
@@ -112,33 +105,24 @@ export const helpers = {
   /** Número con el separador decimal y de miles del idioma de la agencia (`num(39.4)` → «39,4»). */
   num(n, max = 1) { return fmt.num(n, max); },
   /** Porcentaje legible: `pctText(39.4)` → «39,4 %». */
-  pctText(n, max = 1) { const v = this.num(n, max); return v === '' ? '' : v + '\u00a0%'; },
+  pctText(n, max = 1) { return fmt.pctText(n, max); },
   /** Cifra de KPI en tres partes (`figParts('US$ 3.606/mes')` → ['US$ ', '3.606', '/mes']): packages/core/src/format.js. */
   figParts(text) { return fmt.figParts(text); },
   /** `plural(1, 'abierta', 'abiertas')` → «1 abierta»; `plural(2, 'abierta', 'abiertas')` → «2 abiertas». */
   plural(n, one, other) { return fmt.plural(n, one, other); },
   dayIn(ts) { return dayIn(ts, cfg.TIMEZONE); },
   /** Instante → «14:05» (24 h, zona horaria de la agencia). */
-  time(ts) {
-    if (!ts) return '';
-    try { return new Intl.DateTimeFormat(locale, { hour: '2-digit', minute: '2-digit', hourCycle: 'h23', timeZone: cfg.TIMEZONE || 'America/Argentina/Buenos_Aires' }).format(new Date(ts)); }
-    catch (_) { return new Intl.DateTimeFormat('es-AR', { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(new Date(ts)); }
-  },
+  time(ts) { return fmt.time(ts); },
   /** Instante → «8 nov · 14:05» (fecha y hora en la zona horaria de la agencia). */
-  when(ts) { return ts ? this.fmtShort(this.dayIn(ts)) + ' · ' + this.time(ts) : ''; },
-  pct(a, b) { return b ? Math.round((a / b) * 100) : 0; },
-  relTime(ts) {
-    if (!ts) return '';
-    const s = (new Date(ts) - Date.now()) / 1000, a = Math.abs(s);
-    const [v, u] = a < 60 ? [s, 'second'] : a < 3600 ? [s / 60, 'minute'] : a < 86400 ? [s / 3600, 'hour'] : a < 2592000 ? [s / 86400, 'day'] : [s / 2592000, 'month'];
-    return rtf.format(Math.round(v), u);
-  },
-  msg(e) { return e?.message || String(e); },
+  when(ts) { return fmt.when(ts); },
+  pct(a, b) { return fmt.pct(a, b); },
+  relTime(ts) { return fmt.relTime(ts); },
+  msg(e) { return errorText(e); },
   /** Si el error es una función o tabla de la base que no existe, devuelve un texto para el usuario y deja el nombre de la migración en la consola; si no, null. */
   missingFeature(e, migration) {
     if (!isMissing(e)) return null;
     console.warn('Falta aplicar la migración ' + migration + ' en Supabase.');
-    return 'Esta función todavía no está habilitada en el servidor. Avisá a quien administra el sistema.';
+    return MISSING_TEXT;
   },
 };
 

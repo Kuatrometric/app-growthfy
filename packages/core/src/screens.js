@@ -26,7 +26,7 @@ export const SCREENS = [
   { id: 'reports', path: 'reportes', label: 'Reportes', icon: 'bar-chart', group: a => (a.has('finanzas:view') ? 'Finanzas' : 'Clientes'), order: 75, permission: ['finanzas:view', 'reportes:view'] },
   { id: 'team', path: 'equipo', label: 'Equipo', icon: 'users', group: 'Agencia', order: 80, permission: ['equipo:view'] },
   { id: 'agency', path: 'agencia', label: 'Configuración', icon: 'settings', group: 'Agencia', order: 90, permission: ['agencia:manage'] },
-  { id: 'import', path: 'importar', label: 'Importar datos', icon: 'import', group: 'Agencia', order: 92, permission: ['clientes:manage', 'proyectos:manage', 'horas:own', 'horas:manage_all', 'facturacion:manage'] },
+  { id: 'import', path: 'importar', label: 'Importar datos', icon: 'import', group: 'Agencia', order: 92, permission: ['clientes:manage', 'proyectos:manage', 'horas:own', 'horas:manage_all', 'facturacion:manage'], web: true },
   { id: 'connections', path: 'conexiones', label: 'Conexiones', icon: 'link', group: 'Agencia', order: 93, permission: CONNECTIONS_PERMS },
   { id: 'assistant', label: 'Conectar con IA', icon: 'key', group: 'Agencia', order: 95, hidden: true },
   { id: 'notifications', label: 'Notificaciones', icon: 'bell', group: 'Agencia', order: 96, hidden: true },
@@ -35,11 +35,14 @@ export const SCREENS = [
 
 /**
  * Dirección de una pantalla que vive en apps/web (bandera web). En la demo pasa la persona (`?demo=m3`) para que React entre como la misma.
+ * `params` va como búsqueda de la ruta (`#/importar?kind=clients`): es cómo otra pantalla le pide una acción (docs/REACT.md → «Abrir una pantalla con una acción»).
  * @param {{ path?: string }} screen
- * @param {{ demo?: boolean, persona?: string }} [opts]
+ * @param {{ demo?: boolean, persona?: string, params?: Record<string, string | undefined | null> }} [opts]
  */
-export const webHref = (screen, { demo = false, persona = '' } = {}) =>
-  '/web/' + (demo ? '?demo' + (persona ? '=' + encodeURIComponent(persona) : '') : '') + '#/' + (screen.path ?? '');
+export function webHref(screen, { demo = false, persona = '', params = {} } = {}) {
+  const q = new URLSearchParams(Object.entries(params || {}).filter(([, v]) => v != null && v !== '').map(([k, v]) => [k, String(v)])).toString();
+  return '/web/' + (demo ? '?demo' + (persona ? '=' + encodeURIComponent(persona) : '') : '') + '#/' + (screen.path ?? '') + (q ? '?' + q : '');
+}
 
 /** La pantalla de un #/<path>, o undefined. */
 export const screenByPath = (path, screens = SCREENS) => screens.find(s => s.path === path);
