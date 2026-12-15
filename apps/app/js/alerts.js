@@ -27,7 +27,7 @@ export const TARGETS = {
   content: { module: 'content', method: 'openItem', label: 'el contenido' },
   capacity: { module: 'capacity', method: 'focusMember', param: 'member', label: 'la planificación' },
   timesheet: { module: 'time', method: 'openTimesheet', label: 'la semana' },
-  member: { module: 'team', method: 'openPerson', label: 'la ficha' },
+  member: { module: 'team', method: 'openPerson', param: 'person', label: 'la ficha' },
   strategy: { module: 'strategy', method: 'openStrategy', label: 'la estrategia' },   // «#/estrategia/<cliente>»: el editor de ese cliente (al cargar y al cambiar el hash)
 };
 const ICONS = { burn_warn: 'clock', burn_over: 'clock', budget_over: 'gauge', deliverables_behind: 'list-check', invoice_overdue: 'receipt-due', period_unbilled: 'receipt',
@@ -131,6 +131,8 @@ export function createAlerts() {
       const t = this.target(a); this.markRead(a);
       document.getElementById('notif-pop')?.querySelector('[aria-expanded="true"]')?.click();
       if (!t) return;
+      // los bots de la demo (bot-…) no están en Equipo: se abren en Bots, que sigue en Alpine
+      if (t.module === 'team' && String(a.entity_id || '').startsWith('bot-')) { if (await app().go('bots')) instanceOf('bots')?.openBot(a.entity_id); return; }
       if (await app().go(t.module, t.param ? { [t.param]: a.entity_id } : undefined) && t.method) instanceOf(t.module)?.[t.method]?.(a.entity_id);
     },
     /** Abre la campana. Después del clic que la pidió (si no, el «clic afuera» del popover la vuelve a cerrar en el mismo evento). */

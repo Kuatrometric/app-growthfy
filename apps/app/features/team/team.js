@@ -2,31 +2,23 @@
 // y roles con su matriz de permisos. La base protege lo importante (RLS + triggers): solo equipo:manage cambia personas y roles,
 // quien creó la agencia no se desactiva ni pierde el rol con «*», nadie se quita a sí mismo equipo:manage y siempre queda
 // alguien activo que administre el equipo. Acá se aplican las mismas reglas (teamProblem) para avisar antes de guardar.
-import { app, cfg, emitChange, demo, helpers, register, instanceOf, CURRENCIES, guardDialog, closeGuarded, focusFirstError, shortcutBlocked, isDenied } from '../../js/core.js';
-import { CATALOG, GROUPS, PRESETS, CODES, IMPLIED, AI_ADMIN_PERMS, effective, matches, sortPerms } from '../../../../packages/core/src/rbac.js';
+import { app, cfg, emitChange, demo, helpers, register, instanceOf, CURRENCIES, guardDialog, closeGuarded, focusFirstError, shortcutBlocked } from '../../js/core.js';
+import { GROUPS, PRESETS, AI_ADMIN_PERMS, effective, sortPerms } from '../../../../packages/core/src/rbac.js';
 import * as A from '../../../../packages/core/src/agency.js';
 import { api as agentsApi } from '../../../../packages/client/src/agents/index.js';
-import { agentProblem, endpointProblem, routineInstructions, authValue } from '../../../../packages/core/src/agents.js';
+import { endpointProblem, routineInstructions, authValue } from '../../../../packages/core/src/agents.js';
 import { mcpUrl, grokBotPrompt } from '../../../../packages/core/src/assistant.js';
 import { api } from '../../../../packages/client/src/team/index.js';
-import { EMAIL, MANAGE, memberFieldsProblem, permsOf, permsProblem, teamProblem, withMember, withRole } from '../../../../packages/client/src/team/model.js';
+import * as M from '../../../../packages/client/src/team/model.js';
+import { MANAGE, LABEL, permGroups, countShown, togglePerm, permsOf } from '../../../../packages/client/src/team/model.js';
 
-const LABEL = Object.fromEntries(CATALOG.map(c => [c.code, c.label]));
-const DAYS = 30;   // utilización: últimos 30 días hasta hoy
+// Las reglas viven en packages/client/src/team/model.js (las comparte la pantalla de React); se reexportan para los tests.
+export { permGroups, countShown, togglePerm };
+const DAYS = M.UTIL_DAYS;
 const canSeeCosts = () => app().canSeeRates;
-
-/**
- * Grupos de permisos que se ofrecen en roles, matriz y excepciones. Con el módulo Horas apagado el grupo `horas` no se muestra
- * (lo guardado en cada rol no se toca: solo se oculta).
- */
-export function permGroups(groups, { hours = true } = {}) { return hours ? groups : groups.filter(g => g.module !== 'horas'); }
-/** Cuántos permisos de `codes` están entre los grupos que se muestran (para «12 de 20 permisos» sin contar los ocultos). */
-export function countShown(codes, groups) { const shown = new Set(groups.flatMap(g => g.items.map(i => i.code))); return (codes || []).filter(c => shown.has(c)).length; }
+const plural1 = M.reviewText;
 
 // ---------------------------------------------------------------- componente
-/** «Hay 2 cosas para revisar». */
-const plural1 = n => (n === 1 ? 'Hay 1 cosa para revisar' : `Hay ${n} cosas para revisar`);
-const hoursInput = min => String(Math.round(((Number(min) || 0) / 60) * 100) / 100).replace('.', ',');
 
 function teamPage() {
   return {
@@ -95,12 +87,7 @@ function teamPage() {
         this.resetMatrix();
       } catch (e) { if (strict) throw e; app().toast('error', 'No se pudo actualizar el equipo', this.explain(e)); }
     },
-    explain(e) {
-      if (e?.code === '23503') return 'El rol tiene personas asignadas: reasignalas antes de eliminarlo.';
-      if (e?.code === '23505') return /role/i.test(e?.message || '') ? 'Ya hay un rol con ese nombre.' : (e?.message?.startsWith('Ya hay') ? e.message : 'Ya hay una persona con ese email.');
-      if (isDenied(e)) return e?.message && !/row-level|permission denied/i.test(e.message) ? e.message : 'No tenés permiso para hacer este cambio.';
-      return this.missingFeature(e, 'equipo') || this.msg(e);
-    },
+    explain(e) { return M.teamErrorText(e) || this.missingFeature(e, M.MIGRATION) || this.msg(e); },
     refreshMe() { window.dispatchEvent(new CustomEvent('gf:context-refresh')); },
     get state() { return { members: this.members, roles: this.roles }; },
     // ---- integrantes de IA: entran por el MCP (su token) en vez de por email
@@ -114,16 +101,9 @@ function teamPage() {
         if (gen === this.gen) { this.agents = []; this.loadError = 'No se pudieron leer los agentes. ' + this.explain(e); }
       }
     },
-    get filteredAgents() {
-      const q = this.q.trim().toLowerCase();
-      return this.agents.filter(a => (this.show === 'all' || (this.show === 'active') === (a.active !== false))
-        && (!q || `${a.name} ${a.owner?.name || ''} ${a.role?.name || ''} ia`.toLowerCase().includes(q)));
-    },
+    get filteredAgents() { return M.filterAgents(this.agents, { q: this.q, show: this.show }); },
     /** Roles que se le pueden dar a una IA: nunca el de dueño; con ia:manage (sin equipo:manage), solo los que no ven más que uno. */
-    get aiRoles() {
-      const mine = app().me?.permissions || [];
-      return this.roles.filter(r => !(r.perms || []).includes('*') && (this.canManage || effective({ role: r.perms || [] }).every(c => mine.includes(c))));
-    },
+    get aiRoles() { return M.aiRoles(this.roles, { canManage: this.canManage, mine: app().me?.permissions || [] }); },
     get humanOwners() { return this.members.filter(m => m.active !== false); },
     instructions(name) { return routineInstructions(name); },
     /** La dirección del servidor MCP de Growthfy (la que se le da a Grok Bot) y lo que se le pide para que lo agregue. */
@@ -195,43 +175,27 @@ function teamPage() {
 
     // ---- derivados
     role(id) { return this.roles.find(r => r.id === id); },
-    roleName(id) { return this.role(id)?.name || 'Sin rol'; },
-    membersOf(roleId) { return this.members.filter(m => m.role_id === roleId); },
-    peek(roleId) {
-      const ms = this.membersOf(roleId), short = m => { const [f, ...rest] = (m.name || '').trim().split(/\s+/); return rest.length ? f + ' ' + rest[rest.length - 1][0] + '.' : f; };
-      return ms.slice(0, 3).map(short).join(', ') + (ms.length > 3 ? ' +' + (ms.length - 3) : '');
-    },
+    roleName(id) { return M.roleName(this.roles, id); },
+    membersOf(roleId) { return M.membersOf(this.members, roleId); },
+    peek(roleId) { return M.peek(this.members, roleId); },
     effectiveOf(m) { return permsOf(m, this.roles); },
-    roleEffective(r) { return effective({ role: r?.perms || [] }); },
-    ovText(m) {
-      const g = (m.grants || []).length, d = (m.denies || []).length;
-      if (!g && !d) return '';
-      return [g ? '+' + g : '', d ? '−' + d : ''].filter(Boolean).join(' ') + (g + d === 1 ? ' permiso' : ' permisos');
-    },
+    roleEffective(r) { return M.roleEffective(r); },
+    ovText(m) { return M.ovText(m); },
     /** Tarifa por hora: sin «,00» cuando es un monto entero; con centavos solo si los tiene. */
     rateText(cents, currency) { return cents != null && Number(cents) % 100 === 0 ? this.fmtCentsShort(cents, currency) : this.fmtCents(cents, currency); },
     pending(m) { return !!m && this.pendingIds.includes(m.id); },
     utilOf(m) { return this.util[m.id] || null; },
     utilVisible(m) { return this.hoursOn && m.active !== false && (this.canSeeUtil || m.id === this.meId) && !!this.utilOf(m); },
     paceOf(pct) { return this.utilPace(pct); },
-    get filtered() {
-      const q = this.q.trim().toLowerCase();
-      return this.members.filter(m => (this.show === 'all' || (this.show === 'active') === (m.active !== false))
-        && (!q || `${m.name} ${m.email} ${m.title || ''} ${this.roleName(m.role_id)}`.toLowerCase().includes(q)))
-        .sort((a, b) => (b.id === this.meId) - (a.id === this.meId) || a.name.localeCompare(b.name));
-    },
-    get kpis() {
-      const act = this.members.filter(m => m.active !== false);
-      return { active: act.length, inactive: this.members.length - act.length, capacity: A.sum(A.capacityMembers(this.members), m => m.weekly_capacity_minutes),
-        pending: act.filter(m => this.pending(m)).length, util: this.utilTotal };
-    },
-    permLabel(code) { return code === '*' ? 'Todos los permisos' : code.endsWith(':*') ? 'Todo ' + (GROUPS.find(g => g.module === code.slice(0, -2))?.label || code) : LABEL[code] || code; },
+    get filtered() { return M.filterMembers(this.members, { q: this.q, show: this.show, roles: this.roles, meId: this.meId }); },
+    get kpis() { return M.teamKpis(this.members, this.pendingIds, this.utilTotal); },
+    permLabel(code) { return M.permLabel(code); },
 
     // ---- invitar
     openInvite() {
       if (!this.canManage) { if (this.canManageAI) this.openAddAI(); return; }
       this.invError = ''; this.invDone = null; this.invTried = false;
-      this.inv = { kind: 'human', name: '', email: '', title: '', owner: this.meId || '', role_id: this.roles.find(r => r.preset === 'SPECIALIST')?.id || this.roles.find(r => !r.perms.includes('*'))?.id || this.roles[0]?.id || '' };
+      this.inv = M.blankInvite(this.roles, this.meId);
       this.invOrig = JSON.stringify(this.inv);
       const d = this.$refs.invite; guardDialog(d, () => !this.invDone && JSON.stringify(this.inv) !== this.invOrig);
       if (!d.open) d.showModal();
@@ -251,29 +215,11 @@ function teamPage() {
     /** Una IA entra por el MCP: sugiere el nombre («Grok de Ana») y un rol que gestione tareas. */
     setInvKind(kind) {
       if (kind === 'ai' && !this.canManageAI) return;
-      this.inv.kind = kind;
-      if (kind === 'ai') {
-        const o = this.members.find(m => m.id === this.inv.owner);
-        if (!this.inv.name.trim() && o) this.inv.name = 'Grok de ' + o.name.split(' ')[0];
-        if (this.roles.find(r => r.id === this.inv.role_id)?.perms?.includes('*') || !this.aiRoles.some(r => r.id === this.inv.role_id))
-          this.inv.role_id = this.aiRoles.find(r => r.preset === 'ACCOUNT')?.id || this.aiRoles[0]?.id || '';
-      }
+      if (kind === 'ai') this.inv = M.inviteAsAI(this.inv, { members: this.members, roles: this.roles, aiRoles: this.aiRoles });
+      else this.inv.kind = kind;
     },
     /** Errores por campo de la invitación: { name, email, role_id } (persona) o { name, owner, role_id } (IA). */
-    get invErrors() {
-      const v = this.inv || {}, e = {}, email = (v.email || '').trim().toLowerCase();
-      if (v.kind === 'ai') {
-        const p = agentProblem({ name: v.name, owner: v.owner, role: v.role_id }, { roles: this.roles, members: [...this.members, ...this.agents] });
-        if (/nombre/i.test(p)) e.name = p; else if (/de quién/i.test(p)) e.owner = p; else if (p) e.role_id = p;
-        return e;
-      }
-      if ((v.name || '').trim().length < 2) e.name = 'Escribí el nombre (al menos 2 letras).';
-      if (!email) e.email = 'Escribí el email de la persona.';
-      else if (!EMAIL.test(email)) e.email = 'Revisá el email: tiene que ser como nombre@dominio.com.';
-      else if (this.members.some(m => (m.email || '').toLowerCase() === email)) e.email = 'Ya hay una persona con ese email.';
-      if (!v.role_id) e.role_id = 'Elegí un rol.';
-      return e;
-    },
+    get invErrors() { return M.inviteErrors(this.inv || {}, { members: this.members, agents: this.agents, roles: this.roles }); },
     get invHint() { const n = Object.keys(this.invErrors).length; return !n ? '' : this.invTried ? plural1(n) : Object.values(this.invErrors)[0]; },
     closeInvite() { return closeGuarded(this.$refs.invite); },
     async saveInvite() {
@@ -312,56 +258,25 @@ function teamPage() {
       if (this.loading) await new Promise(r => { const t = setInterval(() => { if (!this.loading) { clearInterval(t); r(); } }, 50); });
       const m = this.members.find(x => x.id === id);
       if (!m) return app().toast('error', 'No se encontró a esa persona', 'Puede que se haya dado de baja o que no tengas acceso.');
-      const state = {};
-      for (const c of CATALOG) state[c.code] = (m.denies || []).includes(c.code) ? 'deny' : (m.grants || []).includes(c.code) ? 'grant' : '';
-      const extra = [...(m.grants || []).filter(p => !(p in LABEL)).map(p => ({ p, effect: 'grant' })), ...(m.denies || []).filter(p => !(p in LABEL)).map(p => ({ p, effect: 'deny' }))];
-      this.ed = { id: m.id, name: m.name, email: m.email, title: m.title || '', role_id: m.role_id, hours: hoursInput(m.weekly_capacity_minutes), active: m.active !== false,
-        cost: A.centsToInput(m.cost_rate_cents), bill: A.centsToInput(m.bill_rate_cents), cur: m.rate_currency || app().cfg.CURRENCY || 'ARS', state, extra, showPerms: !!(extra.length || (m.grants || []).length || (m.denies || []).length) };
+      this.ed = M.memberDraft(m, app().cfg.CURRENCY || 'ARS');
       this.edOrig = this.edKey(); this.edError = ''; this.edTried = false; this.calc = { salary: '', charges: '30' };
       guardDialog(this.$refs.member, () => this.canManage && this.edDirty);
       this.$refs.member.showModal();
     },
     get edMember() { return this.ed && this.members.find(m => m.id === this.ed.id); },
-    edKey() { const { showPerms, ...rest } = this.ed || {}; return JSON.stringify(rest); },
+    edKey() { return M.draftKey(this.ed); },
     get edDirty() { return !!this.ed && this.edKey() !== this.edOrig; },
-    get edDraft() {
-      const s = this.ed.state, ex = this.ed.extra || [];
-      return { grants: [...Object.keys(s).filter(k => s[k] === 'grant'), ...ex.filter(x => x.effect === 'grant').map(x => x.p)],
-               denies: [...Object.keys(s).filter(k => s[k] === 'deny'), ...ex.filter(x => x.effect === 'deny').map(x => x.p)] };
-    },
+    get edDraft() { return M.draftPerms(this.ed); },
     get edRolePerms() { return this.ed ? this.roleEffective(this.role(this.ed.role_id)) : []; },
-    get edEffective() { if (!this.ed) return []; const d = this.edDraft; return effective({ role: this.role(this.ed.role_id)?.perms || [], grants: d.grants, denies: d.denies }); },
+    get edEffective() { return this.ed ? M.draftEffective(this.ed, this.roles) : []; },
     edGroupCount(g) { return g.items.filter(i => this.edEffective.includes(i.code)).length; },
     get edOvCount() { const d = this.edDraft; return d.grants.length + d.denies.length; },
     /** Lo que se guardaría: solo los campos que cambiaron. */
-    edPatch() {
-      const m = this.edMember, e = this.ed, d = this.edDraft, p = {};
-      const set = (k, v) => { if (JSON.stringify(v) !== JSON.stringify(m[k] ?? null)) p[k] = v; };
-      set('name', e.name.trim()); set('title', e.title.trim() || null); set('role_id', e.role_id); set('active', !!e.active);
-      if (this.showCapacity) { const h = A.parseDuration(e.hours); set('weekly_capacity_minutes', h == null ? NaN : h); }
-      const g = sortPerms(d.grants), dn = sortPerms(d.denies), same = (a, b) => JSON.stringify(sortPerms(a || [])) === JSON.stringify(b);
-      if (!same(m.grants, g) || !same(m.denies, dn)) Object.assign(p, { grants: g, denies: dn });   // las excepciones van siempre juntas
-      if (this.canSeeCosts) {
-        const c = e.cost.trim() === '' ? 0 : A.toCents(e.cost), b = e.bill.trim() === '' ? 0 : A.toCents(e.bill);
-        set('cost_rate_cents', c == null ? NaN : c); set('bill_rate_cents', b == null ? NaN : b); set('rate_currency', e.cur);
-      }
-      return p;
-    },
+    edPatch() { return M.memberPatch(this.edMember, this.ed, { showCapacity: this.showCapacity, canSeeCosts: this.canSeeCosts }); },
     /** Errores por campo de la ficha: { name, hours, cost, bill, general }. `general` = reglas del equipo (no son de un campo). */
     get edErrors() {
       if (!this.ed || !this.edMember) return {};
-      const p = this.edPatch(), e = {};
-      if (this.ed.name.trim().length < 2) e.name = 'Escribí el nombre (al menos 2 letras).';
-      const h = this.showCapacity ? A.parseDuration(this.ed.hours) : 0;
-      if (h == null || !Number.isFinite(h)) e.hours = 'Escribí las horas por semana en números (por ejemplo 40 o 37,5).';
-      else if (h < 0 || h > 80 * 60) e.hours = 'La capacidad semanal va de 0 a 80 horas.';
-      if (this.canSeeCosts) {
-        const bad = v => v.trim() !== '' && !(A.toCents(v) != null && A.toCents(v) >= 0);
-        if (bad(this.ed.cost)) e.cost = 'Escribí un importe (por ejemplo 15000 o 15.000,50).';
-        if (bad(this.ed.bill)) e.bill = 'Escribí un importe (por ejemplo 15000 o 15.000,50).';
-      }
-      if (!Object.keys(e).length) { const g = memberFieldsProblem(p) || teamProblem(this.state, withMember(this.state, this.ed.id, p), this.meId); if (g) e.general = g; }
-      return e;
+      return M.memberErrors(this.edMember, this.ed, { state: this.state, meId: this.meId, showCapacity: this.showCapacity, canSeeCosts: this.canSeeCosts });
     },
     get edProblem() { return Object.values(this.edErrors)[0] || ''; },
     /** Texto del pie junto a «Guardar»: por qué no se puede guardar (o cuántas cosas hay para revisar). */
@@ -377,17 +292,11 @@ function teamPage() {
     closeMember() { return closeGuarded(this.$refs.member); },
     get ownerLock() { return !!this.edMember?.is_owner; },
     /** Roles que se le pueden dar: a quien creó la agencia, solo los que tienen «*». */
-    get edRoles() { return this.ownerLock ? this.roles.filter(r => (r.perms || []).includes('*')) : this.roles; },
-    get monthlyHours() { const h = A.parseDuration(this.ed?.hours); return h ? Math.round((h / 60) * 52 / 12) : 0; },
-    get calcCost() {
-      const s = A.toCents(this.calc.salary), pct = Number(String(this.calc.charges).replace(',', '.')) || 0;
-      return s && this.monthlyHours ? Math.round((s * (1 + pct / 100)) / this.monthlyHours) : null;
-    },
+    get edRoles() { return M.memberRoles(this.roles, this.edMember); },
+    get monthlyHours() { return M.monthlyHours(this.ed?.hours); },
+    get calcCost() { return M.costFromSalary(this.calc.salary, this.calc.charges, this.ed?.hours); },
     applyCalc() { if (this.calcCost) this.ed.cost = A.centsToInput(this.calcCost); },
-    get edMargin() {
-      const c = A.toCents(this.ed?.cost || ''), b = A.toCents(this.ed?.bill || '');
-      return c != null && b ? Math.round(((b - c) / b) * 100) : null;
-    },
+    get edMargin() { return M.rateMargin(this.ed?.cost, this.ed?.bill); },
     removeExtra(i) { this.ed.extra.splice(i, 1); },
     async saveMember() {
       if (!this.canManage || !this.edDirty) return;
@@ -408,46 +317,29 @@ function teamPage() {
     openRole(r = null, copy = false) {
       if (!r && !this.canManage) return;
       this.rlError = ''; this.rlTried = false;
-      this.rl = r ? { id: copy ? null : r.id, name: copy ? r.name + ' (copia)' : r.name, preset: copy ? null : r.preset, perms: [...(r.perms || [])], from: '' }
-        : { id: null, name: '', preset: null, perms: [...PRESETS.SPECIALIST[1]], from: 'SPECIALIST' };
+      this.rl = M.roleDraft(r, copy);
       this.rlOrig = this.rlKey(); guardDialog(this.$refs.role, () => this.canManage && this.rlDirty);
       this.$refs.role.showModal(); if (!r || copy) this.$nextTick(() => { this.$refs.rlName?.focus(); this.$refs.rlName?.select(); });
     },
-    rlKey() { return JSON.stringify([this.rl?.name || '', sortPerms([...(this.rl?.perms || [])])]); },
+    rlKey() { return M.roleKey(this.rl); },
     get rlDirty() { return !!this.rl && this.rlKey() !== this.rlOrig; },
     closeRole() { return closeGuarded(this.$refs.role); },
     get rlReadOnly() { return !this.canManage; },
     /** «Empezar desde»: un rol de fábrica o uno existente. */
-    get rlSources() { return [...Object.entries(PRESETS).map(([k, [name]]) => ({ key: k, label: 'De fábrica: ' + name })), ...this.roles.map(r => ({ key: 'role:' + r.id, label: 'Copiar de: ' + r.name }))]; },
-    applySource(key) {
-      if (!key) return;
-      this.rl.perms = key.startsWith('role:') ? [...(this.role(key.slice(5))?.perms || [])] : [...PRESETS[key][1]];
-    },
+    get rlSources() { return M.roleSources(this.roles); },
+    applySource(key) { if (key) this.rl.perms = M.sourcePerms(this.roles, key); },
     get rlEffective() { return effective({ role: this.rl?.perms || [] }); },
     groupCount(g, eff = this.rlEffective) { return g.items.filter(i => eff.includes(i.code)).length; },
     /** ¿El permiso está prendido solo porque lo incluye otro (IMPLIED: clientes:portal por clientes:manage, horas:own por horas:view_all, proyectos:edit y proyectos:fees por proyectos:manage)? */
-    impliedOn(code, perms = this.rl?.perms || []) { const via = IMPLIED[code]; return !!via && effective({ role: perms }).includes(via) && !perms.some(p => matches(p, code)); },
-    impliedShort(code) { return { 'clientes:portal': 'crear y editar clientes', 'horas:own': 'ver las de todos', 'proyectos:edit': 'crear y editar proyectos', 'proyectos:fees': 'crear y editar proyectos' }[code] || LABEL[IMPLIED[code]] || ''; },
-    viaWildcard(code, perms = this.rl?.perms || []) { return effective({ role: perms }).includes(code) && !perms.includes(code); },
-    get rlWildcards() { return (this.rl?.perms || []).filter(p => !(p in LABEL)); },
+    impliedOn(code, perms = this.rl?.perms || []) { return M.impliedOn(code, perms); },
+    impliedShort(code) { return M.impliedShort(code); },
+    viaWildcard(code, perms = this.rl?.perms || []) { return M.viaWildcard(code, perms); },
+    get rlWildcards() { return M.wildcards(this.rl?.perms); },
     removeWildcard(p) { this.rl.perms = this.rl.perms.filter(x => x !== p); },
     toggleRolePerm(code) { this.rl.perms = togglePerm(this.rl.perms, code); },
-    toggleGroup(g) {
-      const keys = g.items.map(i => i.code), all = keys.every(k => this.rlEffective.includes(k));
-      let perms = this.rl.perms;
-      if (all) for (const k of keys) if (effective({ role: perms }).includes(k)) perms = togglePerm(perms, k);
-      this.rl.perms = all ? perms : sortPerms([...perms, ...keys]);
-    },
+    toggleGroup(g) { this.rl.perms = M.toggleGroup(this.rl.perms, g); },
     /** Errores por campo del rol: { name, perms, general }. */
-    get rlErrors() {
-      if (!this.rl) return {};
-      const e = {}, name = this.rl.name.trim();
-      if (name.length < 2 || name.length > 60) e.name = 'El nombre del rol va de 2 a 60 caracteres.';
-      else if (this.roles.some(x => x.id !== this.rl.id && x.name.toLowerCase() === name.toLowerCase())) e.name = 'Ya hay un rol con ese nombre: elegí otro.';
-      if (!this.rl.perms.length) e.perms = 'Elegí al menos un permiso.';
-      if (!e.perms) { const g = permsProblem(this.rl.perms) || (this.rl.id ? teamProblem(this.state, withRole(this.state, this.rl.id, { perms: this.rl.perms }), this.meId) : ''); if (g) e.general = g; }
-      return e;
-    },
+    get rlErrors() { return this.rl ? M.roleErrors(this.rl, { state: this.state, meId: this.meId }) : {}; },
     get rlProblem() { return Object.values(this.rlErrors)[0] || ''; },
     get rlHint() {
       const e = this.rlErrors, n = Object.keys(e).length;
@@ -482,26 +374,14 @@ function teamPage() {
     },
 
     // ---- matriz de permisos (edición directa de todos los roles; se guarda junta)
-    resetMatrix() { this.mx = Object.fromEntries(this.roles.map(r => [r.id, [...(r.perms || [])]])); this.mxError = ''; },
+    resetMatrix() { this.mx = M.matrixOf(this.roles); this.mxError = ''; },
     mxHas(r, code) { return effective({ role: this.mx[r.id] || [] }).includes(code); },
     mxVia(r, code) { return this.viaWildcard(code, this.mx[r.id] || []); },
-    mxViaText(r, code) {
-      const p = this.mx[r.id] || [];
-      if (p.includes('*')) return 'Por el comodín «*» (todos los permisos). Tocá para reemplazarlo por la lista y quitar este.';
-      if (p.includes(code.split(':')[0] + ':*')) return `Por el comodín «${code.split(':')[0]}:*». Tocá para reemplazarlo por la lista y quitar este.`;
-      if (this.impliedOn(code, p)) return 'Incluido en «' + LABEL[IMPLIED[code]] + '».';
-      return '';
-    },
+    mxViaText(r, code) { return M.viaText(this.mx[r.id] || [], code); },
     mxLocked(r, code) { return this.impliedOn(code, this.mx[r.id] || []); },
-    mxToggle(r, code) { if (!this.canManage || this.busy || this.mxLocked(r, code)) return; const next = togglePerm(this.mx[r.id] || [], code), orig = r.perms || [];
-      // volver al estado guardado (p. ej. prender de nuevo lo que se apagó de un «*») deja el rol como estaba, con su comodín
-      this.mx[r.id] = JSON.stringify(effective({ role: next })) === JSON.stringify(effective({ role: orig })) ? [...orig] : next; this.mxError = ''; },
-    get mxChanged() { return this.roles.filter(r => JSON.stringify(sortPerms(r.perms || [])) !== JSON.stringify(sortPerms(this.mx[r.id] || []))); },
-    get mxProblem() {
-      let after = this.state;
-      for (const r of this.mxChanged) { if (!(this.mx[r.id] || []).length) return `El rol «${r.name}» se quedó sin permisos.`; after = withRole(after, r.id, { perms: this.mx[r.id] }); }
-      return this.mxChanged.length ? teamProblem(this.state, after, this.meId) : '';
-    },
+    mxToggle(r, code) { if (!this.canManage || this.busy || this.mxLocked(r, code)) return; this.mx = M.matrixToggle(this.mx, r, code); this.mxError = ''; },
+    get mxChanged() { return M.matrixChanged(this.roles, this.mx); },
+    get mxProblem() { return M.matrixProblem(this.state, this.mx, this.meId); },
     async saveMatrix() {
       if (!this.canManage || !this.mxChanged.length) return;
       if (this.mxProblem) return (this.mxError = this.mxProblem);
@@ -535,18 +415,6 @@ function teamPage() {
       ] : [];
     },
   };
-}
-
-/** Prende o apaga un permiso en una lista de patrones. Si venía por un comodín («*» o «módulo:*»), el comodín se reemplaza por la lista concreta sin ese permiso. */
-export function togglePerm(perms, code) {
-  const has = effective({ role: perms }).includes(code);
-  if (!has) return sortPerms([...perms, code]);
-  if (perms.includes(code)) return sortPerms(perms.filter(p => p !== code));
-  const mod = code.split(':')[0];
-  let out = [...perms];
-  if (out.includes('*')) out = [...out.filter(p => p !== '*'), ...CODES];
-  if (out.includes(mod + ':*')) out = [...out.filter(p => p !== mod + ':*'), ...CODES.filter(c => c.startsWith(mod + ':'))];
-  return sortPerms(out.filter(p => p !== code));
 }
 
 register({

@@ -9,8 +9,9 @@ import { expensesRoute } from './routes/expenses.tsx';
 import { importRoute } from './routes/import.tsx';
 import { capacityRoute } from './routes/capacity.tsx';
 import { connectionsRoute } from './routes/connections.tsx';
+import { teamRoute } from './routes/team.tsx';
 
-const routeTree = rootRoute.addChildren([homeRoute, permissionsRoute, expensesRoute, importRoute, capacityRoute, connectionsRoute]);
+const routeTree = rootRoute.addChildren([homeRoute, permissionsRoute, expensesRoute, importRoute, capacityRoute, connectionsRoute, teamRoute]);
 
 export const router = createAppRouter({ routeTree, queryClient, history: 'hash' });
 
