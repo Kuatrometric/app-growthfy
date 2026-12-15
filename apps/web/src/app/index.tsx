@@ -5,6 +5,7 @@ import '../lib/client.ts';
 import { queryClient } from '../lib/query-client.ts';
 import { SessionGate } from '../features/session/index.ts';
 import { router } from './router.ts';
+import { Toaster } from '../components/toaster.tsx';
 
 export function App() {
   return (
@@ -12,6 +13,7 @@ export function App() {
       <SessionGate>
         <RouterProvider router={router} />
       </SessionGate>
+      <Toaster />
     </AppProvider>
   );
 }

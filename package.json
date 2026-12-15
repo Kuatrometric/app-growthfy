@@ -14,7 +14,8 @@
   "scripts": {
     "dev": "node tools/server.mjs",
     "dev:web": "npm run dev -w @growthfy/web",
-    "test": "tsc -p tsconfig.json && node --test 'tests/*.test.mjs' 'tests/*.test.ts' 'apps/*/features/**/*.test.mjs' && node tests/smoke.mjs",
+    "test": "tsc -p tsconfig.json && node --test 'tests/*.test.mjs' 'tests/*.test.ts' 'apps/*/features/**/*.test.mjs' && npm run test:web && node tests/smoke.mjs",
+    "test:web": "vitest run --config apps/web/vitest.config.ts",
     "typecheck": "tsc -p tsconfig.json",
     "build": "node tools/build.mjs",
     "build:demo": "node tools/build.mjs --demo",
@@ -24,10 +25,15 @@
     "lint:arch": "depcruise apps packages --config .dependency-cruiser.cjs"
   },
   "devDependencies": {
+    "@testing-library/dom": "10.4.2",
+    "@testing-library/react": "16.3.3",
+    "@testing-library/user-event": "14.6.13",
     "@types/node": "22.20.7",
     "@types/react": "19.3.2",
     "@types/react-dom": "19.3.0",
     "dependency-cruiser": "18.9.1",
-    "typescript": "6.0.3"
+    "happy-dom": "21.0.4",
+    "typescript": "6.0.3",
+    "vitest": "5.1.2"
   }
 }

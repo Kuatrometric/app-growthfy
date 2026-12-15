@@ -29,8 +29,9 @@ export function ExpenseFiltersBar({ filters, onChange, onClear, clients, project
     <div className="toolbar">
       <label className="search-field"><span className="sr-only">Buscar gastos</span>
         <Icon name="search" />
-        <input className="input" type="search" placeholder="Descripción o proveedor" value={filters.q}
+        <input className="input" id="exp-search" type="search" placeholder="Descripción o proveedor" value={filters.q}
           onChange={e => onChange({ q: e.target.value })} onKeyDown={e => { if (e.key === 'Escape') { onChange({ q: '' }); e.currentTarget.blur(); } }} />
+        {!filters.q && <kbd className="kbd">/</kbd>}
       </label>
       <button type="button" className={'chip-btn show-sm-flex' + (open ? ' on' : '')} aria-expanded={open} aria-controls="exp-filters" onClick={() => setOpen(o => !o)}>
         <Icon name="filter" className="i sm" />Filtros {count > 0 && <span className="n">{count}</span>}

@@ -107,6 +107,7 @@ Las Edge Functions no importan de `packages/`: usan la copia generada en `apps/a
 | `packages/react/src/permissions.ts` | Permisos en la interfaz: solo muestran u ocultan. El que decide es el backend. |
 | `packages/react/src/query.ts` | Cliente de TanStack Query con valores por defecto para apps de gestión, y la fábrica de claves de caché de cada dominio. |
 | `packages/react/src/router.ts` | Router de TanStack con el historial elegido por el proyecto y el QueryClient en el contexto de las rutas, |
+| `packages/react/src/shortcuts.ts` | Atajos de teclado de una pantalla. Agnóstico: no sabe qué hace cada tecla, solo cuándo no corresponde atenderla. |
 
 | Librería de npm (`apps/web/package.json`) | Versión | Uso |
 |---|---|---|

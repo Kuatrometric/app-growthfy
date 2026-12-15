@@ -1,6 +1,7 @@
 // Panel de alta y edición de un gasto. Valida con las mismas reglas que la demo (expenseFieldErrors), pregunta antes de perder cambios
 // y, si el gasto ya está en una factura o no hay permiso, muestra los datos como documento y no como formulario deshabilitado.
 import { useMemo, useState, type FormEvent } from 'react';
+import { isSubmitShortcut, useShortcuts } from '@growthfy/react';
 import { LABELS } from '@growthfy/core/labels.js';
 import { CURRENCIES, currencySymbol } from '@growthfy/core/format.js';
 import { toCents } from '@growthfy/core/agency.js';
@@ -9,6 +10,8 @@ import { Dialog } from '../../../components/dialog.tsx';
 import { ConfirmDialog } from '../../../components/confirm-dialog.tsx';
 import { Icon } from '../../../components/icon.tsx';
 import { useFormat } from '../../../lib/format.ts';
+import { isMac } from '../../../lib/env.ts';
+import { toast } from '../../../lib/toast.ts';
 import { expenseErrorText, useDeleteExpense, useSaveExpense, type ExpenseRow } from '../api/save-expense.ts';
 import type { ExpenseDraft, ExpensesData } from '../types.ts';
 
@@ -64,8 +67,8 @@ export function ExpenseDrawer({ initial, data, canManage, canSeeInvoices, invoic
   const draftProjects = data.projects.filter(p => p.client_id === draft.client_id && (!p.archived_at || p.id === draft.project_id));
 
   const requestClose = () => { if (dirty && editable) setAskDiscard(true); else onClose(); };
-  const submit = (e: FormEvent) => {
-    e.preventDefault();
+  const submit = (e?: FormEvent) => {
+    e?.preventDefault();
     if (!editable || busy) return;
     setTried(true);
     const row = expenseRow(draft, base) as ExpenseRow;
@@ -73,11 +76,19 @@ export function ExpenseDrawer({ initial, data, canManage, canSeeInvoices, invoic
       requestAnimationFrame(() => document.querySelector<HTMLElement>('#exp-form [aria-invalid="true"]')?.focus());
       return;
     }
-    save.mutate(row, { onSuccess: () => onSaved(row) });
+    save.mutate(row, {
+      onSuccess: () => onSaved(row),
+      onError: err => toast('error', 'No se pudo guardar el gasto', expenseErrorText(err, !!draft.id)),
+    });
   };
+  // Cmd/Ctrl+Enter guarda desde cualquier campo, salvo con una confirmación abierta encima.
+  useShortcuts(e => { if (isSubmitShortcut(e) && !askDelete && !askDiscard) { e.preventDefault(); submit(); } }, editable);
   const confirmDelete = () => {
     if (!draft.id) return;
-    remove.mutate(draft.id, { onSuccess: () => { setAskDelete(false); onDeleted(); }, onError: () => setAskDelete(false) });
+    remove.mutate(draft.id, {
+      onSuccess: () => { setAskDelete(false); onDeleted(); },
+      onError: err => { setAskDelete(false); toast('error', 'No se pudo eliminar el gasto', expenseErrorText(err, true)); },
+    });
   };
 
   const field = (key: keyof Errors) => ({ 'aria-invalid': !!errs[key], 'aria-describedby': `exp-${key}-err` });
@@ -184,7 +195,7 @@ export function ExpenseDrawer({ initial, data, canManage, canSeeInvoices, invoic
             )}
             {!errList.length && !error && editable && draft.id && !dirty && <span className="form-summary muted">Sin cambios</span>}
             <button type="button" className="btn" data-variant="outline" data-size="sm" onClick={requestClose}>{editable ? 'Cancelar' : 'Cerrar'}</button>
-            {editable && <button type="submit" form="exp-form" className="btn" data-size="sm" disabled={busy}>{save.isPending ? 'Guardando…' : draft.id ? 'Guardar' : 'Cargar gasto'}</button>}
+            {editable && <button type="submit" form="exp-form" className="btn" data-size="sm" disabled={busy}>{save.isPending ? 'Guardando…' : draft.id ? 'Guardar' : 'Cargar gasto'}<kbd className="kbd ml-xs hide-sm">{isMac ? '⌘↵' : 'Ctrl↵'}</kbd></button>}
           </footer>
         </article>
       </Dialog>

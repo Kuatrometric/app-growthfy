@@ -1,13 +1,15 @@
 // Pantalla Gastos: freelancers, herramientas, pauta y otros gastos, por mes. Lo pagado por cuenta del cliente (pass_through)
 // no cuenta como costo ni ingreso; lo re-facturable aparece en Facturación → «Por facturar». La misma pantalla que apps/app/features/expenses/.
 import { useMemo, useState } from 'react';
-import { usePermission } from '@growthfy/react';
+import { shortcutBlocked, usePermission, useShortcuts } from '@growthfy/react';
 import { LABELS } from '@growthfy/core/labels.js';
-import { MANAGE, VIEW, expenseDraft, expenseTotals, filterExpenses, monthName, monthOptions, newExpenseDraft, shiftMonth } from '@growthfy/client/expenses/model.js';
+import { MANAGE, NO_PERM, VIEW, expenseDraft, expenseTotals, filterExpenses, monthName, monthOptions, newExpenseDraft, shiftMonth } from '@growthfy/client/expenses/model.js';
 import { PageHeader } from '../../../components/page-header.tsx';
+import { ModulePage } from '../../../components/module-page.tsx';
 import { Icon } from '../../../components/icon.tsx';
 import { useFormat } from '../../../lib/format.ts';
 import { useCurrentSession } from '../../../lib/session-context.ts';
+import { toast } from '../../../lib/toast.ts';
 import { useExpenses } from '../api/get-expenses.ts';
 import type { ExpenseRow } from '../api/save-expense.ts';
 import type { Expense, ExpenseDraft, ExpenseFilters } from '../types.ts';
@@ -28,7 +30,6 @@ export function ExpensesPage({ invoicesHref }: { invoicesHref: string }) {
   const today = session.today as string;
   const [filters, setFilters] = useState<ExpenseFilters>({ month: today.slice(0, 7), ...NO_FILTERS });
   const [draft, setDraft] = useState<ExpenseDraft | null>(null);
-  const [notice, setNotice] = useState('');
   const query = useExpenses(canView);
   const data = query.data;
 
@@ -47,17 +48,29 @@ export function ExpensesPage({ invoicesHref }: { invoicesHref: string }) {
   const prevCount = month && data ? data.expenses.filter(x => String(x.date).slice(0, 7) === shiftMonth(month, -1)).length : 0;
   const loading = query.isPending && canView;
 
-  const openCreate = () => { setNotice(''); setDraft(newExpenseDraft({ date: today, currency }) as ExpenseDraft); };
-  const openExpense = (x: Expense) => { setNotice(''); setDraft(expenseDraft(x) as ExpenseDraft); };
+  const openCreate = () => {
+    if (!canManage) { toast('error', NO_PERM, 'Pedile a quien administra la agencia el permiso de gastos.'); return; }
+    setDraft(newExpenseDraft({ date: today, currency }) as ExpenseDraft);
+  };
+  const openExpense = (x: Expense) => setDraft(expenseDraft(x) as ExpenseDraft);
   const onSaved = (row: ExpenseRow) => {
     setDraft(null);
-    setNotice(`${row.id ? 'Gasto actualizado' : 'Gasto cargado'}: ${row.description} · ${fmt.fmtCents(row.amount_cents, row.currency)}`);
+    toast('success', row.id ? 'Gasto actualizado' : 'Gasto cargado', `${row.description} · ${fmt.fmtCents(row.amount_cents, row.currency)}`);
     if (month && row.date.slice(0, 7) !== month) patch({ month: row.date.slice(0, 7) });   // que se vea el gasto recién cargado
   };
-  const onDeleted = () => { setNotice(`Gasto eliminado: ${draft?.description ?? ''}`); setDraft(null); };
+  const onDeleted = () => { toast('success', 'Gasto eliminado', draft?.description ?? ''); setDraft(null); };
+
+  // Los mismos atajos que la pantalla de Alpine: / busca, C carga, [ y ] cambian de mes. Cmd/Ctrl+Enter guarda (lo atiende el panel).
+  useShortcuts(e => {
+    if (shortcutBlocked(e)) return;
+    if (e.key === '/') { e.preventDefault(); document.getElementById('exp-search')?.focus(); }
+    else if (e.key.toLowerCase() === 'c' && canManage) { e.preventDefault(); openCreate(); }
+    else if (e.key === '[') patch({ month: shiftMonth(month || today.slice(0, 7), -1) });
+    else if (e.key === ']') patch({ month: shiftMonth(month || today.slice(0, 7), 1) });
+  }, canView);
 
   return (
-    <section className="page billing" data-module="expenses">
+    <ModulePage id="expenses" className="billing">
       <PageHeader title="Gastos" description="Freelancers, herramientas y pauta; lo que se re-factura al cliente no es costo.">
         {canView && month !== today.slice(0, 7) && <button type="button" className="btn" data-variant="ghost" data-size="sm" onClick={() => patch({ month: today.slice(0, 7) })}>Este mes</button>}
         {canView && (
@@ -71,7 +84,7 @@ export function ExpensesPage({ invoicesHref }: { invoicesHref: string }) {
             <button type="button" className="btn" data-variant="outline" data-size="icon-sm" aria-label="Mes siguiente" onClick={() => patch({ month: shiftMonth(month || today.slice(0, 7), 1) })}><Icon name="chevron-right" /></button>
           </div>
         )}
-        {canManage && <button type="button" className="btn" data-size="sm" onClick={openCreate}><Icon name="plus" />Cargar gasto</button>}
+        {canManage && <button type="button" className="btn" data-size="sm" onClick={openCreate}><Icon name="plus" />Cargar gasto <kbd className="kbd ml-xs">C</kbd></button>}
       </PageHeader>
 
       {!canView ? (
@@ -82,7 +95,6 @@ export function ExpensesPage({ invoicesHref }: { invoicesHref: string }) {
         </div>
       ) : (
         <div className="stack-lg">
-          {notice && <div className="alert" role="status"><Icon name="check" /><section><p>{notice}</p></section></div>}
           {query.isError ? (
             <div className="alert" data-variant="destructive" role="alert"><Icon name="alert" />
               <section><p>{'No se pudieron cargar los gastos: ' + (query.error instanceof Error ? query.error.message : String(query.error))}</p>
@@ -120,6 +132,6 @@ export function ExpensesPage({ invoicesHref }: { invoicesHref: string }) {
         <ExpenseDrawer key={draft.id ?? 'new'} initial={draft} data={data} canManage={canManage} canSeeInvoices={canSeeInvoices} invoicesHref={invoicesHref}
           onClose={() => setDraft(null)} onSaved={onSaved} onDeleted={onDeleted} />
       )}
-    </section>
+    </ModulePage>
   );
 }

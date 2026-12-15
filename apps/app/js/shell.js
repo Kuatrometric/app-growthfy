@@ -4,7 +4,7 @@ import { demoContext, DEMO_PERSONAS, setDemoPersona, demoSettings } from '../../
 import { setLogging, logEvent, recentEvents, clientContext } from './devlog.js';
 import { api as sessionApi } from '../../../packages/client/src/session/index.js';
 import { includes } from '../../../packages/core/src/rbac.js';
-import { navGroups, tabItems } from '../../../packages/core/src/screens.js';
+import { navGroups, tabItems, webHref } from '../../../packages/core/src/screens.js';
 import { readStoredTimer, fmtClock, clockAria, titleWithTimer } from '../../../packages/core/src/timer.js';
 import { SERVICES, TEAM_SIZES, normalizeProfile } from '../../../packages/core/src/onboarding.js';
 import { withThemeTransition } from '../../../packages/ui/src/motion.js';
@@ -129,7 +129,12 @@ export function createShell(views) {
       if (!configured) {
         this.view = 'login'; this.noBackend = true; return;   // sin base de datos: el login lo explica y ofrece la demo (apps/app/index.html)
       }
-      if (demo) return this.enter();
+      if (demo) {
+        // ?demo=m3: entra como esa persona (la pasa apps/web al volver a esta app, para no perder la elegida).
+        const persona = new URLSearchParams(location.search).get('demo');
+        if (persona && DEMO_PERSONAS.some(p => p.id === persona)) setDemoPersona(persona);
+        return this.enter();
+      }
       const { data } = await db.auth.getSession();
       if (authLink.error) { this.view = 'login'; this.login.error = /expired|invalid/i.test(authLink.error) ? 'El enlace venció o ya se usó. Pedí uno nuevo con «¿Olvidaste tu contraseña?».' : authLink.error; history.replaceState(null, '', location.pathname); return; }
       if (authLink.type && data.session) { this.pw.kind = authLink.type; this.view = 'setpassword'; return; }   // invitación o recuperación: primero elige su contraseña
@@ -152,6 +157,8 @@ export function createShell(views) {
      *  para que recargar no la vuelva a abrir. Sin acceso a la pantalla, fixRoute ya corrigió la URL y mostró el aviso. */
     async openPage() {
       const id = this.page, hash = location.hash, link = deepLink(hash);
+      const web = modules.find(x => x.id === id && x.web);
+      if (web && this.canOpen(web)) { location.replace(this.webHref(web)); return; }   // ya vive en apps/web (React)
       if (!await this.readyView(id) || location.hash !== hash || !link) return;
       const m = modules.find(x => x.path === link.path && x.id === id);
       if (!m) return;
@@ -443,11 +450,16 @@ export function createShell(views) {
         return { ...m, label: this.modLabel(m), count: show ? n : null, tone: meta?.tone || 'mine', countTitle: show ? (meta?.title ? meta.title(n) : String(n)) : '' };
       }) }));
     },
+    /** Dirección de una pantalla que ya vive en apps/web; en la demo, con la persona elegida. */
+    webHref(m) { return webHref(m, { demo, persona: demo ? this.me?.id : '' }); },
+    /** El href de un ítem del menú: #/<path>, o /web/… si la pantalla ya está en React. */
+    navHref(m) { return m.web ? this.webHref(m) : '#/' + m.path; },
     /** Ir a un módulo. Si hay un panel abierto con cambios sin guardar, pregunta antes de irse (y cierra el panel si se confirma). */
     async go(id) {
       const m = modules.find(x => x.id === id); if (!this.canOpen(m)) return false;
       if (id !== this.page && pageGuards.get(this.page)?.() && !(await this.confirmDiscard())) return false;
       if (!(await this.leaveOpenDialogs())) return false;
+      if (m.web) { location.assign(this.webHref(m)); return false; }
       if (id !== this.page) this.routeNotice = null;
       location.hash = '#/' + m.path; this.page = id; return this.readyView(id);
     },

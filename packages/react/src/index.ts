@@ -4,3 +4,4 @@ export { createAppRouter, resolveHistory, HISTORIES, type AppRouterContext, type
 export { allows, PermissionsProvider, usePermission, Can, type Has, type Permission, type CanProps } from './permissions.ts';
 export { ErrorBoundary, DefaultErrorFallback, type ErrorBoundaryProps, type FallbackProps } from './error-boundary.ts';
 export { AppProvider, type AppProviderProps } from './app-provider.ts';
+export { shortcutBlocked, isSubmitShortcut, useShortcuts, type KeyLike } from './shortcuts.ts';

@@ -18,7 +18,7 @@ interface ConfirmDialogProps {
 
 export function ConfirmDialog({ id, open, title, children, confirm, cancel = 'Cancelar', busy = false, busyText, destructive = false, onConfirm, onCancel }: ConfirmDialogProps) {
   return (
-    <Dialog open={open} onRequestClose={onCancel} className="alert-dialog" labelledBy={id + '-title'} describedBy={id + '-desc'}>
+    <Dialog open={open} onRequestClose={onCancel} className="alert-dialog" role="alertdialog" labelledBy={id + '-title'} describedBy={id + '-desc'}>
       <div>
         <header>
           <h2 id={id + '-title'}>{title}</h2>

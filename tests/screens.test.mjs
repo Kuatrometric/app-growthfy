@@ -1,7 +1,7 @@
 // El catálogo de pantallas y el menú (packages/core/src/screens.js): lo usan el shell de Alpine y el de React, así que la regla se prueba una vez.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { SCREENS, navGroups, tabItems, screenByPath, TAB_PRIORITY } from '../packages/core/src/screens.js';
+import { SCREENS, navGroups, tabItems, screenByPath, TAB_PRIORITY, webHref } from '../packages/core/src/screens.js';
 import { routes } from '../apps/app/js/routes.js';
 
 const only = (...codes) => code => codes.includes(code);
@@ -44,4 +44,14 @@ test('tabItems: cuatro accesos, primero los de todos los días y después los qu
   assert.deepEqual(tabItems(navGroups(SCREENS, { has: () => true })).map(i => i.id), TAB_PRIORITY.slice(0, 4));
   const real = SCREENS.filter(s => !s.demoOnly);   // Bots solo existe en la demo
   assert.deepEqual(tabItems(navGroups(real, { has: only('gastos:view') })).map(i => i.id), ['home', 'expenses']);
+});
+
+test('webHref: la dirección de una pantalla que ya vive en apps/web, con la persona de la demo', () => {
+  const gastos = SCREENS.find(s => s.id === 'expenses');
+  assert.equal(gastos.web, true, 'Gastos ya está en React');
+  assert.equal(webHref(gastos), '/web/#/gastos');
+  assert.equal(webHref(gastos, { demo: true }), '/web/?demo#/gastos');
+  assert.equal(webHref(gastos, { demo: true, persona: 'm3' }), '/web/?demo=m3#/gastos');
+  assert.equal(webHref(gastos, { persona: 'm3' }), '/web/#/gastos', 'fuera de la demo no se pasa la persona');
+  for (const s of SCREENS.filter(x => x.web)) assert.ok(s.path, `${s.id} necesita path para tener ruta en React`);
 });

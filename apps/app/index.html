@@ -235,7 +235,7 @@
             <h3 role="presentation" aria-hidden="true" x-text="g.label"></h3>
             <ul>
               <template x-for="m in g.items" :key="m.id">
-                 <li><a :data-mod="m.id" :href="m.soon ? '#' : '#/' + m.path" @click="if (!m.soon) { $event.preventDefault(); go(m.id) }" :aria-current="navActive === m.id ? 'page' : null" :data-active="navActive === m.id"
+                 <li><a :data-mod="m.id" :href="m.soon ? '#' : navHref(m)" @click="if (!m.soon) { $event.preventDefault(); go(m.id) }" :aria-current="navActive === m.id ? 'page' : null" :data-active="navActive === m.id"
                     :aria-disabled="m.soon ? 'true' : null" :tabindex="m.soon ? -1 : null">
                   <svg class="i"><use :href="'/packages/ui/src/icons.svg#' + m.icon"/></svg><span x-text="m.label"></span>
                   <span class="count" x-show="m.count != null && !m.soon" :data-tone="m.tone" :title="m.countTitle"><span x-text="m.count"></span><span class="sr-only" x-text="' (' + m.countTitle + ')'"></span></span>
@@ -405,7 +405,7 @@
   <!-- ============ Accesos del teléfono (≤ 40rem): cuatro pantallas y «Más», que abre el menú entero ============ -->
   <nav class="app-tabbar" aria-label="Accesos rápidos" x-show="view === 'app'" x-cloak>
     <template x-for="m in tabItems" :key="m.id">
-      <a :href="'#/' + m.path" @click.prevent="go(m.id)" :aria-current="navActive === m.id ? 'page' : null"><span class="tabbar-ic"><svg class="i"><use :href="'/packages/ui/src/icons.svg#' + m.icon"/></svg><span class="tabbar-n" x-show="m.count != null" x-text="m.count"></span></span><span class="tabbar-l" x-text="m.label"></span><span class="sr-only" x-show="m.count != null" x-text="' (' + m.countTitle + ')'"></span></a>
+      <a :href="navHref(m)" @click.prevent="go(m.id)" :aria-current="navActive === m.id ? 'page' : null"><span class="tabbar-ic"><svg class="i"><use :href="'/packages/ui/src/icons.svg#' + m.icon"/></svg><span class="tabbar-n" x-show="m.count != null" x-text="m.count"></span></span><span class="tabbar-l" x-text="m.label"></span><span class="sr-only" x-show="m.count != null" x-text="' (' + m.countTitle + ')'"></span></a>
     </template>
     <button type="button" aria-controls="sidebar" :aria-expanded="sidebarOpen" @click="document.getElementById('sidebar')?.toggle(); sidebarOpen = !sidebarOpen"><span class="tabbar-ic"><svg class="i"><use href="/packages/ui/src/icons.svg#more"/></svg></span><span class="tabbar-l">Más</span></button>
   </nav>
