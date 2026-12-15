@@ -54,9 +54,12 @@ export function prefErrors(p) {
   return e;
 }
 const HHMM = /^([01]\d|2[0-3]):[0-5]\d$/;
-/** Errores de la configuración de la agencia ({ slots, digest }). */
+/**
+ * Errores de la configuración de la agencia ({ slots, digest }).
+ * @param {any} s @returns {Record<string, string>}
+ */
 export function settingsErrors(s) {
-  const e = {}, slots = s?.reminder_slots || [];
+  const /** @type {Record<string, string>} */ e = {}, slots = s?.reminder_slots || [];
   if (slots.length > MAX_SLOTS) e.slots = `Hasta ${MAX_SLOTS} recordatorios.`;
   else if (slots.some(x => !(Number(x.dow) >= 1 && Number(x.dow) <= 7) || !HHMM.test(String(x.time)))) e.slots = 'Cada recordatorio necesita un día y una hora (por ejemplo 16:00).';
   else if (new Set(slots.map(x => x.dow + ' ' + x.time)).size !== slots.length) e.slots = 'Hay dos recordatorios el mismo día a la misma hora.';

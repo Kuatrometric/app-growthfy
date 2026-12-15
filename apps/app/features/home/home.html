@@ -101,7 +101,7 @@
         <div class="alert" data-variant="warning" role="status">
           <svg class="i"><use href="/packages/ui/src/icons.svg#alert"/></svg>
           <section><p><span x-text="missingRateText(d.missing_rates)"></span></p>
-            <template x-if="canOpen('agency')"><button type="button" class="link-btn" @click="openIn('agency', 'openTab', 'money')">Cargalo en Configuración › Monedas y cambio</button></template></section>
+            <template x-if="canOpen('agency')"><button type="button" class="link-btn" @click="$store.app.go('agency', { tab: 'money' })">Cargalo en Configuración › Monedas y cambio</button></template></section>
         </div>
       </template>
 
