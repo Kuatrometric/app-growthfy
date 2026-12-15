@@ -455,7 +455,7 @@ function crmPage() {
     },
     async winNext(kind) {
       const d = this.win.deal; this.$refs.winDlg.close();
-      if (kind === 'proposal' && await app().go('proposals')) instanceOf('proposals')?.openCreate?.({ deal_id: d.id, client_id: d.client_id || null });
+      if (kind === 'proposal') await app().go('proposals', { new: '1', deal: d.id, client: d.client_id });   // Propuestas vive en React: la acción viaja en la ruta
       if (kind === 'project' && await app().go('projects')) instanceOf('projects')?.openCreate?.({ client_id: d.client_id });
       if (kind === 'client' && await app().go('clients')) instanceOf('clients')?.openClient?.(d.client_id);
     },
@@ -635,10 +635,10 @@ function crmPage() {
       return this.proposals.filter(p => p.deal_id === this.did).map(p => ({ ...p, shown: A.proposalDisplayStatus(p, this.today) }))
         .sort((a, b) => (b.number || 0) - (a.number || 0));
     },
-    async openProposal(id) { if (await app().go('proposals')) instanceOf('proposals')?.openProposal?.(id); },
+    async openProposal(id) { await app().go('proposals', { proposal: id }); },
     async newProposal() {
       const d = this.current; if (!d) return;
-      if (await app().go('proposals')) instanceOf('proposals')?.openCreate?.({ deal_id: d.id, client_id: d.client_id || null });
+      await app().go('proposals', { new: '1', deal: d.id, client: d.client_id });
     },
 
     // ---- atajos y paleta

@@ -118,7 +118,7 @@ Lo que en Alpine era `instanceOf(id).metodo(arg)` (abrir el importador en un tip
 - Desde Alpine: `app().go('import', { kind: 'clients' })`. Si la pantalla tiene `web: true`, `go` navega a `webHref(pantalla, { params })` (`packages/core/src/screens.js`).
 - Desde React: `screenHref(id, persona, params)` de `lib/screens.ts` da el href, dentro de esta app o en la de Alpine.
 - Al redirigir de Alpine a React, `openPage` pasa también la búsqueda de la ruta (`/#/conexiones?google=ok&id=…` → `/web/#/conexiones?google=ok&id=…`), así una vuelta de Google o Meta que llegue a la app de Alpine no se pierde.
-- Desde las alertas de Alpine: `TARGETS` (`apps/app/js/alerts.js`) dice con `param` cómo viaja la entidad (`capacity` → `#/capacidad?member=<id>`, `member` → `#/equipo?person=<id>`). La campana y los links directos (`#/capacidad/<id>`) lo usan para llegar a la pantalla de React.
+- Desde las alertas de Alpine: `TARGETS` (`apps/app/js/alerts.js`) dice con `param` cómo viaja la entidad (`capacity` → `#/capacidad?member=<id>`, `member` → `#/equipo?person=<id>`, `proposal` → `#/propuestas?proposal=<id>`). La campana y los links directos (`#/capacidad/<id>`) lo usan para llegar a la pantalla de React.
 - Si la acción no debe repetirse al recargar (mostrar a una persona), la pantalla avisa cuando ya la mostró y la ruta la saca de la dirección con `navigate({ search: {}, replace: true })` (`app/routes/capacity.tsx`).
 - `createAppRouter` limpia la búsqueda con `parseRouteSearch`: el historial por hash le pega la de la página (`?demo`) a la de la ruta.
 
@@ -168,7 +168,7 @@ PAGE='/web/?demo' node tests/browser-check.mjs '#/gastos' --shot gastos.png   # 
 | 3. Sesión, login y `?demo` en `apps/web` | #40 | Hecha |
 | 4. Shell (menú, barra superior, barra del teléfono) con el catálogo `packages/core/src/screens.js` | #41 | Hecha |
 | 5. Piloto: Gastos en React, con tests de componentes, avisos, atajos y la redirección desde Alpine | #42 | Hecha |
-| 6. Migrar el resto de las pantallas, de a una | Importar datos (#44), Capacidad (#45), Conexiones (#46), Equipo (rama `t3/web-equipo`) | En curso |
+| 6. Migrar el resto de las pantallas, de a una | Importar datos (#44), Capacidad (#45), Conexiones (#46), Equipo (#47), Propuestas (rama `t3/web-propuestas`) | En curso |
 | 7. Portal y backoffice | | Sin empezar |
 | 8. Cierre: borrar Alpine y sacar `unsafe-eval` de la CSP | | Sin empezar |
 

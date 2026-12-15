@@ -103,6 +103,7 @@ export function buildRejection({ proposal, deal, proposals, code, detail, action
  *   { client (fila nueva o null), client_id (existente o null), projects: [{ row, fee }], deal_patch, proposal_patch }
  * Los proyectos llevan `client_id: null` si el cliente es nuevo: se completa al insertarlo.
  */
+/** @param {{ proposal: any, items: any[], deal?: any, today: string, now: string, name?: string | null, email?: string | null }} args */
 export function buildConversion({ proposal, items, deal = null, today, now, name = null, email = null }) {
   const err = acceptError(proposal, today); if (err) throw Object.assign(new Error(err), { code: '23514' });
   const list = [...(items || [])].sort((a, b) => a.position - b.position);

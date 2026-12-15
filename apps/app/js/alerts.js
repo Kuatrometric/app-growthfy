@@ -23,7 +23,7 @@ export const TARGETS = {
   task: { module: 'tasks', method: 'openTask', label: 'la tarea' },
   time: { module: 'time', method: null, label: 'Horas' },
   deal: { module: 'crm', method: 'openDeal', label: 'la oportunidad' },
-  proposal: { module: 'proposals', method: 'openProposal', label: 'la propuesta' },
+  proposal: { module: 'proposals', method: 'openProposal', param: 'proposal', label: 'la propuesta' },
   content: { module: 'content', method: 'openItem', label: 'el contenido' },
   capacity: { module: 'capacity', method: 'focusMember', param: 'member', label: 'la planificación' },
   timesheet: { module: 'time', method: 'openTimesheet', label: 'la semana' },
