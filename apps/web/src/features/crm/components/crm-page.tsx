@@ -211,7 +211,7 @@ export function CrmPage({ focusDeal = '', createFor = null, onHandled }: Props) 
         <div className="empty-state" data-kind="denied"><span className="ic"><Icon name="lock" /></span><strong>No tenés acceso a Oportunidades</strong>
           <span className="small">Pedile a quien administra la agencia el permiso «Ver oportunidades comerciales y propuestas».</span></div>
       ) : (<>
-        {!loadError && <Stats kpis={kpis} ready={ready} activeFilters={activeFilters} view={view} convNote={convNote(OPEN_STAGES)} reportsHref={screenHref('reports', persona)} />}
+        {!loadError && <Stats kpis={kpis} ready={ready} activeFilters={activeFilters} view={view} convNote={convNote(OPEN_STAGES)} reportsHref={screenHref('reports', persona, { tab: 'sales' })} />}
 
         {ready && missing.length > 0 && (
           <div className="alert" data-variant="warning" role="status"><Icon name="alert" />

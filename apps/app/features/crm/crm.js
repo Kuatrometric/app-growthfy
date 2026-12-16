@@ -202,7 +202,7 @@ function crmPage() {
       return parts.length ? 'Incluye ' + parts.join(' + ') + ' (convertido)' : '';
     },
     /** Hora de ir a Reportes con el mismo período de los KPIs. */
-    async seeInReports() { if (await app().go('reports')) instanceOf('reports')?.openSales?.(); },
+    seeInReports() { app().go('reports', { tab: 'sales' }); },
     // ---- valor de la oportunidad vs. su propuesta
     valueDiff(d) { return proposalValueDiff(d, this.proposals, this.today); },
     diffText(d) {

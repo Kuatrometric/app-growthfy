@@ -14,8 +14,9 @@ import { proposalsRoute } from './routes/proposals.tsx';
 import { crmRoute } from './routes/crm.tsx';
 import { agencyRoute } from './routes/agency.tsx';
 import { devRoute } from './routes/dev.tsx';
+import { reportsRoute } from './routes/reports.tsx';
 
-const routeTree = rootRoute.addChildren([indexRoute, homeRoute, permissionsRoute, expensesRoute, importRoute, capacityRoute, connectionsRoute, teamRoute, proposalsRoute, crmRoute, agencyRoute, devRoute]);
+const routeTree = rootRoute.addChildren([indexRoute, homeRoute, permissionsRoute, expensesRoute, importRoute, capacityRoute, connectionsRoute, teamRoute, proposalsRoute, crmRoute, agencyRoute, devRoute, reportsRoute]);
 
 export const router = createAppRouter({ routeTree, queryClient, history: 'hash' });
 
