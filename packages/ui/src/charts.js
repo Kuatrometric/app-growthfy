@@ -462,3 +462,96 @@ function drawLanes(el, spec) {
     }
   });
 }
+
+// ================================================================ Reportes: movimientos de MRR y meses en curso
+/** Columnas apiladas divergentes (los movimientos de MRR suman hacia arriba y restan hacia abajo), con línea opcional. Mismo estilo que el resto de este archivo (lo usa Reportes). */
+export function stackColumns(el, spec) {
+  el._spec = spec; el.classList.add('viz');
+  if (!el._ro) { el._ro = new ResizeObserver(() => { const w = Math.round(el.clientWidth); if (w && w !== el._w) { el._w = w; drawStackCols(el, el._spec); } }); el._ro.observe(el); }
+  el._w = Math.round(el.clientWidth) || 640;
+  drawStackCols(el, spec);
+  if (dataChanged(el, spec)) enterChart(el);   // entrada como en packages/ui/src/charts.js: solo con datos nuevos
+}
+function drawStackCols(el, spec) {
+  const W = el._w, H = spec.height || 260, compact = W < 560, m = { t: 16, r: compact ? 8 : 16, b: 30, l: compact ? 56 : 72 };   // mismo margen que viz.columns: el par «MRR por mes» queda con la grilla a la misma altura
+  const mk = (tag, attrs, parent) => { const x = document.createElementNS(NS, tag); for (const k in attrs) if (attrs[k] != null) x.setAttribute(k, (k === 'width' || k === 'height') && typeof attrs[k] === 'number' ? Math.max(0, attrs[k]) : attrs[k]); parent?.appendChild(x); return x; };
+  el.replaceChildren(); el.style.position = 'relative';
+  const n = spec.cats.length; if (!n) { el.innerHTML = '<p class="viz-empty">Sin datos para graficar.</p>'; return; }
+  const up = spec.cats.map((_, i) => spec.pos.reduce((a, s) => a + Math.max(0, s.values[i] || 0), 0)), down = spec.cats.map((_, i) => spec.neg.reduce((a, s) => a + Math.max(0, s.values[i] || 0), 0));
+  const lv = (spec.line?.values || []).filter(Number.isFinite);
+  const yt = niceTicks(Math.min(0, ...down.map(v => -v), ...lv), Math.max(0, ...up, ...lv), 5), t0 = yt[0], t1 = yt[yt.length - 1];
+  const Y = v => m.t + ((t1 - v) / (t1 - t0 || 1)) * (H - m.t - m.b), band = (W - m.l - m.r) / n, bw = Math.max(2, Math.min(44, band * 0.62));
+  const legend = [...spec.pos, ...spec.neg, ...(spec.line ? [{ ...spec.line, line: true }] : [])];
+  el.insertAdjacentHTML('beforeend', legendHtml(legend));
+  const s = mk('svg', { viewBox: `0 0 ${W} ${H}`, width: W, height: H, role: 'img', 'aria-label': spec.title }); el.appendChild(s);
+  const hl = mk('rect', { y: m.t, height: H - m.t - m.b, width: band, class: 'viz-col-hl', visibility: 'hidden' }, s);
+  for (const v of yt) {
+    const y = Y(v); mk('line', { x1: m.l, x2: W - m.r, y1: y, y2: y, class: v === 0 ? 'viz-zero' : 'viz-grid' }, s);
+    const t = mk('text', { x: m.l - 8, y: y + 4, class: 'viz-axis', 'text-anchor': 'end' }, s); t.textContent = spec.fmt(v);
+  }
+  const every = Math.max(1, Math.ceil(n / Math.floor((W - m.l - m.r) / (spec.labelWidth || 44))));
+  spec.cats.forEach((c, i) => {
+    const x = m.l + i * band + (band - bw) / 2;
+    const stack = (series, sign) => {
+      let acc = 0;
+      for (const sr of series) {
+        const v = Math.max(0, sr.values[i] || 0); if (!v) continue;
+        const a = Y(sign * acc), b = Y(sign * (acc + v)); acc += v;
+        const y = Math.min(a, b), h = Math.max(2, Math.abs(b - a) - 1);   // alto mínimo 2 px: un movimiento chico no desaparece
+        bar(mk('rect', { x, y: sign > 0 ? y : y + 1, width: bw, height: h, rx: Math.min(2, h / 2), style: `fill:${sr.color}` }, s), i, 'y', 0, Y(0));
+      }
+    };
+    stack(spec.pos, 1); stack(spec.neg, -1);
+    if (i % every === 0) { const t = mk('text', { x: m.l + i * band + band / 2, y: H - m.b + 18, class: 'viz-axis', 'text-anchor': 'middle' }, s); t.textContent = c; }
+  });
+  if (spec.line) {
+    const pts = spec.line.values.map((v, i) => [m.l + i * band + band / 2, Y(v || 0)]);
+    mk('path', { d: 'M' + pts.map(p => p[0].toFixed(1) + ',' + p[1].toFixed(1)).join('L'), class: 'viz-line', style: `stroke:${spec.line.color};stroke-width:1.5px` }, s);
+    pts.forEach(p => mk('circle', { cx: p[0], cy: p[1], r: 3, class: 'viz-pt' }, s));   // relleno y trazo: packages/ui/src/reports.css (.rp .viz-pt)
+  }
+  let tip = el.querySelector(':scope > .viz-tip');
+  if (!tip) { tip = document.createElement('div'); tip.className = 'viz-tip'; tip.setAttribute('role', 'status'); el.appendChild(tip); }
+  tip.hidden = true;
+  const hit = mk('rect', { x: m.l, y: m.t, width: W - m.l - m.r, height: H - m.t - m.b, class: 'viz-hit' }, s);
+  const move = ev => {
+    const r = s.getBoundingClientRect(), px = (ev.clientX - r.left) * (W / r.width), i = Math.max(0, Math.min(n - 1, Math.floor((px - m.l) / band)));
+    hl.setAttribute('x', m.l + i * band); hl.setAttribute('visibility', 'visible');
+    tip.innerHTML = spec.tip(i); tip.hidden = false;
+    const w = tip.offsetWidth, h = tip.offsetHeight, cx = (m.l + i * band + band / 2) * (r.width / W);
+    let left = cx + 14; if (left + w > el.clientWidth - 4) left = cx - w - 14;
+    tip.style.left = Math.max(4, left) + 'px'; tip.style.top = Math.max(4, Math.min(el.clientHeight - h - 4, ev.clientY - r.top - h / 2)) + 'px';
+  };
+  hit.addEventListener('pointermove', move); hit.addEventListener('pointerdown', move);
+  hit.addEventListener('pointerleave', () => { tip.hidden = true; hl.setAttribute('visibility', 'hidden'); });
+}
+
+/**
+ * Marca las columnas de los meses en curso con trama rayada y borde punteado (provisorias, no comparables con las de meses cerrados).
+ * Se vuelve a aplicar sola cuando el gráfico se redibuja (cambio de tamaño). `idxs`: posiciones de esos meses en el eje.
+ */
+export function hatchMonths(el, idxs, n) {
+  el._hatch = { idxs, n };
+  if (!el._hatchObs) { el._hatchObs = new MutationObserver(() => applyHatch(el)); el._hatchObs.observe(el, { childList: true }); }
+  applyHatch(el);
+}
+function applyHatch(el) {
+  const h = el._hatch, s = el.querySelector(':scope > svg'); if (!h || !s || s.dataset.hatched || !h.idxs.length) return;
+  s.dataset.hatched = '1';
+  const W = el._w || el.clientWidth, compact = W < 560, ml = compact ? 56 : 72, mr = compact ? 8 : 16, band = (W - ml - mr) / h.n;
+  const defs = document.createElementNS(NS, 'defs'); s.prepend(defs);
+  const made = new Map(), uid = Math.random().toString(36).slice(2, 7);
+  for (const p of s.querySelectorAll('path, rect[style]')) {   // path: viz.columns · rect: stackColumns
+    if (p.classList.contains('viz-line')) continue;
+    const x = p.tagName === 'rect' ? parseFloat(p.getAttribute('x')) : parseFloat(String(p.getAttribute('d')).slice(1)), i = Math.floor((x - ml) / band);
+    if (!h.idxs.includes(i)) continue;
+    const color = p.style.fill; if (!color) continue;
+    if (!made.has(color)) {
+      const id = `rp-hatch-${uid}-${made.size}`; made.set(color, id);
+      const pat = document.createElementNS(NS, 'pattern'); pat.setAttribute('id', id); pat.setAttribute('width', 6); pat.setAttribute('height', 6);
+      pat.setAttribute('patternUnits', 'userSpaceOnUse'); pat.setAttribute('patternTransform', 'rotate(45)');
+      pat.innerHTML = `<rect class="rp-hatch-bg" width="6" height="6" fill-opacity=".14" style="fill:${color}"/><rect width="2.4" height="6" fill-opacity=".75" style="fill:${color}"/>`;   // fondo más denso en oscuro: packages/ui/src/reports.css
+      defs.appendChild(pat);
+    }
+    p.style.fill = `url(#${made.get(color)})`; p.style.stroke = color; p.style.strokeWidth = '1px'; p.style.strokeDasharray = '3 2';
+  }
+}

@@ -4,7 +4,7 @@
 import { useEffect, useRef } from 'react';
 import * as viz from '@growthfy/ui/charts.js';
 
-type Kind = 'columns' | 'hbars' | 'curve' | 'stack100' | 'heatmap' | 'lanes';
+type Kind = 'columns' | 'hbars' | 'curve' | 'stack100' | 'heatmap' | 'lanes' | 'stackColumns';
 type Drawn = HTMLDivElement & { _draw?: (el: HTMLElement, spec: unknown) => void; _spec?: unknown; _after?: (el: HTMLElement) => void; _wrapped?: boolean };
 
 interface ChartProps { kind: Kind; spec: Record<string, unknown>; className?: string; after?: (el: HTMLElement) => void }
@@ -16,7 +16,7 @@ export function Chart({ kind, spec, className = 'viz-box', after }: ChartProps) 
     if (!el) return;
     (viz[kind] as (el: HTMLElement, spec: unknown) => void)(el, spec);
     el._after = after;
-    if (after && !el._wrapped) {
+    if (after && !el._wrapped && el._draw) {   // stackColumns se redibuja sola (sin _draw)
       el._wrapped = true;
       const draw = el._draw!;
       el._draw = (e, s) => { draw(e, s); el._after?.(e); };

@@ -594,7 +594,7 @@ function clientsPage() {
     async openInvoice(id) { if (await app().go('invoices')) instanceOf('invoices')?.openInvoice?.(id); },
     async newInvoice() { const cid = this.cid; if (await app().go('invoices')) instanceOf('invoices')?.openCreate?.({ client_id: cid }); },
     async goInvoices() { await app().go('invoices'); },
-    async openKpis() { const cid = this.cid; if (await app().go('reports')) instanceOf('reports')?.openKpis?.({ client_id: cid }); },
+    openKpis() { app().go('reports', { tab: 'kpis', client: this.cid }); },   // Reportes vive en apps/web: ?tab=kpis&client=<id>
 
     // ---- portal del cliente (link privado sin login: docs/DATA-MODEL.md → share_link)
     async loadPortal() {
