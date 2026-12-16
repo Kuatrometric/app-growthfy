@@ -3,46 +3,15 @@
 // módulo avisa que cambiaron datos (evento `gf:data-changed`).
 // La campana las muestra agrupadas por cliente (packages/core/src/alert-groups.js) y el número rojo cuenta solo las críticas sin leer.
 import { app, helpers, instanceOf } from './core.js';
-import { CATEGORIES, categoryOf } from '../../../packages/core/src/alerts.js';
-import { groupAlerts, missingRefs, emptyIndex } from '../../../packages/core/src/alert-groups.js';
+import { CATEGORIES } from '../../../packages/core/src/alerts.js';
+import { groupAlerts, emptyIndex } from '../../../packages/core/src/alert-groups.js';
 import { api } from '../../../packages/client/src/alerts/index.js';
+import { MUTE_KEY, TARGETS, SEV_LABELS, CAT_SHORT, visibleAlerts, alertIcon, alertLabel, sevLabel, alertTarget, groupIcon, groupCats, fillRefs } from '../../../packages/client/src/alerts/model.js';
 
-const MUTE_KEY = 'gf:alerts-muted';
 // Índice para saber de qué cliente es cada alerta (fuera del store: Alpine no necesita observarlo; `refsVersion` avisa cuándo cambió).
 let refIdx = emptyIndex();
-/** Nombre corto de cada categoría para «Silenciar …» desde un grupo de la campana. */
-const CAT_SHORT = { burn: 'consumo de horas', billing: 'facturación', contracts: 'contratos y ajustes', work: 'tareas y horas', clients: 'onboarding',
-  sales: 'comercial', content: 'contenidos', capacity: 'capacidad' };
 
-/** A qué módulo lleva cada tipo de entidad y con qué método del módulo se abre (docs/MODULES.md). También lo usan los links directos (shell.js).
- *  `param`: si la pantalla ya vive en React (`web: true`), la entidad viaja como parámetro de su ruta (#/capacidad?member=<id>). */
-export const TARGETS = {
-  project: { module: 'projects', method: 'openProject', label: 'el proyecto' },
-  client: { module: 'clients', method: 'openClient', label: 'el cliente' },
-  invoice: { module: 'invoices', method: 'openInvoice', label: 'la factura' },
-  task: { module: 'tasks', method: 'openTask', label: 'la tarea' },
-  time: { module: 'time', method: null, label: 'Horas' },
-  deal: { module: 'crm', method: 'openDeal', param: 'deal', label: 'la oportunidad' },
-  proposal: { module: 'proposals', method: 'openProposal', param: 'proposal', label: 'la propuesta' },
-  content: { module: 'content', method: 'openItem', label: 'el contenido' },
-  capacity: { module: 'capacity', method: 'focusMember', param: 'member', label: 'la planificación' },
-  timesheet: { module: 'time', method: 'openTimesheet', label: 'la semana' },
-  member: { module: 'team', method: 'openPerson', param: 'person', label: 'la ficha' },
-  strategy: { module: 'strategy', method: 'openStrategy', label: 'la estrategia' },   // «#/estrategia/<cliente>»: el editor de ese cliente (al cargar y al cambiar el hash)
-};
-const ICONS = { burn_warn: 'clock', burn_over: 'clock', budget_over: 'gauge', deliverables_behind: 'list-check', invoice_overdue: 'receipt-due', period_unbilled: 'receipt',
-  contract_ending: 'calendar', fee_adjust_due: 'trending-up', task_overdue: 'tasks', task_ai_review: 'sparkles', ai_notice_failing: 'alert', timesheet_missing: 'timer', onboarding_stuck: 'building',
-  deal_stale: 'funnel', deal_close_overdue: 'funnel', proposal_expiring: 'file-text', proposal_viewed: 'eye', proposal_accepted: 'circle-check', proposal_changes: 'message', content_waiting_client: 'calendar-check',
-  content_changes: 'message', content_due: 'calendar', overallocated: 'users',
-  timesheet_review: 'calendar-check', timesheet_rejected: 'timer', task_mention: 'message' };
-const RULE_LABELS = { burn_warn: 'Consumo de horas', burn_over: 'Horas superadas', budget_over: 'Presupuesto de horas', deliverables_behind: 'Entregables', invoice_overdue: 'Cobranza',
-  period_unbilled: 'Facturación', contract_ending: 'Contrato', fee_adjust_due: 'Ajuste de fee', task_overdue: 'Tarea', timesheet_missing: 'Horas', onboarding_stuck: 'Onboarding',
-  deal_stale: 'Comercial', deal_close_overdue: 'Comercial', proposal_expiring: 'Propuesta', proposal_viewed: 'Propuesta', proposal_accepted: 'Propuesta', proposal_changes: 'Propuesta', content_waiting_client: 'Contenidos',
-  content_changes: 'Contenidos', content_due: 'Contenidos', overallocated: 'Capacidad',
-  timesheet_review: 'Horas para aprobar', timesheet_rejected: 'Horas', task_mention: 'Mención' };
-
-/** Escala de severidad única (campana, Inicio y alertas). */
-export const SEV_LABELS = { critical: 'Crítica', warning: 'Aviso', info: 'Info' };
+export { TARGETS, SEV_LABELS };   // los usan shell.js (links directos) y las pantallas
 
 export function createAlerts() {
   return {
@@ -57,10 +26,7 @@ export function createAlerts() {
       clearInterval(this.timer); this.timer = setInterval(() => this.refresh(), 60_000);
     },
     /** Alertas visibles: sin las pospuestas ni las de categorías silenciadas (las críticas se ven siempre). */
-    get items() {
-      const now = new Date().toISOString();
-      return this.all.filter(a => !(a.snoozed_until && a.snoozed_until > now) && (a.severity === 'critical' || !this.muted.includes(categoryOf(a.rule))));
-    },
+    get items() { return visibleAlerts(this.all, this.muted); },
     get unread() { return this.items.filter(a => !a.read_at); },
     get count() { return this.unread.length; },
     /** Lo único que va en rojo en la campana: las críticas sin leer. El resto se cuenta en el panel, en neutro. */
@@ -72,12 +38,7 @@ export function createAlerts() {
     /** Completa el índice de clientes de las alertas (dos vueltas: tarea → proyecto y propuesta → oportunidad, y después los nombres). */
     async loadRefs() {
       const tid = app()?.tenant?.id;
-      for (let round = 0; round < 3; round++) {
-        const need = missingRefs(this.all, refIdx);
-        if (!Object.values(need).some(x => x.size)) break;
-        const rows = await api().refs(need, tid);
-        for (const [k, ids] of Object.entries(need)) for (const id of ids) refIdx[k].set(id, (rows[k] || []).find(r => r.id === id) || {});
-      }
+      await fillRefs(this.all, refIdx, need => api().refs(need, tid));
       this.refsVersion++;
     },
 
@@ -106,10 +67,7 @@ export function createAlerts() {
       app().toast('info', 'Pospusiste ' + this.plural(g.items.length, 'alerta', 'alertas') + ' de ' + g.label, 'Vuelven mañana si siguen pendientes.');
     },
     /** Categorías que se pueden silenciar desde un grupo: las de sus alertas no críticas (las críticas se ven siempre). */
-    groupCats(g) {
-      const keys = [...new Set(g.items.filter(a => a.severity !== 'critical').map(a => categoryOf(a.rule)))].filter(k => !this.isMuted(k));
-      return keys.map(key => ({ key, short: CAT_SHORT[key] || key }));
-    },
+    groupCats(g) { return groupCats(g, this.muted); },
     muteFromGroup(key) {
       if (!this.isMuted(key)) this.toggleMute(key);
       app().toast('info', 'Silenciaste las alertas de ' + (CAT_SHORT[key] || key), 'Las críticas te siguen llegando. Las volvés a activar en «Mis alertas».');
@@ -121,18 +79,16 @@ export function createAlerts() {
       try { localStorage.setItem(MUTE_KEY, JSON.stringify(this.muted)); } catch (_) {}
     },
 
-    icon(a) { return ICONS[a.rule] || 'bell'; },
-    label(a) { return RULE_LABELS[a.rule] || 'Alerta'; },
+    icon: alertIcon,
+    label: alertLabel,
     /** Una sola escala de severidad en toda la app: Crítica / Aviso / Info. */
-    sevLabel(sev) { return SEV_LABELS[sev] || 'Info'; },
-    target(a) { return TARGETS[a?.entity_type] || null; },
+    sevLabel,
+    target: alertTarget,
     /** Va a la pantalla de la alerta y abre la entidad (si el módulo lo permite). */
     async open(a) {
-      const t = this.target(a); this.markRead(a);
+      const t = alertTarget(a); this.markRead(a);
       document.getElementById('notif-pop')?.querySelector('[aria-expanded="true"]')?.click();
       if (!t) return;
-      // los bots de la demo (bot-…) no están en Equipo: se abren en Bots, que sigue en Alpine
-      if (t.module === 'team' && String(a.entity_id || '').startsWith('bot-')) { if (await app().go('bots')) instanceOf('bots')?.openBot(a.entity_id); return; }
       if (await app().go(t.module, t.param ? { [t.param]: a.entity_id } : undefined) && t.method) instanceOf(t.module)?.[t.method]?.(a.entity_id);
     },
     /** Abre la campana. Después del clic que la pidió (si no, el «clic afuera» del popover la vuelve a cerrar en el mismo evento). */
@@ -143,6 +99,6 @@ export function createAlerts() {
       this.expanded = { ...this.expanded, [g.key]: true };
       this.openPanel();
     },
-    groupIcon(g) { return g.kind === 'client' || g.kind === 'company' ? 'building' : this.icon(g.top); },
+    groupIcon,
   };
 }

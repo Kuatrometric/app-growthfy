@@ -9,7 +9,8 @@ import { readStoredTimer, fmtClock, clockAria, titleWithTimer } from '../../../p
 import { SERVICES, TEAM_SIZES, normalizeProfile } from '../../../packages/core/src/onboarding.js';
 import { withThemeTransition } from '../../../packages/ui/src/motion.js';
 import { TARGETS } from './alerts.js';
-import { deepLink } from '../../../packages/core/src/deeplink.js';
+import { BOT_TARGET } from '../../../packages/client/src/alerts/model.js';
+import { deepLink, openParam } from '../../../packages/core/src/deeplink.js';
 import { whatsappUrl } from '../../../packages/core/src/brand.js';
 
 // Módulos que la agencia tiene activos (null = todos). Inicio, Equipo y Agencia nunca se apagan: así nadie se queda sin poder volver a encenderlos.
@@ -153,10 +154,11 @@ export function createShell(views) {
       this.page = next;
       if (this.view === 'app') this.openPage();
     },
-    /** «#/tareas/<id>» (links de los avisos): abre esa entidad con el método del módulo (como la campana) y deja el hash en «#/tareas»,
-     *  para que recargar no la vuelva a abrir. Sin acceso a la pantalla, fixRoute ya corrigió la URL y mostró el aviso. */
+    /** «#/tareas/<id>» (links de los avisos) o «#/tareas?open=<id>» (la campana y el Inicio de React): abre esa entidad con el método del
+     *  módulo (como la campana) y deja el hash en «#/tareas», para que recargar no la vuelva a abrir. Sin acceso a la pantalla, fixRoute ya
+     *  corrigió la URL y mostró el aviso. */
     async openPage() {
-      const id = this.page, hash = location.hash, link = deepLink(hash);
+      const id = this.page, hash = location.hash, link = deepLink(hash) || openParam(hash);
       const web = modules.find(x => x.id === id && x.web);
       if (web && this.canOpen(web)) {   // ya vive en apps/web (React): la búsqueda de la ruta viaja igual (#/conexiones?google=ok…)
         const params = Object.fromEntries(new URLSearchParams(hash.split('?')[1] || ''));
@@ -167,7 +169,7 @@ export function createShell(views) {
       if (!await this.readyView(id) || location.hash !== hash || !link) return;
       const m = modules.find(x => x.path === link.path && x.id === id);
       if (!m) return;
-      const target = Object.values(TARGETS).find(x => x.module === id && x.method);
+      const target = [...Object.values(TARGETS), BOT_TARGET].find(x => x.module === id && x.method);
       history.replaceState(null, '', '#/' + m.path);
       if (target) instanceOf(id)?.[target.method]?.(link.id);
     },
