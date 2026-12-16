@@ -1,4 +1,4 @@
-// Menú de la persona (abajo en el menú lateral): tema, «Demo: ver como», reportar un error, la consola de desarrollo y salir.
+// Menú de la persona (abajo en el menú lateral): tema, «Demo: ver como», notificaciones, reportar un error, la consola de desarrollo y salir.
 // El mismo menú que #user-menu en apps/app/index.html, con el marcado de Basecoat (.dropdown-menu > [data-popover] > [role=menu]) manejado por React.
 import { useEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode } from 'react';
 import { useNavigate } from '@tanstack/react-router';
@@ -8,6 +8,7 @@ import { Icon } from '../../components/icon.tsx';
 import type { Session } from '../../lib/client.ts';
 import { demo } from '../../lib/env.ts';
 import { setTheme, useTheme, type Theme } from '../../lib/theme.ts';
+import { NotificationsPanel } from '../../features/notifications/index.ts';
 import { ReportDialog, personas, switchPersona, useSignOut } from '../../features/session/index.ts';
 
 const THEMES: [Theme, string, string][] = [['light', 'Claro', 'sun'], ['dark', 'Oscuro', 'moon'], ['system', 'Sistema', 'panel']];
@@ -25,6 +26,7 @@ interface UserMenuProps { session: Session; page: string; module: string }
 export function UserMenu({ session, page, module }: UserMenuProps) {
   const [open, setOpen] = useState(false);
   const [report, setReport] = useState(false);
+  const [notify, setNotify] = useState(false);
   const theme = useTheme();
   const queryClient = useQueryClient();
   const navigate = useNavigate();
@@ -82,6 +84,7 @@ export function UserMenu({ session, page, module }: UserMenuProps) {
               </>
             )}
             <hr role="separator" />
+            <Item onSelect={pick(() => setNotify(true))}><Icon name="bell" />Notificaciones</Item>
             <Item onSelect={pick(() => setReport(true))}><Icon name="bug" />Reportar un error</Item>
             {session.isDev && <Item onSelect={pick(() => void navigate({ to: '/dev' }))}><Icon name="terminal" />Consola de desarrollo</Item>}
             <hr role="separator" />
@@ -89,6 +92,7 @@ export function UserMenu({ session, page, module }: UserMenuProps) {
           </div>
         </div>
       </div>
+      <NotificationsPanel open={notify} onClose={() => setNotify(false)} />
       <ReportDialog open={report} onClose={() => setReport(false)} page={page} module={module} role={session.me.roleName || ''} />
     </>
   );
