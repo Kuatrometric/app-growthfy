@@ -39,11 +39,13 @@ type Open =
 interface Props {
   /** Abrir la ficha de esta persona o IA (#/equipo?person=<id>: las alertas, también desde Alpine). */
   focusPerson?: string;
+  /** Abrir «Invitar» al entrar (#/equipo?invite=1: los primeros pasos de Inicio). */
+  invite?: boolean;
   /** Avisa que ya se abrió, para sacarlo de la dirección. */
   onFocused?: () => void;
 }
 
-export function TeamPage({ focusPerson = '', onFocused }: Props) {
+export function TeamPage({ focusPerson = '', invite = false, onFocused }: Props) {
   const view = useTeamView();
   const session = useCurrentSession();
   const query = useTeam(session);
@@ -61,6 +63,15 @@ export function TeamPage({ focusPerson = '', onFocused }: Props) {
     setOpen({ kind: 'invite', ai });
   };
   const openRole = (role: Role | null = null, copy = false) => { if (!role && !view.canManage) return; setOpen({ kind: 'role', role, copy }); };
+
+  // Desde los primeros pasos de Inicio: abre «Invitar» una vez, cuando están los datos.
+  const invited = useRef(false);
+  useEffect(() => {
+    if (!invite || !data || invited.current) return;
+    invited.current = true;
+    openInvite();
+    onFocused?.();
+  }, [invite, data]);
 
   // Desde una alerta: abre la ficha de esa persona (o IA) una vez, cuando están los datos.
   useEffect(() => {

@@ -5,7 +5,7 @@ import { loadSampleData, sampleInfo } from '@growthfy/client/sample/index.js';
 import { MODULE_INFO, SERVICES, TEAM_SIZES, modulesForProfile, normalizeProfile, recommendedModules } from '@growthfy/core/onboarding.js';
 import { Icon } from '../../../components/icon.tsx';
 import { demo } from '../../../lib/env.ts';
-import { alpineHref } from '../../../lib/screens.ts';
+import { screenHref } from '../../../lib/screens.ts';
 import { useCurrentSession } from '../../../lib/session-context.ts';
 import { errorText } from '../../../lib/errors.ts';
 import { toast } from '../../../lib/toast.ts';
@@ -156,7 +156,7 @@ export function ModulesTab({ f, set, busy, toggles, hoursOn }: TabProps & { togg
             ? <span className="muted xs">Hay datos de ejemplo cargados: sus clientes se marcan «Ejemplo».</span>
             : <span className="muted xs">{'Cargá 3 clientes con proyectos, tareas' + (hoursOn ? ', horas' : '') + ' y una factura en borrador para ver cómo queda. Se borran con un clic.'}</span>}</div>
         {sample && !sample.count && <button type="button" className="btn" data-variant="outline" data-size="sm" disabled={sampleBusy} onClick={() => void loadSample()}>{sampleBusy ? 'Cargando…' : 'Cargar datos de ejemplo'}</button>}
-        {!!sample?.count && <a className="btn" data-variant="outline" data-size="sm" href={alpineHref('inicio', persona)}>Borrarlos desde Inicio</a>}
+        {!!sample?.count && <a className="btn" data-variant="outline" data-size="sm" href={screenHref('home', persona)}>Borrarlos desde Inicio</a>}
       </div>
     </fieldset>
   );

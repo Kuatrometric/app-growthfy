@@ -139,6 +139,18 @@ export const legendHtml = items => `<div class="viz-legend">${items.map(s => `<s
 // =====================================================================================================
 export function curve(el, spec) { mount(el, spec, drawCurve); }
 
+/** Raya la última columna de un gráfico de columnas (el mes en curso, que todavía no cerró). `id`: el del patrón, único en la página. */
+export function hatchLastColumn(el, id = 'viz-hatch') {
+  const s = el.querySelector('svg'), bars = s ? [...s.querySelectorAll('path[style*="fill"]')] : []; if (!bars.length) return;
+  const last = bars[bars.length - 1], color = last.style.fill || 'currentColor';
+  let defs = s.querySelector('defs'); if (!defs) { defs = document.createElementNS(NS, 'defs'); s.prepend(defs); }
+  const pat = document.createElementNS(NS, 'pattern');
+  pat.setAttribute('id', id); pat.setAttribute('width', '6'); pat.setAttribute('height', '6'); pat.setAttribute('patternUnits', 'userSpaceOnUse'); pat.setAttribute('patternTransform', 'rotate(45)');
+  pat.innerHTML = `<rect width="6" height="6" style="fill:${color};fill-opacity:.22"/><rect width="2.5" height="6" style="fill:${color}"/>`;
+  defs.appendChild(pat);
+  last.style.fill = `url(#${id})`; last.style.stroke = color; last.style.strokeWidth = '1'; last.style.strokeDasharray = '3 2';
+}
+
 function drawCurve(el, spec) {
   const W = el._w, H = spec.height || 420, compact = W < 560;
   const m = { t: spec.legend === false ? 16 : 40, r: compact ? 12 : 24, b: 34, l: compact ? 58 : 76 };

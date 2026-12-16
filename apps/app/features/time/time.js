@@ -830,7 +830,7 @@ function timePage() {
         low: rows.filter(x => x.state === 'low').length, over: rows.filter(x => x.state === 'over').length, ahead: rows.filter(x => x.state === 'ahead').length };
     },
     /** Horas → Equipo con un período ('week_todate' | 'month_todate' | 'last30'). Lo usan Inicio, Capacidad y Reportes (app().openUtilization). */
-    openTeam(range = 'last30') { if (!this.canViewAll) return; if (TEAM_RANGES.some(([k]) => k === range)) this.teamRange = range; this.tab = 'team'; },
+    openTeam(range = 'last30') { if (typeof range === 'object') range = range?.range || 'last30'; if (!this.canViewAll) return; if (TEAM_RANGES.some(([k]) => k === range)) this.teamRange = range; this.tab = 'team'; },
         teamPace(x) { return x.state === 'over' ? 'pace-over' : x.state === 'low' ? 'pace-warn' : 'pace-ok'; },
     openPerson(id) { this.weekMember = id; this.week = A.weekStart(app().today); this.extraRows = []; this.tab = 'week'; },
     // ---------------------------------------------------------------- atajos y paleta

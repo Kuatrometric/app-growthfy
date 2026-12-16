@@ -10,7 +10,7 @@ import { CONNECTIONS_PERMS } from './rbac.js';
  * web (ya vive en apps/web, React: el menú de las dos apps abre /web/#/<path> y la app de Alpine redirige ahí).
  */
 export const SCREENS = [
-  { id: 'home', path: 'inicio', label: 'Inicio', icon: 'home', group: 'General', order: 10 },
+  { id: 'home', path: 'inicio', label: 'Inicio', icon: 'home', group: 'General', order: 10, web: true },
   { id: 'bots', path: 'bots', label: 'Bots', icon: 'sparkles', group: 'General', order: 11, alwaysOn: true, permission: null, demoOnly: true },
   { id: 'crm', path: 'comercial', label: 'Oportunidades', icon: 'funnel', group: 'Comercial', order: 12, permission: ['crm:view'], web: true },
   { id: 'proposals', path: 'propuestas', label: 'Propuestas', icon: 'file-text', group: 'Comercial', order: 14, permission: ['crm:view'], web: true },

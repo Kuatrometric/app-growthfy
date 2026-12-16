@@ -10,117 +10,20 @@ import * as viz from '../../../../packages/ui/src/charts.js';
 import { sampleInfo, loadSampleData, removeSampleData } from '../../../../packages/client/src/sample/index.js';
 import { esc } from '../../../../packages/core/src/text.js';
 import { api } from '../../../../packages/client/src/home/index.js';
+import { segs, moreText } from '../../../../packages/client/src/alerts/model.js';
 import { alertConfig, r1, weekOf } from '../../../../packages/client/src/home/model.js';
 
-/** Ritmo de los entregables (A.deliverableProgress.pace) → texto de la fila. Sin entregables: «Sin entregables definidos». */
-export const DELIVERY_TEXT = { done: 'Completo', ok: 'Al día', behind: 'Atrasado' };
-const DELIVERY_RANK = { behind: 0, ok: 1, done: 2 };
-/** Atrasados primero (el que más lejos está del mes transcurrido arriba), después al día, completos y, al final, los que no tienen entregables. */
-export const byDelivery = (a, b) => (DELIVERY_RANK[a.dl?.pace] ?? 3) - (DELIVERY_RANK[b.dl?.pace] ?? 3)
-  || ((b.dl?.elapsed_pct ?? 0) - (b.dl?.pct ?? 0)) - ((a.dl?.elapsed_pct ?? 0) - (a.dl?.pct ?? 0))
-  || String(a.client_name).localeCompare(String(b.client_name)) || String(a.name).localeCompare(String(b.name));
-/**
- * Las filas de buildRetainers con el avance de entregables del mes (`dl`: { planned, done, pct, elapsed_pct, pace }; null si el proyecto no tiene entregables),
- * atrasados primero. Es lo que muestra Inicio cuando la agencia no carga horas. deliverables / logs: filas de project_deliverable y deliverable_log.
- */
-export function withDeliveries(rows, month, deliverables = [], logs = [], { today } = {}) {
-  const dBy = new Map(), projOf = new Map(), lBy = new Map();
-  for (const d of deliverables || []) { if (!dBy.has(d.project_id)) dBy.set(d.project_id, []); dBy.get(d.project_id).push(d); projOf.set(d.id, d.project_id); }
-  for (const l of logs || []) { const pid = projOf.get(l.deliverable_id); if (pid == null) continue; if (!lBy.has(pid)) lBy.set(pid, []); lBy.get(pid).push(l); }
-  return (rows || []).map(r => {
-    const mine = dBy.get(r.project_id);
-    const p = mine ? A.deliverableProgress({ id: r.project_id, kind: 'retainer' }, month, mine, lBy.get(r.project_id) || [], { today }) : null;
-    return { ...r, dl: p?.planned ? { planned: p.planned, done: p.done, pct: r1(p.pct), elapsed_pct: r1(p.elapsed_pct), pace: p.pace } : null };
-  }).sort(byDelivery);
-}
-
-/** Mis tareas abiertas: vencidas, para hoy y para el resto de la semana (las sin fecha o de más adelante no entran). */
-export function groupMyTasks(tasks, today) {
-  const { to } = weekOf(today), out = { overdue: [], today: [], week: [] };
-  for (const t of tasks) {
-    if (t.status === 'done' || !t.end_date) continue;
-    if (t.end_date < today) out.overdue.push(t); else if (t.end_date === today) out.today.push(t); else if (t.end_date <= to) out.week.push(t);
-  }
-  const pr = { urgent: 0, high: 1, normal: 2, low: 3 };
-  for (const k in out) out[k].sort((a, b) => a.end_date.localeCompare(b.end_date) || (pr[a.priority] ?? 2) - (pr[b.priority] ?? 2));
-  return out;
-}
-/** Minutos que «tocaría» llevar cargados hoy: capacidad semanal ÷ 5 × días hábiles de la semana hasta hoy. */
-export function expectedByToday(weeklyCapacity, today) {
-  const { from } = weekOf(today);
-  return Math.round(Math.min(5, A.workdays(from, today)) * (Number(weeklyCapacity) || 0) / 5);
-}
-
-/**
- * Primeros pasos de una agencia nueva. `counts` = cuántas cosas hay cargadas ({ clients, projects, members, entries, invoices }, sin contar los datos de ejemplo);
- * `can(perm)` = permisos de la persona. Solo aparecen los pasos que esa persona puede hacer. Cada uno sabe si ya está hecho, a qué pantalla lleva y qué método abre
- * (docs/MODULES.md → «Comunicación entre módulos»). Si se pasa `opts.canOpen(id)`, se excluyen los destinos que la navegación no permite abrir.
- * Pasos opcionales (no cuentan para el progreso): «Probá con datos de ejemplo» (`opts.sample`: false = no se ofrece, 'loaded' = ya están) e
- * «Importá tus datos desde una planilla» (`opts.hasImport`: existe el módulo 'import'; solo mientras no haya clientes).
- * `opts.hours: false` (módulo Horas apagado): no aparece «Cargá tus primeras horas» y los textos no hablan de horas.
- */
-export function setupSteps(counts = {}, can = () => true, opts = {}) {
-  const hours = opts.hours !== false;
-  const available = step => can(step.perm) && (!opts.canOpen || opts.canOpen(step.module));
-  const extra = [
-    { key: 'sample', optional: true, perm: 'agencia:manage', module: 'home', method: '', icon: 'package', title: 'Probá con datos de ejemplo',
-      hint: hours ? 'Cargamos 3 clientes con proyectos, tareas, horas y una factura en borrador. Los borrás con un clic.' : 'Cargamos 3 clientes con proyectos, tareas y una factura en borrador. Los borrás con un clic.', cta: 'Cargar datos de ejemplo',
-      done: opts.sample === 'loaded', show: !!opts.sample },
-    { key: 'import', optional: true, perm: 'clientes:manage', module: 'import', method: 'openImport', icon: 'download', title: 'Importá tus datos desde una planilla',
-      hint: (hours ? 'Clientes, proyectos, horas y facturas' : 'Clientes, proyectos y facturas') + ' desde un CSV. Lo más rápido si ya los tenés en una planilla.', cta: 'Importar', done: false,
-      show: !!opts.hasImport && !(counts.clients > 0) },
-  ].filter(x => x.show && available(x)).map(({ show, ...x }) => x);
-  const all = [
-    { key: 'clients', perm: 'clientes:manage', module: 'clients', method: 'openCreate', icon: 'building', title: 'Cargá tu primer cliente', hint: 'Con sus datos fiscales y contactos. Al crearlo se arma su checklist de onboarding.', cta: 'Nuevo cliente', done: (counts.clients || 0) > 0 },
-    { key: 'projects', perm: 'proyectos:manage', module: 'projects', method: 'openCreate', icon: 'briefcase', title: 'Creá su primer proyecto', hint: hours ? 'Mensual (fee y horas incluidas) o puntual. Es lo que después te dice cuánto consume y cuánto rinde.' : 'Mensual (fee y entregables) o puntual. Es lo que después te dice cómo viene la entrega y cuánto rinde.', cta: 'Crear proyecto', done: (counts.projects || 0) > 0 },
-    { key: 'team', perm: 'equipo:manage', module: 'team', method: 'openInvite', icon: 'users', title: 'Invitá a tu equipo', hint: 'Cada persona entra con su rol y solo ve lo que le corresponde.', cta: 'Invitar', done: (counts.members || 0) > 1 },
-    { key: 'time', perm: 'horas:own', module: 'time', method: 'openLog', icon: 'timer', title: 'Cargá tus primeras horas', hint: 'Con el cronómetro o a mano («1:30»). Sin horas no hay rentabilidad.', cta: 'Cargar horas', done: (counts.entries || 0) > 0 },
-    { key: 'invoices', perm: 'facturacion:manage', module: 'invoices', method: 'openCreate', icon: 'receipt', title: 'Armá tu primera factura', hint: 'Queda como borrador: no se emite hasta que lo confirmes.', cta: 'Nueva factura', done: (counts.invoices || 0) > 0 },
-  ].filter(x => (hours || x.key !== 'time') && available(x));
-  const done = all.filter(x => x.done).length;
-  const steps = extra.find(x => x.key === 'sample') ? [extra.find(x => x.key === 'sample'), ...all] : [...all];
-  const imp = extra.find(x => x.key === 'import'); if (imp) steps.splice(steps.findIndex(x => x.key === 'clients') + 1 || steps.length, 0, imp);
-  return { steps, done, total: all.length, pct: all.length ? Math.round(done / all.length * 100) : 0, complete: all.length > 0 && done === all.length,
-    next: all.find(x => !x.done)?.key || '' };
-}
+// Las reglas puras de Inicio viven en packages/client/src/home/model.js (las usa también la pantalla de React).
+export { DELIVERY_TEXT, byDelivery, withDeliveries, groupMyTasks, expectedByToday, setupSteps, kpiHints } from '../../../../packages/client/src/home/model.js';
+import { DELIVERY_TEXT, withDeliveries, groupMyTasks, expectedByToday, setupSteps, kpiHints, MARGIN_CLIP, fmtMonth as monthFmt, GUIDE_PREF,
+  weekStats, mrrDelta, teamRows, overdueRows, collTotals, retCounts, dlCounts, burnWidth, markLeft, paceText, homeAlertGroups, critSplit } from '../../../../packages/client/src/home/model.js';
 
 // ================================================================ vista
-const GUIDE_PREF = 'home.setup_hidden';
 const C = { mrr: 'var(--viz-c1)', pos: 'var(--viz-pos)', neg: 'var(--viz-neg)' };
-/** Escala del gráfico «Margen por cliente»: un −213 % no aplasta a los demás (packages/ui/src/charts.js → hbars `clip`). */
-const MARGIN_CLIP = [-100, 100];
-const fmtMonth = (period, opts) => { try { return new Intl.DateTimeFormat(cfg.LOCALE || 'es-AR', { timeZone: 'UTC', ...opts }).format(A.dayNum(period) * 864e5).replace(/\./g, ''); } catch (_) { return period.slice(0, 7); } };
-
-/** Qué significa cada KPI (se muestra en el «?» de cada uno). */
-const HINTS = {
-  mrr: 'Suma de los fees mensuales de los proyectos mensuales activos, convertida a la moneda de reporte. Es lo que la agencia factura todos los meses.',
-  revenue: 'Ingreso reconocido del mes: fees de proyectos mensuales, la parte del mes de los proyectos puntuales y las horas de los proyectos por hora. La pauta pagada por cuenta del cliente no cuenta.',
-  margin: 'Ingreso menos el costo de entrega (horas × costo por hora + gastos que no se pagan por cuenta del cliente). En el mes en curso es «a la fecha»: el ingreso fijo se prorratea por los días transcurridos, porque el costo se va acumulando día a día. En un mes cerrado es el mes completo.',
-  receivable: 'Saldo de las facturas emitidas que todavía no se cobraron. «Vencido» es la parte con fecha de vencimiento pasada. En un mes pasado es el saldo a fin de ese mes.',
-  utilization: 'Horas facturables ÷ capacidad del equipo. Cuenta solo a las personas activas que ya aceptaron la invitación. En la lista de abajo, cada persona se marca igual que en Equipo: verde de 60 % a 100 %, naranja por debajo y rojo por encima.',
-  churn: 'Clientes que pasaron a «Perdido» en el mes ÷ clientes activos al inicio del mes.',
-};
-/** Los mismos textos para una agencia que no carga horas (`hours: false`): ingreso y margen se explican sin horas y no hay utilización. */
-export function kpiHints(hours = true) {
-  if (hours) return HINTS;
-  const { utilization, ...rest } = HINTS;
-  return { ...rest,
-    revenue: 'Ingreso reconocido del mes: fees de proyectos mensuales y la parte del mes de los proyectos puntuales. La pauta pagada por cuenta del cliente no cuenta.',
-    margin: 'Ingreso menos gastos (los que no se pagan por cuenta del cliente). En el mes en curso es «a la fecha»: el ingreso fijo se prorratea por los días transcurridos. En un mes cerrado es el mes completo.' };
-}
+const fmtMonth = (period, opts) => monthFmt(period, opts, cfg.LOCALE);
 
 /** Rayado de la última columna de un gráfico de columnas (mes en curso). */
-function hatchLastColumn(el) {
-  if (!el._inProgress) return;
-  const svg = el.querySelector('svg'), bars = svg ? [...svg.querySelectorAll('path[style*="fill"]')] : []; if (!bars.length) return;
-  const NS = 'http://www.w3.org/2000/svg', last = bars[bars.length - 1], color = last.style.fill || 'currentColor';
-  let defs = svg.querySelector('defs'); if (!defs) { defs = document.createElementNS(NS, 'defs'); svg.prepend(defs); }
-  const pat = document.createElementNS(NS, 'pattern');
-  pat.setAttribute('id', 'home-hatch'); pat.setAttribute('width', '6'); pat.setAttribute('height', '6'); pat.setAttribute('patternUnits', 'userSpaceOnUse'); pat.setAttribute('patternTransform', 'rotate(45)');
-  pat.innerHTML = `<rect width="6" height="6" style="fill:${color};fill-opacity:.22"/><rect width="2.5" height="6" style="fill:${color}"/>`;
-  defs.appendChild(pat);
-  last.style.fill = 'url(#home-hatch)'; last.style.stroke = color; last.style.strokeWidth = '1'; last.style.strokeDasharray = '3 2';
-}
+const hatchLastColumn = el => { if (el._inProgress) viz.hatchLastColumn(el, 'home-hatch'); };
 
 function homePage() {
   return {
@@ -243,9 +146,8 @@ function homePage() {
       Object.assign(this.coll, { loading: !soft, error: '' });
       try {
         const today = app().today, grace = Number(alertConfig().invoice_overdue_grace_days) || 0;
-        const list = (await api().overdueInvoices(today)).filter(i => A.invoiceDisplayStatus(i, today, grace) === 'overdue')
-          .map(i => ({ ...i, balance: A.balanceOf(i), days: A.daysOverdue(i, today) })).sort((a, b) => b.days - a.days);
-        this.coll.count = list.length; this.coll.rows = list.slice(0, 5);
+        const { count, rows } = overdueRows(await api().overdueInvoices(today), today, grace);
+        this.coll.count = count; this.coll.rows = rows;
       } catch (e) { this.coll.error = this.msg(e); }
       this.coll.loading = false;
     },
@@ -317,11 +219,7 @@ function homePage() {
     money(c) { return c == null ? '—' : this.fmtCentsShort(c, this.cur); },
     signedMoney(c) { return c == null ? '' : (c > 0 ? '+' : c < 0 ? '−' : '') + this.fmtCentsShort(Math.abs(c), this.cur); },
     pctOr(v, max = 0) { return v == null ? '—' : this.pctText(v, max); },
-    get mrrDelta() {
-      const d = this.d; if (!d) return null;
-      const diff = d.mrr_cents - d.mrr_prev_cents;
-      return { diff, pct: d.mrr_prev_cents ? (diff / d.mrr_prev_cents) * 100 : null };
-    },
+    get mrrDelta() { return mrrDelta(this.d); },
     get mrrDeltaText() {
       const x = this.mrrDelta; if (!x) return '';
       if (!x.diff) return 'Igual que en ' + this.prevMonthShort;
@@ -387,21 +285,17 @@ function homePage() {
           <div class="sep">Margen${td} <b>${esc(this.signedMoney(this.clientMarginCents(c)))}</b></div><div class="muted">${this.hoursOn ? esc(this.hoursText(c.minutes)) + ' cargadas · ' : ''}margen ${esc(this.pctText(this.clientMarginPct(c), 1))}</div>`; },
       });
     },
-    get teamRows() {
-      const rows = this.d?.team || [], top = Math.max(100, ...rows.map(r => r.utilization_pct || 0));
-      return rows.map(r => ({ ...r, scale: top, bw: ((r.billable_pct || 0) / top) * 100, nw: (((r.utilization_pct || 0) - (r.billable_pct || 0)) / top) * 100, cap: (100 / top) * 100 }));
-    },
+    get teamRows() { return teamRows(this.d?.team); },
 
     // ---- retainers
-    burnWidth(r) { return Math.min(100, r.burn_pct ?? (r.used ? 100 : 0)); },
-    paceText(r) { return r.pace === 'over' ? 'Superado' : r.pace === 'warn' ? 'En riesgo' : 'En ritmo'; },
+    burnWidth, paceText,
     retainerTitle(r) { return `${r.client_name} · ${r.name}: ${this.fmtHours(r.used)} de ${this.fmtHours(r.available)} (${this.pctOr(r.burn_pct)}) con el ${this.pctOr(r.elapsed_pct)} del mes`; },
-    get retCounts() { const c = { over: 0, warn: 0, ok: 0 }; for (const r of this.ret.rows) c[r.pace]++; return c; },
+    get retCounts() { return retCounts(this.ret.rows); },
 
     // ---- proyectos mensuales por entregables (sin Horas)
     /** Las mismas filas con su avance de entregables del mes, atrasados primero. Mientras llegan los del mes elegido, sin avance. */
     get dlRows() { const ok = this.dl.month === this.month; return withDeliveries(this.ret.rows, this.month, ok ? this.dl.deliverables : [], ok ? this.dl.logs : [], { today: app().today }); },
-    get dlCounts() { const c = { behind: 0, ok: 0, done: 0, none: 0 }; for (const r of this.dlRows) c[r.dl?.pace || 'none']++; return c; },
+    get dlCounts() { return dlCounts(this.dlRows); },
     dlTone(r) { return r.dl?.pace === 'behind' ? 'warn' : 'ok'; },
     dlText(r) { return DELIVERY_TEXT[r.dl?.pace] || 'Sin entregables definidos'; },
     dlTitle(r) { return `${r.client_name} · ${r.name}: ` + (r.dl ? `${r.dl.done} de ${this.plural(r.dl.planned, 'entregable', 'entregables')} con el ${this.pctOr(r.dl.elapsed_pct)} del mes. ${this.dlText(r)}` : 'sin entregables definidos'); },
@@ -417,9 +311,9 @@ function homePage() {
       if (t.when === 'overdue') { const n = A.dayNum(app().today) - A.dayNum(t.end_date); return n === 1 ? 'Venció ayer' : 'Venció hace ' + n + ' días'; }
       try { return new Intl.DateTimeFormat(cfg.LOCALE || 'es-AR', { weekday: 'long', timeZone: 'UTC' }).format(A.dayNum(t.end_date) * 864e5); } catch (_) { return this.fmtShort(t.end_date); }
     },
-    get weekPct() { return this.day.capacity ? Math.min(100, (this.day.logged / this.day.capacity) * 100) : 0; },
-    get weekExpectedPct() { return this.day.capacity ? Math.min(100, (this.day.expected / this.day.capacity) * 100) : 0; },
-    get weekPace() { const d = this.day; return !d.expected ? 'ok' : d.logged >= d.expected * 0.9 ? 'ok' : d.logged >= d.expected * 0.5 ? 'warn' : 'over'; },
+    get weekPct() { return weekStats(this.day).pct; },
+    get weekExpectedPct() { return weekStats(this.day).expectedPct; },
+    get weekPace() { return weekStats(this.day).pace; },
     get weekHint() {
       // fragmentos de una línea, como los pies de KPI: sin punto final
       const d = this.day; if (!d.capacity) return 'No tenés una capacidad semanal cargada';
@@ -432,30 +326,15 @@ function homePage() {
     /** Las facturas vencidas no se repiten acá si la tarjeta «Cobranzas vencidas» ya las lista: un grupo solo de facturas sale
      *  (lo cubre «Ver las N alertas»); uno mixto muestra arriba su otra alerta más grave y sigue contando todas en «+N alertas más». */
     /** Suma de lo vencido por moneda, solo si la tarjeta lista todas las facturas («US$ 2.323» o «US$ 2.323 + $ 90.000»). */
-    get collTotal() {
-      const rows = this.coll.rows; if (rows.length < 2 || this.coll.count !== rows.length) return '';
-      const by = {}; for (const i of rows) by[i.currency] = (by[i.currency] || 0) + i.balance;
-      return Object.entries(by).map(([c, v]) => this.fmtCentsShort(v, c)).join(' + ');
-    },
+    get collTotal() { return collTotals(this.coll).map(([c, v]) => this.fmtCentsShort(v, c)).join(' + '); },
     /** Marca del mes en la barra de consumo: si el proyecto se pasó, la barra se reescala (100 % = lo consumido) y la marca también. */
-    markLeft(r) { return r.burn_pct > 100 ? +(r.elapsed_pct * 100 / r.burn_pct).toFixed(1) : r.elapsed_pct; },
+    markLeft,
     get collShown() { return this.canColl && this.coll.rows.length > 0; },
-    get alertGroups() {
-      const gs = Alpine.store('alerts').groups || []; if (!this.collShown) return gs;
-      const isInv = a => a.rule === 'invoice_overdue';
-      const rank = { critical: 0, warning: 1, info: 2 }, out = gs.filter(g => !g.items.every(isInv))
-        .map(g => { if (!isInv(g.top)) return g; const top = g.items.find(a => !isInv(a)); return { ...g, top, severity: top.severity }; });
-      return out.sort((a, b) => rank[a.severity] - rank[b.severity]);   // estable: dentro de cada severidad sigue el orden de la campana
-    },
+    get alertGroups() { return homeAlertGroups(Alpine.store('alerts').groups, this.collShown); },   // estable: dentro de cada severidad sigue el orden de la campana
     get topGroups() { return this.alertGroups.slice(0, 5); },
     get alertsHidden() { return (Alpine.store('alerts').groups || []).length - this.alertGroups.length; },
     /** Las críticas que se ven en las filas y las facturas vencidas críticas que ya lista Cobranzas (van en la nota de abajo: «2 críticas más en Cobranzas vencidas»). */
-    get critSplit() {
-      const st = Alpine.store('alerts'), crit = st.critical || [], hide = this.collShown;
-      const inColl = hide ? crit.filter(a => a.rule === 'invoice_overdue').length : 0;
-      const shown = crit.length - inColl, groups = this.alertGroups.filter(x => x.items.some(a => crit.includes(a) && !(hide && a.rule === 'invoice_overdue'))).length;
-      return { shown, inColl, groups };
-    },
+    get critSplit() { return critSplit(Alpine.store('alerts').critical, this.alertGroups, this.collShown); },
     /** Un solo número en la cabecera: todas las críticas sin leer (las que ya lista Cobranzas se aclaran en la nota de abajo). */
     get critTotal() { return (Alpine.store('alerts').critical || []).length; },
     get alertsNote() {
@@ -464,12 +343,7 @@ function homePage() {
     },
     /** Detalle de una alerta en segmentos: el « · » lo pone el CSS delante de cada uno, así el corte de línea nunca lo deja colgado.
      *  Los segmentos cortos no se parten por dentro (espacios duros). */
-    segs(text) { return String(text || '').split(' · ').map(t => t.length <= 32 ? t.replace(/ /g, '\u00a0') : t); },
-    /** «+N» de un grupo: a qué se suman (el grupo es el cliente; si no hay cliente, la entidad). */
-    moreText(g) {
-      const n = g.items.length - 1;
-      return '+' + n + (g.kind === 'client' || g.kind === 'company' ? ' del mismo cliente' : n === 1 ? ' alerta más' : ' alertas más');
-    },
+    segs, moreText,
     get alertsMoreText() {
       return 'Ver las ' + Alpine.store('alerts').items.length + ' alertas';   // las críticas ya van en la cabecera
     },

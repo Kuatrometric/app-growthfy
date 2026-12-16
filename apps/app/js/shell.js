@@ -10,7 +10,7 @@ import { SERVICES, TEAM_SIZES, normalizeProfile } from '../../../packages/core/s
 import { withThemeTransition } from '../../../packages/ui/src/motion.js';
 import { TARGETS } from './alerts.js';
 import { BOT_TARGET } from '../../../packages/client/src/alerts/model.js';
-import { deepLink, openParam } from '../../../packages/core/src/deeplink.js';
+import { deepLink, openParam, actionParam } from '../../../packages/core/src/deeplink.js';
 import { whatsappUrl } from '../../../packages/core/src/brand.js';
 
 // Módulos que la agencia tiene activos (null = todos). Inicio, Equipo y Agencia nunca se apagan: así nadie se queda sin poder volver a encenderlos.
@@ -166,7 +166,9 @@ export function createShell(views) {
         if (param) params[param] = link.id;
         location.replace(this.webHref(web, params)); return;
       }
-      if (!await this.readyView(id) || location.hash !== hash || !link) return;
+      const act = actionParam(hash, id);   // «#/horas?do=openLog»: lo pide la app de React (Inicio) para abrir un formulario de esta pantalla
+      if (!await this.readyView(id) || location.hash !== hash || !(link || act)) return;
+      if (act) { history.replaceState(null, '', '#/' + act.path); instanceOf(id)?.[act.method]?.(act.args); return; }
       const m = modules.find(x => x.path === link.path && x.id === id);
       if (!m) return;
       const target = [...Object.values(TARGETS), BOT_TARGET].find(x => x.module === id && x.method);
