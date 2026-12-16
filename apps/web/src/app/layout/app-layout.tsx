@@ -2,6 +2,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Outlet, useRouterState } from '@tanstack/react-router';
 import { Icon } from '../../components/icon.tsx';
+import { Bell } from '../../features/alerts/index.ts';
 import { useCurrentSession } from '../../lib/session-context.ts';
 import { Sidebar } from './sidebar.tsx';
 import { Tabbar } from './tabbar.tsx';
@@ -37,6 +38,8 @@ export function AppLayout() {
             <span className="muted hide-sm">{session.tenant.name}</span>
             {label && <><span className="sep hide-sm">/</span><strong className="crumb-current">{label}</strong></>}
           </nav>
+          <span className="grow" />
+          <Bell />
         </header>
         <Outlet />
       </main>
