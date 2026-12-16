@@ -9,7 +9,6 @@ import { brandGuide, missingSections, strategyCompleteness } from '@growthfy/cor
 import { telHref, waLink } from '@growthfy/core/text.js';
 import { Icon } from '../../../components/icon.tsx';
 import { demo } from '../../../lib/env.ts';
-import { alpineHref } from '../../../lib/screens.ts';
 import { toast } from '../../../lib/toast.ts';
 import { usePortal, useStrategy, useWork } from '../api/get-clients.ts';
 import { explain, explainPortal } from '../api/client-actions.ts';
@@ -157,9 +156,9 @@ export function StrategyTab({ view, hidden, current }: WithClient) {
         {error && <p className="xs danger">{error}</p>}
         <div className="row wrap gap-sm">
           {(s || (!current.archived_at && view.canStrategyEdit)) && (
-            <a className="btn" data-variant="outline" data-size="sm" href={alpineHref('estrategia/' + encodeURIComponent(current.id) + '?from=clients', view.persona)}><Icon name="target" /><span>{s ? 'Abrir estrategia' : 'Crear estrategia'}</span></a>
+            <a className="btn" data-variant="outline" data-size="sm" href={view.link('strategy', { params: { client: current.id, from: 'clients' } })}><Icon name="target" /><span>{s ? 'Abrir estrategia' : 'Crear estrategia'}</span></a>
           )}
-          <a className="link-btn link-u xs" href={alpineHref('estrategia', view.persona)}>Ver las estrategias de todos los clientes</a>
+          <a className="link-btn link-u xs" href={view.link('strategy')}>Ver las estrategias de todos los clientes</a>
         </div>
       </div>
       {loaded && guide && !guide.empty && (

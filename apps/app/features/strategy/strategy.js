@@ -7,165 +7,19 @@
 //  * save_strategy guarda (y versiona: la versión anterior queda en strategy_revision); si estaba aprobada y cambia el contenido, vuelve a borrador.
 //  * set_strategy_status: borrador → enviada al cliente → aprobada (approved_by_name = quien la marca). restore_strategy vuelve a una versión.
 import { app, emitChange, helpers, register, instanceOf, LABELS, registerPageGuard, shortcutBlocked } from '../../js/core.js';
-import { clone } from '../../../../packages/client/src/demo/db.js';
 import { docAgency, pageFooterCss, preloadImage } from '../../../../packages/core/src/proposals.js';
 import { brandMark, contactLines } from '../../../../packages/core/src/brand.js';
 import { fmtCuit } from '../../../../packages/core/src/agency.js';
-import { SECTIONS, EXTRA_SECTIONS, SECTION_FIELDS, STRATEGY_TEXT_FIELDS, STRATEGY_LIST_FIELDS, LIMITS, emptyStrategy, strategyCompleteness, missingSections, validHex, httpsUrl, lines, changedSections, contrastRatio, inkOn, wcagLevel, brandGuide } from '../../../../packages/core/src/strategy.js';
+import { SECTIONS, EXTRA_SECTIONS, SECTION_FIELDS, LIMITS, emptyStrategy, strategyCompleteness, missingSections, validHex, httpsUrl, lines, changedSections, brandGuide } from '../../../../packages/core/src/strategy.js';
 import { LOCALE_VARIANTS, LOCALE_LABEL, ASSET_KINDS, ASSET_KIND_LABEL, isLogoAsset, compressImageFile, productError, audienceError, assetError, isSafePublicUrl } from '../../../../packages/core/src/creative.js';
-import { esc } from '../../../../packages/core/src/text.js';
 import { api } from '../../../../packages/client/src/strategy/index.js';
-import { CHANNELS, EDIT, FORMATS, NO_EDIT, STATUSES, VIEW, canon, fullError, isList, txt } from '../../../../packages/client/src/strategy/model.js';
+import { CHANNELS, EDIT, FORMATS, NO_EDIT, STATUSES, VIEW, canon, fullError, isList, txt, MIGRATION, STATUS_LABEL, STATUS_CLASS, STATUS_ICON, ALL_SECTIONS, TEXTS, NEW_ROW, EMPTY_FILTERS,
+  textBlocks, sectionErrors, cleanForm, toForm, rowKey, pillarSum, hexToRgb, contrastInfo, fontStack, statusOf, PILLAR_HUES, docHtml } from '../../../../packages/client/src/strategy/model.js';
 
 export { brandGuide };
 
-export const STATUS_LABEL = { none: 'Sin estrategia', draft: 'Borrador', in_review: 'Enviada al cliente', approved: 'Aprobada' };
-const ALL_SECTIONS = [...SECTIONS, ...EXTRA_SECTIONS];
-
-// ---------------------------------------------------------------- funciones puras (apps/app/features/strategy/strategy.test.mjs)
-/** Markdown simple (párrafos y listas con «- »), igual que el de Propuestas. Devuelve bloques para pintar con x-text: nunca HTML. */
-export function textBlocks(text) {
-  const out = []; let para = [], list = null;
-  const flush = () => { if (para.length) out.push({ type: 'p', text: para.join(' ') }); para = []; };
-  for (const raw of String(text || '').replace(/\r/g, '').split('\n')) {
-    const line = raw.trim(), m = line.match(/^[-*•]\s+(.*)$/);
-    if (m) { flush(); if (!list) out.push(list = { type: 'ul', items: [] }); list.items.push(m[1]); continue; }
-    list = null;
-    if (!line) { flush(); continue; }
-    para.push(line);
-  }
-  flush();
-  return out;
-}
-const blocksHtml = t => textBlocks(t).map(b => (b.type === 'p' ? '<p>' + esc(b.text) + '</p>' : '<ul>' + b.items.map(i => '<li>' + esc(i) + '</li>').join('') + '</ul>')).join('');
-
-/** Error de cada sección del editor ({ summary: '…', brand_colors: '…' }), para mostrarlo al lado de la sección. */
-export function sectionErrors(f) {
-  const out = {};
-  for (const { key } of ALL_SECTIONS) {
-    const sub = Object.fromEntries(SECTION_FIELDS[key].map(k => [k, f[k]]));
-    const e = fullError(sub); if (e) out[key] = e;
-  }
-  return out;
-}
-const numOrNull = v => (v === '' || v == null || !Number.isFinite(Number(v)) ? null : Number(v));
-/** Formulario del editor → campos para save_strategy: textos recortados (vacío = null), filas vacías afuera, hex en mayúsculas. */
-export function cleanForm(form) {
-  const out = {};
-  for (const k of STRATEGY_TEXT_FIELDS) out[k] = txt(form[k]) || null;
-  const rows = (k, map, blank) => (form[k] || []).map(map).filter(r => !blank(r));
-  out.brand_colors = rows('brand_colors', c => ({ name: txt(c.name), hex: txt(c.hex).toUpperCase(), usage: txt(c.usage) }), c => !c.name && !c.hex && !c.usage);
-  out.typography = rows('typography', t => ({ name: txt(t.name), usage: txt(t.usage), url: txt(t.url) }), t => !t.name && !t.usage && !t.url);
-  out.assets = rows('assets', a => ({ label: txt(a.label), url: txt(a.url) }), a => !a.label && !a.url);
-  out.content_pillars = rows('content_pillars', p => ({ name: txt(p.name), description: txt(p.description), share_pct: Number(p.share_pct) || 0 }),
-    p => !p.name && !p.description && !p.share_pct);
-  out.channels = rows('channels', ch => ({ channel: ch.channel || '', frequency_per_week: numOrNull(ch.frequency_per_week), formats: [...(ch.formats || [])], notes: txt(ch.notes) }),
-    ch => !ch.channel && ch.frequency_per_week == null && !ch.formats.length && !ch.notes);
-  out.competitors = rows('competitors', c => ({ name: txt(c.name), url: txt(c.url), notes: txt(c.notes) }), c => !c.name && !c.url && !c.notes);
-  out.source_url = txt(form.source_url) || null;
-  out.locale_variant = txt(form.locale_variant) || 'es-AR';
-  out.share_in_portal = form.share_in_portal !== false;
-  return out;
-}
-let rk = 0;
-const rowKey = () => 'r' + (++rk);
-/** Fila de la base → formulario del editor (textos '' y una clave estable por fila para las listas). */
-export function toForm(s) {
-  const f = { share_in_portal: s?.share_in_portal !== false, source_url: s?.source_url ?? '', locale_variant: s?.locale_variant || 'es-AR' };
-  for (const k of STRATEGY_TEXT_FIELDS) f[k] = s?.[k] ?? '';
-  for (const k of STRATEGY_LIST_FIELDS) f[k] = (Array.isArray(s?.[k]) ? s[k] : []).map(x => ({ ...clone(x), _k: rowKey() }));
-  for (const ch of f.channels) { ch.formats = Array.isArray(ch.formats) ? ch.formats : []; ch.frequency_per_week = ch.frequency_per_week ?? ''; }
-  for (const c of f.brand_colors) c.hex = c.hex || '';
-  return f;
-}
-export const pillarSum = list => (list || []).reduce((a, p) => a + (Number(p.share_pct) || 0), 0);
-export const hexToRgb = hex => (validHex(hex) ? [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16)) : null);
-/** Contraste de texto blanco y negro sobre el color. */
-export function contrastInfo(hex) {
-  if (!validHex(hex)) return null;
-  const white = contrastRatio(hex, '#FFFFFF'), black = contrastRatio(hex, '#111111');
-  return { white, black, whiteLevel: wcagLevel(white), blackLevel: wcagLevel(black), ink: inkOn(hex) };
-}
-/** Nombre de una tipografía como font-family seguro (sin comillas ni signos que rompan el estilo). */
-export const fontStack = name => { const n = String(name || '').replace(/[^\p{L}\p{N} _-]/gu, '').trim().slice(0, 60); return (n ? `"${n}", ` : '') + 'var(--font-sans, system-ui), sans-serif'; };
-export const statusOf = s => s?.status || 'none';
-
-/** Un tono por pilar, el mismo que usa el portal (apps/portal/ui/portal.css → .pt-pillars). */
-export const PILLAR_HUES = [155, 262, 40, 300, 200, 85, 10, 230];
-/**
- * Documento de solo lectura (para una versión del historial y para el PDF) como HTML con todo escapado: los textos van por esc() y los colores
- * solo si son un hex válido. `internal` incluye las notas internas; `skipEmpty` saltea las secciones vacías.
- */
-export function docHtml(d, { internal = true, skipEmpty = false, fmtNum = n => String(Math.round(n * 10) / 10) } = {}) {
-  if (!d) return '';
-  const out = [], ch = c => LABELS.contentChannel[c] || c, fm = x => LABELS.contentFormat[x] || x;
-  const link = (u, label) => (httpsUrl(u) ? `<a href="${esc(u)}" target="_blank" rel="noopener noreferrer">${esc(label || u)}</a>` : esc(label || ''));
-  const sec = (key, label, body) => { if (!body && skipEmpty) return; out.push(`<section class="sd-sec" data-sec="${key}"><h3>${esc(label)}</h3>${body || '<p class="sd-empty">Sin completar.</p>'}</section>`); };
-  for (const { key, label } of ALL_SECTIONS) {
-    if (key === 'notes' && !internal) continue;
-    if (['summary', 'objectives', 'audience', 'value_proposition', 'tone_of_voice', 'visual_style', 'hashtags', 'notes'].includes(key)) { sec(key, label, blocksHtml(d[key])); continue; }
-    if (key === 'brand_colors') {
-      const list = (d.brand_colors || []).filter(c => validHex(c.hex));
-      sec(key, label, list.length ? '<div class="sd-colors">' + list.map(c => {
-        const ci = contrastInfo(c.hex), rgb = hexToRgb(c.hex).join(' ');
-        return `<div class="sd-color"><span class="sd-sw" style="background:${c.hex};color:${ci.ink}">Aa</span><div><b>${esc(c.name)}</b><code>${esc(c.hex.toUpperCase())}</code>`
-          + `<small>RGB ${rgb}</small>${c.usage ? `<small>${esc(c.usage)}</small>` : ''}<small>Texto ${ci.ink === '#FFFFFF' ? 'blanco' : 'negro'} · ${fmtNum(ci.ink === '#FFFFFF' ? ci.white : ci.black)}:1</small></div></div>`;
-      }).join('') + '</div>' : '');
-      continue;
-    }
-    if (key === 'brand_assets') {
-      const t = (d.typography || []).map(x => `<li><b>${esc(x.name)}</b>${x.usage ? ' · ' + esc(x.usage) : ''}${x.url && httpsUrl(x.url) ? ' · ' + link(x.url, 'ver') : ''}</li>`).join('');
-      const a = (d.assets || []).map(x => `<li>${link(x.url, x.label)}${httpsUrl(x.url) ? `<small class="sd-url">${esc(x.url)}</small>` : ''}</li>`).join('');
-      sec(key, label, (t ? '<h4>Tipografías</h4><ul class="sd-list">' + t + '</ul>' : '') + (a ? '<h4>Archivos de marca</h4><ul class="sd-list">' + a + '</ul>' : ''));
-      continue;
-    }
-    if (key === 'content_pillars') {
-      const list = d.content_pillars || [];
-      sec(key, label, list.length ? '<ul class="sd-pillars">' + list.map((p, i) => `<li style="--h:${PILLAR_HUES[i % PILLAR_HUES.length]}"><div><b>${esc(p.name)}</b>${p.description ? `<span>${esc(p.description)}</span>` : ''}</div>`
-        + `<span class="sd-pct">${Number(p.share_pct) || 0} %</span><i style="width:${Math.max(0, Math.min(100, Number(p.share_pct) || 0))}%"></i></li>`).join('') + '</ul>' : '');
-      continue;
-    }
-    if (key === 'channels') {
-      const list = d.channels || [];
-      sec(key, label, list.length ? '<table class="sd-table"><thead><tr><th>Canal</th><th>Por semana</th><th>Formatos</th><th>Notas</th></tr></thead><tbody>'
-        + list.map(c => `<tr><td>${esc(ch(c.channel))}</td><td>${c.frequency_per_week ?? '—'}</td><td>${esc((c.formats || []).map(fm).join(', ') || '—')}</td><td>${esc(c.notes || '')}</td></tr>`).join('')
-        + '</tbody></table>' : '');
-      continue;
-    }
-    if (key === 'dos_donts') {
-      const dos = lines(d.dos), donts = lines(d.donts);
-      sec(key, label, dos.length || donts.length ? '<div class="sd-dd">' + (dos.length ? '<div><h4>Qué sí</h4><ul class="sd-do">' + dos.map(x => '<li>' + esc(x) + '</li>').join('') + '</ul></div>' : '')
-        + (donts.length ? '<div><h4>Qué no</h4><ul class="sd-dont">' + donts.map(x => '<li>' + esc(x) + '</li>').join('') + '</ul></div>' : '') + '</div>' : '');
-      continue;
-    }
-    if (key === 'competitors') {
-      const list = d.competitors || [];
-      sec(key, label, list.length ? '<ul class="sd-list">' + list.map(c => `<li><b>${link(c.url, c.name)}</b>${c.notes ? ' · ' + esc(c.notes) : ''}</li>`).join('') + '</ul>' : '');
-    }
-  }
-  return out.join('');
-}
-
-// ---------------------------------------------------------------- datos: Supabase real o demo en memoria (misma interfaz y mismos errores)
-const MIGRATION = '20261106000100_strategy';
-
-// ---------------------------------------------------------------- textos del editor
-const TEXTS = [
-  { key: 'summary', rows: 4, hint: 'Qué vende, a quién y cuál es su diferencial, en pocas líneas.', ph: 'Escribí qué hace la empresa, a quién le vende y en qué se diferencia…' },
-  { key: 'objectives', rows: 4, hint: 'Objetivos del período y los KPIs con los que se mide.', ph: 'Escribí los objetivos del período y cómo se miden…' },
-  { key: 'audience', rows: 4, hint: 'A quién le habla la marca: segmentos, buyer personas, qué les importa.', ph: 'Escribí a quién le habla la marca…' },
-  { key: 'value_proposition', rows: 3, hint: 'Por qué elegirla y los mensajes que se repiten en todas las piezas.', ph: 'Escribí por qué eligen a esta marca y qué mensajes se repiten…' },
-  { key: 'tone_of_voice', rows: 4, hint: 'Cómo habla: personalidad, registro, emojis, palabras que sí y que no. Sumá un ejemplo.', ph: 'Escribí cómo habla la marca y sumá un ejemplo…' },
-  { key: 'visual_style', rows: 3, hint: 'Fotografía, ilustración, composición, filtros y lo que hay que evitar.', ph: 'Escribí cómo se ven las piezas: fotos, colores, composición…' },
-].map(t => ({ ...t, label: SECTIONS.find(s => s.key === t.key).label }));
-const NEW_ROW = {
-  brand_colors: () => ({ name: '', hex: '#15803D', usage: '' }), typography: () => ({ name: '', usage: '', url: '' }), assets: () => ({ label: '', url: '' }),
-  content_pillars: () => ({ name: '', description: '', share_pct: '' }), channels: () => ({ channel: 'instagram', frequency_per_week: '', formats: [], notes: '' }),
-  competitors: () => ({ name: '', url: '', notes: '' }),
-};
-const STATUS_CLASS = { none: 'muted', draft: 'muted', in_review: 'warn', approved: 'ok' };
-const STATUS_ICON = { none: 'minus', draft: 'pencil', in_review: 'send', approved: 'check' };
-const EMPTY_FILTERS = () => ({ q: '', status: '', owner: '', content: false, churned: false });
+// Lo puro vive en packages/client/src/strategy/model.js (lo comparte con apps/web); se reexporta para los tests de esta carpeta.
+export { STATUS_LABEL, textBlocks, sectionErrors, cleanForm, toForm, pillarSum, hexToRgb, contrastInfo, fontStack, statusOf, PILLAR_HUES, docHtml };
 
 // ---------------------------------------------------------------- componente
 function strategyPage() {
@@ -542,7 +396,7 @@ function strategyPage() {
       this.busy = false;
     },
 
-    // ---- PDF (vista para imprimir: apps/app/features/strategy/strategy.css → @media print)
+    // ---- PDF (vista para imprimir: packages/ui/src/strategy.css → @media print)
     get agency() { return app().settings || {}; },
     cuitText(v) { return v ? fmtCuit(v) : ''; },
     async printDoc() {

@@ -493,7 +493,7 @@ function clientsPage() {
     get stratMissing() { return missingSections(this.strat); },
     stratLabel(st) { return { draft: 'Borrador', in_review: 'Enviada al cliente', approved: 'Aprobada' }[st] || 'Sin estrategia'; },
     stratClass(st) { return { in_review: 'warn', approved: 'ok' }[st] || ''; },
-    async openStrategy() { const cid = this.cid; if (await app().go('strategy')) instanceOf('strategy')?.openStrategy(cid, { from: 'clients' }); },
+    async openStrategy() { await app().go('strategy', { client: this.cid, from: 'clients' }); },   // Estrategia vive en apps/web: ?client=<id>&from=clients
     /** La lista de estrategias de todos los clientes (ya no está en el menú lateral). */
     async openStrategies() { if (await app().go('strategy')) instanceOf('strategy')?.closeEditor(true); },
 
