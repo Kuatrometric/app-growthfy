@@ -341,7 +341,7 @@ function crmPage() {
       const d = this.win.deal; this.$refs.winDlg.close();
       if (kind === 'proposal') await app().go('proposals', { new: '1', deal: d.id, client: d.client_id });   // Propuestas vive en React: la acción viaja en la ruta
       if (kind === 'project' && await app().go('projects')) instanceOf('projects')?.openCreate?.({ client_id: d.client_id });
-      if (kind === 'client' && await app().go('clients')) instanceOf('clients')?.openClient?.(d.client_id);
+      if (kind === 'client') await app().go('clients', { open: d.client_id });   // Clientes vive en apps/web: ?open=<id>
     },
 
     // ---- lista

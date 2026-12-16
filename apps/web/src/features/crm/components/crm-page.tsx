@@ -23,7 +23,7 @@ import type { ColStats, Deal, Filters, Kpis, Stage, ValueDiff } from '../types.t
 import { DealDrawer, type Opened } from './deal-drawer.tsx';
 import { LoseDialog, WinDialog, type WinState } from './close-dialogs.tsx';
 import { STAGE_LABEL, SOURCE_LABEL, useCrmView, type CrmView } from './view.ts';
-import { ChipSelect } from './chip-select.tsx';
+import { ChipSelect } from '../../../components/chip-select.tsx';
 
 type Sort = { key: 'value' | 'close' | 'title' | 'stage' | 'prob'; dir: 1 | -1 };
 

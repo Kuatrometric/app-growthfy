@@ -1,7 +1,7 @@
 // Filtro de un solo valor con el marcado de Basecoat (.popover > .chip-btn + [data-popover] > .options): el mismo de la app de Alpine.
 // Se abre con el botón, se cierra con Esc, con un clic afuera o al elegir; las flechas recorren las opciones.
 import { useEffect, useId, useRef, useState, type KeyboardEvent } from 'react';
-import { Icon } from '../../../components/icon.tsx';
+import { Icon } from './icon.tsx';
 
 interface Option { id: string; label: string; count: number }
 

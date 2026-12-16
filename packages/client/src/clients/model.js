@@ -119,6 +119,7 @@ export const isMissingColumn = e => ['42703', 'PGRST204'].includes(e?.code);
  * Lo que se manda a guardar: la fila sin las columnas nuevas que no cambiaron respecto de lo guardado (`prev`; null en un alta). Así, con la
  * migración de la Factura E sin aplicar, la ficha se sigue guardando mientras nadie cargue el domicilio ni la identificación tributaria.
  */
+/** @param {Record<string, unknown>} row @param {Record<string, unknown> | null} [prev] */
 export function clientPatch(row, prev = null) {
   const out = { ...row };
   for (const k of EXPORT_COLS) if ((out[k] ?? null) === (prev?.[k] ?? null)) delete out[k];
@@ -239,14 +240,21 @@ export function projectDelivery(p, deliverables, logs, today) {
 export const blankDraft = (meId = '', currency = 'ARS') => ({ name: '', legal_name: '', cuit: '', tax_condition: 'RI', country: 'AR', currency, status: 'onboarding', health: 'good',
   owner_id: meId, industry: '', website: '', notes: '', started_on: '', churned_on: '', address: '', foreign_tax_id: '' });
 /** Formulario a partir de un cliente guardado. */
+/** @param {Record<string, any>} c */
 export const draftOf = c => ({ name: c.name || '', legal_name: c.legal_name || '', cuit: c.cuit ? A.fmtCuit(c.cuit) : '', tax_condition: c.tax_condition || 'RI', country: c.country || 'AR',
   currency: c.currency || 'ARS', status: c.status, health: c.health || 'good', owner_id: c.owner_id || '', industry: c.industry || '', website: c.website || '',
   notes: c.notes || '', started_on: c.started_on || '', churned_on: c.churned_on || '', address: c.address || '', foreign_tax_id: c.foreign_tax_id || '' });
 /** «AAAA-MM-DDTHH:MM» local (datetime-local). */
 export const localInput = (d = new Date()) => { const p = n => String(n).padStart(2, '0'); return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}`; };
+/** @type {Record<string, string>} */
 export const FIELD_LABEL = { name: 'Nombre comercial', legal_name: 'Razón social', cuit: 'CUIT', tax_condition: 'Condición fiscal', country: 'País', currency: 'Moneda', status: 'Estado', health: 'Salud', churned_on: 'Fecha de baja', website: 'Web', notes: 'Notas', address: 'Domicilio', foreign_tax_id: 'Identificación tributaria' };
+/** @type {Record<string, string>} */
 export const ACT_ICON = { note: 'pencil', call: 'phone', meeting: 'users', email: 'mail', whatsapp: 'message' };
+/** @type {Record<string, string>} */
 export const STATUS_CLASS = { onboarding: 'accent', active: '', paused: 'warn', churned: 'muted' };
+/** @type {Record<string, string>} */
 export const HEALTH_PACE = { good: 'pace-ok', watch: 'pace-warn', risk: 'pace-over' };
+/** @type {Record<string, string>} */
 export const ACCESS_CLASS = { granted: 'ok', requested: 'warn', revoked: 'muted' };
+/** @type {Record<string, string>} */
 export const INV_CLASS = { draft: 'muted', issued: '', partial: 'accent', overdue: 'bad', paid: 'ok', void: 'muted' };

@@ -4,7 +4,7 @@
 import { PERM } from '../../core/src/rbac.js';
 import { dayNum, addDays, toCents, UTIL_BANDS, UTIL_TEXT, UTIL_LEGEND, utilPace } from '../../core/src/agency.js';
 import { MISSING_CODES, MISSING_TEXT, isMissing, check, functionError, isDenied, errorText } from '../../core/src/errors.js';
-import { LABELS } from '../../core/src/labels.js';
+import { LABELS, PACE_TEXT } from '../../core/src/labels.js';
 import { pick, pickCols } from '../../core/src/objects.js';
 import { avatarHue, personInitials } from '../../core/src/brand.js';
 import { createFormat, todayIn, dayIn, CURRENCIES } from '../../core/src/format.js';
@@ -59,8 +59,7 @@ export { dayNum, addDays, toCents };   // las fechas y centavos viven en package
 export { todayIn, dayIn };   // viven en packages/core/src/format.js
 
 export { LABELS };   // los textos de los valores de la base viven en packages/core/src/labels.js
-/** Texto del ritmo de consumo de horas (un solo vocabulario en toda la app). */
-export const PACE_TEXT = { ok: 'Va bien', warn: 'Consume rápido', over: 'Se pasó' };
+export { PACE_TEXT };   // el texto del ritmo de consumo vive en packages/core/src/labels.js (lo usa también la app de React)
 export { UTIL_BANDS, UTIL_TEXT };   // el semáforo de utilización vive en packages/core/src/agency.js
 export { UTIL_LEGEND };   // vive en packages/core/src/agency.js (lo usa también la app de React)
 

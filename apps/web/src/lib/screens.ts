@@ -40,11 +40,11 @@ export function canOpenScreen(session: { has: (p: string) => boolean; settings: 
 }
 
 /**
- * El href para hacer algo en otra pantalla: en React, su ruta con `params`; en Alpine, `open` abre una entidad (#/proyectos?open=<id>) y
- * `act` llama a una de sus acciones permitidas (#/horas?do=openLog, ACTIONS en packages/core/src/deeplink.js) con `args`.
+ * El href para hacer algo en otra pantalla: `open` abre una entidad (?open=<id>) y `act` llama a una de sus acciones permitidas
+ * (?do=openLog, ACTIONS en packages/core/src/deeplink.js) con `args`. En React van como búsqueda de su ruta, junto con `params`.
  */
 export function screenLink(id: string, persona = '', opts: { params?: Record<string, string | undefined>; open?: string; act?: string; args?: Record<string, string> } = {}): string {
-  if (MIGRATED[id]) return screenHref(id, persona, opts.params);
+  if (MIGRATED[id]) return screenHref(id, persona, { ...opts.params, ...(opts.open ? { open: opts.open } : opts.act ? { do: opts.act, ...(opts.args ?? {}) } : {}) });
   const path = screens.find(s => s.id === id)?.path ?? '';
   const q = opts.open ? { open: opts.open } : opts.act ? { do: opts.act, ...(opts.args ?? {}) } : {};
   return alpineHref(path + query(q), persona);

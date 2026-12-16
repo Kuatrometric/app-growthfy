@@ -685,8 +685,8 @@
             </thead>
             <tbody>
               <template x-for="row in weekly.byClient" :key="row.client_id">
-                <tr tabindex="0" @click="app().go('clients').then(ok => ok && instanceOf('clients')?.openClient(row.client_id))"
-                  @keydown.enter="app().go('clients').then(ok => ok && instanceOf('clients')?.openClient(row.client_id))">
+                <tr tabindex="0" @click="app().go('clients', { open: row.client_id })"
+                  @keydown.enter="app().go('clients', { open: row.client_id })">
                   <td class="c-main"><span class="key" x-text="row.client_name"></span></td>
                   <td class="num tnum" data-label="Corridas" x-text="row.runs"></td>
                   <td class="num tnum" data-label="Avisos detectados" x-text="row.alerts"></td>

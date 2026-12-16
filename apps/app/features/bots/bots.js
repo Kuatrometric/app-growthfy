@@ -532,7 +532,7 @@ function botsPage() {
       this.$refs.runDrawer?.close();
       if (r.task_id && (await app().go('tasks'))) return instanceOf('tasks')?.openTask(r.task_id);
       if (r.project_id && (await app().go('projects'))) return instanceOf('projects')?.openProject(r.project_id);
-      if (r.client_id && (await app().go('clients'))) return instanceOf('clients')?.openClient(r.client_id);
+      if (r.client_id) return app().go('clients', { open: r.client_id });   // Clientes vive en apps/web: ?open=<id>
     },
 
     async openBot(idOrSlug, pane = 'chat') {

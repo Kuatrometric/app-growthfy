@@ -14,7 +14,7 @@ export const SCREENS = [
   { id: 'bots', path: 'bots', label: 'Bots', icon: 'sparkles', group: 'General', order: 11, alwaysOn: true, permission: null, demoOnly: true },
   { id: 'crm', path: 'comercial', label: 'Oportunidades', icon: 'funnel', group: 'Comercial', order: 12, permission: ['crm:view'], web: true },
   { id: 'proposals', path: 'propuestas', label: 'Propuestas', icon: 'file-text', group: 'Comercial', order: 14, permission: ['crm:view'], web: true },
-  { id: 'clients', path: 'clientes', label: 'Clientes', icon: 'building', group: 'Clientes', order: 20, permission: ['clientes:view'] },
+  { id: 'clients', path: 'clientes', label: 'Clientes', icon: 'building', group: 'Clientes', order: 20, permission: ['clientes:view'], web: true },
   { id: 'strategy', path: 'estrategia', label: 'Estrategia', icon: 'target', group: 'Clientes', order: 25, menu: false, parent: 'clients', permission: ['clientes:view', 'contenidos:view'] },
   { id: 'projects', path: 'proyectos', label: 'Proyectos', icon: 'briefcase', group: 'Clientes', order: 30, permission: ['proyectos:view'] },
   { id: 'tasks', path: 'tareas', label: 'Tareas', icon: 'tasks', group: 'Operación', order: 40, permission: ['tareas:view', 'tareas:manage', 'horas:own'] },

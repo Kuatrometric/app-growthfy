@@ -20,7 +20,7 @@ import { cfg, demo, isMac } from '../../../lib/env.ts';
 import { useFormat } from '../../../lib/format.ts';
 import { toast } from '../../../lib/toast.ts';
 import { useCurrentSession } from '../../../lib/session-context.ts';
-import { alpineHref } from '../../../lib/screens.ts';
+import { alpineHref, screenLink } from '../../../lib/screens.ts';
 import {
   deletePreview, explain, explainDelete, useAccept, useDuplicate, useLinkAction, useReject, useRemove, useSaveDraft, useSend, useSupersede,
 } from '../api/proposal-actions.ts';
@@ -270,7 +270,7 @@ export function ProposalDrawer({ opened, data, result, setResult, onOpen, onClos
               <div className="pp-result" role="status">
                 <div className="row small"><Icon name="check" className="i success" /><strong className="grow">Propuesta convertida</strong></div>
                 <div className="mini-list">
-                  <LinkRow href={canClients ? alpineHref('clientes/' + res.client_id, persona) : ''} icon="building">
+                  <LinkRow href={canClients ? screenLink('clients', persona, { open: res.client_id }) : ''} icon="building">
                     <span>{client(res.client_id)?.name || party(current)}</span><span className="muted xs">{res.client_created ? ' · cliente nuevo (en onboarding)' : ' · cliente existente'}</span></LinkRow>
                   {res.project_ids.map((id, i) => {
                     const it = items(res.proposal_id)[i];
