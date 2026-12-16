@@ -24,7 +24,7 @@ export const TARGETS = {
   capacity: { module: 'capacity', method: 'focusMember', param: 'member', label: 'la planificación' },
   timesheet: { module: 'time', method: 'openTimesheet', label: 'la semana' },
   member: { module: 'team', method: 'openPerson', param: 'person', label: 'la ficha' },
-  strategy: { module: 'strategy', method: 'openStrategy', label: 'la estrategia' },   // «#/estrategia/<cliente>»: el editor de ese cliente (al cargar y al cambiar el hash)
+  strategy: { module: 'strategy', method: 'openStrategy', param: 'client', label: 'la estrategia' },   // «#/estrategia/<cliente>» → #/estrategia?client=<cliente> en React: el editor de ese cliente
 };
 /** Los bots de la demo (bot-…) no están en Equipo: su alerta se abre en Bots. */
 export const BOT_TARGET = { module: 'bots', method: 'openBot', label: 'el bot' };

@@ -556,7 +556,7 @@ function contentPage() {
     get canOpenStrategy() { return app().isEnabled('strategy') && app().hasAny('clientes:view', 'contenidos:view'); },
     async openStrategy() {
       const cid = this.draft.client_id; if (!cid) return;
-      if (await app().go('strategy')) instanceOf('strategy')?.openStrategy(cid);
+      await app().go('strategy', { client: cid });   // Estrategia vive en apps/web: ?client=<id> abre su editor
     },
     async copyBrandHex(hex) {
       try { await navigator.clipboard.writeText(hex); this.brandCopied = hex; app().toast('success', 'Color copiado', hex); setTimeout(() => { if (this.brandCopied === hex) this.brandCopied = ''; }, 1600); }
@@ -817,7 +817,7 @@ function contentPage() {
     },
     async openClientStrategy(cid) {
       if (!cid) return;
-      if (await app().go('strategy')) instanceOf('strategy')?.openStrategy(cid);
+      await app().go('strategy', { client: cid });   // Estrategia vive en apps/web: ?client=<id> abre su editor
     },
     sendIdeaToVisual(fmtKey) {
       const idea = this.activeIdea;
