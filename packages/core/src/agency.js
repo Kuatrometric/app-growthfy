@@ -334,6 +334,8 @@ export const UTIL_BANDS = { low: 60, high: 100 };
 export const utilPace = pct => (pct > UTIL_BANDS.high ? 'pace-over' : pct >= UTIL_BANDS.low ? 'pace-ok' : 'pace-warn');
 /** Utilización en palabras, por clase de `utilPace` (el color de la barra nunca va solo). */
 export const UTIL_TEXT = { 'pace-ok': 'En rango', 'pace-warn': 'Baja', 'pace-over': 'Sobrecarga' };
+/** La leyenda del semáforo de utilización (debajo de las listas de utilización). */
+export const UTIL_LEGEND = 'En rango (verde): de 60 % a 100 % de la capacidad · Baja (naranja): menos de 60 % · Sobrecarga (rojo): más de 100 %.';
 /** Ícono de cada clase de `utilPace` (forma además del color). */
 export const UTIL_ICON = { 'pace-ok': 'check', 'pace-warn': 'trending-down', 'pace-over': 'alert' };
 

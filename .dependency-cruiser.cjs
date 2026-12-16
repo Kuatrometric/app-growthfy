@@ -57,10 +57,10 @@ module.exports = {
     },
     {
       name: 'web-sin-alpine',
-      comment: 'apps/web no carga el núcleo de Alpine de packages/ui (core.js, alpine.js y lo que lo usa). packages/client, los estilos y theme.js sí.',
+      comment: 'apps/web no carga el núcleo de Alpine de packages/ui (core.js, alpine.js) ni scroll-fade.js, que recorre el DOM que pinta Alpine. packages/client, los estilos, theme.js y los gráficos SVG (charts.js y motion.js, sin Alpine) sí.',
       severity: 'error',
       from: { path: '^apps/web/' },
-      to: { path: '^packages/ui/src/(core|alpine|charts|motion|scroll-fade)\\.js$' },
+      to: { path: '^packages/ui/src/(core|alpine|scroll-fade)\\.js$' },
     },
     {
       name: 'web-capas',

@@ -2,7 +2,7 @@
 // Toda la lógica de negocio vive en Supabase (RLS, triggers y funciones). Acá solo se lee,
 // se envía y se muestran los mensajes de error de la base. En la demo (?demo) no hay base: cada pantalla usa la demo de su dominio en packages/client/src/<id>/demo.js.
 import { PERM } from '../../core/src/rbac.js';
-import { dayNum, addDays, toCents, UTIL_BANDS, UTIL_TEXT, utilPace } from '../../core/src/agency.js';
+import { dayNum, addDays, toCents, UTIL_BANDS, UTIL_TEXT, UTIL_LEGEND, utilPace } from '../../core/src/agency.js';
 import { MISSING_CODES, MISSING_TEXT, isMissing, check, functionError, isDenied, errorText } from '../../core/src/errors.js';
 import { LABELS } from '../../core/src/labels.js';
 import { pick, pickCols } from '../../core/src/objects.js';
@@ -62,7 +62,7 @@ export { LABELS };   // los textos de los valores de la base viven en packages/c
 /** Texto del ritmo de consumo de horas (un solo vocabulario en toda la app). */
 export const PACE_TEXT = { ok: 'Va bien', warn: 'Consume rápido', over: 'Se pasó' };
 export { UTIL_BANDS, UTIL_TEXT };   // el semáforo de utilización vive en packages/core/src/agency.js
-export const UTIL_LEGEND = 'En rango (verde): de 60 % a 100 % de la capacidad · Baja (naranja): menos de 60 % · Sobrecarga (rojo): más de 100 %.';
+export { UTIL_LEGEND };   // vive en packages/core/src/agency.js (lo usa también la app de React)
 
 let fmt = createFormat();
 /** (Re)crea los formateadores con el idioma, la moneda y la zona horaria vigentes: se llama al arrancar y cuando la agencia tiene su propia configuración. */

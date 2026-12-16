@@ -3,7 +3,7 @@
 import { createAppRouter } from '@growthfy/react';
 import { queryClient } from '../lib/query-client.ts';
 import { rootRoute } from './routes/root.tsx';
-import { homeRoute } from './routes/home.tsx';
+import { homeRoute, indexRoute } from './routes/home.tsx';
 import { permissionsRoute } from './routes/permissions.tsx';
 import { expensesRoute } from './routes/expenses.tsx';
 import { importRoute } from './routes/import.tsx';
@@ -15,7 +15,7 @@ import { crmRoute } from './routes/crm.tsx';
 import { agencyRoute } from './routes/agency.tsx';
 import { devRoute } from './routes/dev.tsx';
 
-const routeTree = rootRoute.addChildren([homeRoute, permissionsRoute, expensesRoute, importRoute, capacityRoute, connectionsRoute, teamRoute, proposalsRoute, crmRoute, agencyRoute, devRoute]);
+const routeTree = rootRoute.addChildren([indexRoute, homeRoute, permissionsRoute, expensesRoute, importRoute, capacityRoute, connectionsRoute, teamRoute, proposalsRoute, crmRoute, agencyRoute, devRoute]);
 
 export const router = createAppRouter({ routeTree, queryClient, history: 'hash' });
 

@@ -17,3 +17,21 @@ export function openParam(hash) {
   const id = new URLSearchParams(q).get('open') || '';
   return route && !route.includes('/') && /^[\w-]{1,64}$/.test(id) ? { path: route, id } : null;
 }
+
+/** Acciones que React puede pedirle a una pantalla de Alpine por la dirección (#/<pantalla>?do=<método>&…): solo estas. */
+export const ACTIONS = { clients: ['openCreate'], projects: ['openCreate'], invoices: ['openCreate'], time: ['openLog', 'startTimer', 'openTeam'] };
+
+/**
+ * { path, method, args } si el hash es «#/<pantalla>?do=<método>» y el método está en ACTIONS para `screenId`; si no, null.
+ * El resto de los parámetros llega como un objeto (#/proyectos?do=openCreate&client_id=c1 → openCreate({ client_id: 'c1' })).
+ * @param {string} hash @param {string} screenId
+ */
+export function actionParam(hash, screenId) {
+  const [route, q = ''] = String(hash || '').replace(/^#\/?/, '').split('?');
+  const params = new URLSearchParams(q), method = params.get('do') || '';
+  if (!route || route.includes('/') || !(/** @type {Record<string, string[]>} */ (ACTIONS)[screenId] || []).includes(method)) return null;
+  params.delete('do');
+  /** @type {Record<string, string>} */ const args = {};
+  for (const [k, v] of params) if (/^[\w-]{1,40}$/.test(k) && v.length <= 200) args[k] = v;
+  return { path: route, method, args };
+}

@@ -56,3 +56,12 @@ test('openParam: «#/<pantalla>?open=<id>» (lo arma React para abrir una entida
   assert.deepEqual(openParam('#/bots?x=1&open=bot-ana'), { path: 'bots', id: 'bot-ana' });
   for (const h of ['', '#/tareas', '#/tareas?open=', '#/tareas?open=a%20b', '#/tareas/x?open=t1', '#/?open=t1']) assert.equal(openParam(h), null, h);
 });
+
+test('actionParam: «#/<pantalla>?do=<método>» solo con los métodos permitidos', async () => {
+  const { actionParam } = await import('../packages/core/src/deeplink.js');
+  assert.deepEqual(actionParam('#/proyectos?do=openCreate&client_id=c1', 'projects'), { path: 'proyectos', method: 'openCreate', args: { client_id: 'c1' } });
+  assert.deepEqual(actionParam('#/horas?do=openTeam&range=last30', 'time'), { path: 'horas', method: 'openTeam', args: { range: 'last30' } });
+  assert.equal(actionParam('#/proyectos?do=remove', 'projects'), null);
+  assert.equal(actionParam('#/gastos?do=openCreate', 'expenses'), null);
+  assert.equal(actionParam('#/proyectos', 'projects'), null);
+});
