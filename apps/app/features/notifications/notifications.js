@@ -8,12 +8,13 @@
 import { app, demo, helpers, register, instanceOf, guardDialog, closeGuarded, focusFirstError, pageGuards, registerPageGuard, isDenied } from '../../js/core.js';
 import * as N from '../../../../packages/core/src/notify.js';
 import { api } from '../../../../packages/client/src/notifications/index.js';
+import * as M from '../../../../packages/client/src/notifications/model.js';
 
 const SETTINGS_KEYS = ['email_enabled', 'whatsapp_enabled', 'reminders_enabled', 'reminder_slots', 'digest_enabled', 'digest_dow', 'digest_time'];
 
 /** Error para mostrar: falta la migración, sin permiso o el mensaje de la base. */
 function explain(e) {
-  const missing = helpers.missingFeature(e, '20261116000100_notifications.sql'); if (missing) return missing;
+  const missing = helpers.missingFeature(e, M.MIGRATION); if (missing) return missing;
   if (isDenied(e)) return 'No tenés permiso para hacer este cambio.';
   return e?.message || String(e);
 }
@@ -47,20 +48,9 @@ function notificationsPanel() {
       } catch (e) { if (g === this.gen) this.loadError = explain(e); }
       if (g === this.gen) this.loading = false;
     },
-    fill(pref) {
-      const p = N.prefWithDefaults(pref);
-      this.f = { email: Object.fromEntries(N.KIND_KEYS.map(k => [k, p.email_kinds.includes(k)])), whatsapp: Object.fromEntries(N.KIND_KEYS.map(k => [k, p.whatsapp_kinds.includes(k)])),
-        whatsapp_number: p.whatsapp_number, whatsapp_opt_in: p.whatsapp_opt_in, whatsapp_opt_in_at: p.whatsapp_opt_in_at, savedNumber: p.whatsapp_number };
-      this.orig = this.key(); this.tried = false; this.error = '';
-    },
-    key() { const { whatsapp_opt_in_at, savedNumber, ...rest } = this.f || {}; return JSON.stringify(rest); },
-    get dirty() { return !!this.f && this.key() !== this.orig; },
-    get row() {
-      const f = this.f;
-      return { email_kinds: N.KIND_KEYS.filter(k => f.email[k]), whatsapp_kinds: N.KIND_KEYS.filter(k => f.whatsapp[k]),
-        whatsapp_number: f.whatsapp_number.trim(), whatsapp_opt_in: !!f.whatsapp_opt_in };
-    },
-    get errors() { return this.f ? N.prefErrors(this.row) : {}; },
+    fill(pref) { this.f = M.prefForm(pref); this.orig = M.prefKey(this.f); this.tried = false; this.error = ''; },
+    get dirty() { return !!this.f && M.prefKey(this.f) !== this.orig; },
+    get errors() { return M.prefFormErrors(this.f); },
     show(k) { return this.tried && !!this.errors[k]; },
     get hint() {
       const n = Object.keys(this.errors).length;
@@ -68,21 +58,12 @@ function notificationsPanel() {
       return this.dirty ? '' : 'Sin cambios';
     },
     /** Al cambiar el número, el consentimiento se vuelve a dar (es para ese número). */
-    numberChanged() { if (N.normalizeWhatsapp(this.f.whatsapp_number) !== this.f.savedNumber) this.f.whatsapp_opt_in = false; },
-    get waReady() { return this.settings.whatsapp_enabled && this.f?.whatsapp_opt_in && !!N.normalizeWhatsapp(this.f?.whatsapp_number); },
+    numberChanged() { this.f.whatsapp_opt_in = M.withNumber(this.f, this.f.whatsapp_number).whatsapp_opt_in; },
+    get waReady() { return M.waReady(this.settings, this.f); },
     get emailOff() { return !this.settings.email_enabled; },
     get waOff() { return !this.settings.whatsapp_enabled; },
-    get nextReminder() {
-      if (!this.settings.reminders_enabled || !this.settings.reminder_slots.length) return '';
-      return N.slotText(N.nextSlot(this.settings.reminder_slots, N.localParts(Date.now(), app().settings?.timezone || undefined)));
-    },
-    get scheduleText() {
-      const s = this.settings, parts = [];
-      if (s.reminders_enabled && s.reminder_slots.length) parts.push('Recordatorio de horas: ' + N.slotsText(s.reminder_slots) + (this.nextReminder ? ` (el próximo, ${this.nextReminder})` : ''));
-      if (s.digest_enabled) parts.push('Resumen semanal: ' + N.slotsText([{ dow: s.digest_dow, time: s.digest_time }]));
-      return parts.join(' · ');
-    },
-    statusTone(o) { return o.status === 'sent' ? 'ok' : o.status === 'failed' ? 'over' : o.status === 'skipped' ? 'warn' : ''; },
+    get scheduleText() { return M.scheduleText(this.settings, app().settings?.timezone); },
+    statusTone: M.statusTone,
 
     async save() {
       if (this.busy || !this.f) return;
@@ -90,8 +71,7 @@ function notificationsPanel() {
       if (!this.dirty) return;
       this.busy = true; this.error = '';
       try {
-        const row = { ...this.row, whatsapp_number: N.normalizeWhatsapp(this.row.whatsapp_number) || null };
-        const saved = await api().savePref(this.me.id, row);
+        const saved = await api().savePref(this.me.id, M.prefToSave(this.f));
         this.fill(saved);
         app().toast('success', 'Notificaciones guardadas', this.waReady ? 'Te van a llegar por email y WhatsApp según elegiste.' : 'Te van a llegar según elegiste.');
       } catch (e) { this.error = explain(e); app().toast('error', 'No se pudieron guardar las notificaciones', this.error); }
@@ -102,13 +82,7 @@ function notificationsPanel() {
       if (this.dirty) { app().toast('info', 'Guardá los cambios primero', 'La prueba usa lo que tenés guardado.'); return; }
       this.testing = true;
       try {
-        const r = await api().sendTest();
-        if (r.demo) app().toast('info', 'En la demo no se envían mensajes', 'La prueba quedó en «Últimos envíos», pero no sale ningún email ni WhatsApp.');
-        else if (r.sent && !r.failed && !r.skipped) app().toast('success', 'Prueba enviada', 'Revisá tu email' + (this.waReady ? ' y tu WhatsApp.' : '.'));
-        else {
-          const why = (r.results || []).find(x => x.error)?.error;
-          app().toast(r.sent ? 'info' : 'error', r.sent ? 'La prueba salió por un solo canal' : 'La prueba no salió', why || 'Mirá «Últimos envíos».');
-        }
+        app().toast(...M.testToast(await api().sendTest(), this.waReady));
         const d = await api().load(this.me.id, app().tenant?.id); this.outbox = d.outbox || [];
       } catch (e) { app().toast('error', 'No se pudo enviar la prueba', explain(e)); }
       this.testing = false;
