@@ -5,7 +5,7 @@ import { moduleOn } from '@growthfy/client/session/model.js';
 import { ConfirmDialog } from '../../../components/confirm-dialog.tsx';
 import { Dialog } from '../../../components/dialog.tsx';
 import { Icon } from '../../../components/icon.tsx';
-import { alpineHref, screenHref } from '../../../lib/screens.ts';
+import { alpineHref, screenHref, screenLink } from '../../../lib/screens.ts';
 import { useCurrentSession } from '../../../lib/session-context.ts';
 import { toast } from '../../../lib/toast.ts';
 import { explain, type useDealActions } from '../api/crm-actions.ts';
@@ -120,7 +120,7 @@ export function WinDialog({ state, data, persona, actions, onChange, onClose }: 
                 <span><strong>Crear proyecto</strong><span className="muted xs">Arrancá el proyecto mensual o el puntual.</span></span></button>
             )}
             {state.client && session.has('clientes:view') && (
-              <button type="button" className="crm-next-btn" onClick={() => go(alpineHref('clientes/' + state.client!.id, persona))}><Icon name="building" />
+              <button type="button" className="crm-next-btn" onClick={() => go(screenLink('clients', persona, { open: state.client!.id }))}><Icon name="building" />
                 <span><strong>Ver el cliente</strong><span className="muted xs">Completá los datos fiscales y el onboarding.</span></span></button>
             )}
             {canProposals && (

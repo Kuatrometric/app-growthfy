@@ -273,7 +273,7 @@ function reportsPage() {
     ariaSort(which, key) { const s = which === 'c' ? this.sortC : this.sortM; return s.key === key ? (s.dir > 0 ? 'ascending' : 'descending') : 'none'; },
     sortIcon(which, key) { const s = which === 'c' ? this.sortC : this.sortM; return s.key === key ? (s.dir > 0 ? '↑' : '↓') : ''; },
     canOpenModule(id) { const m = modules.find(x => x.id === id); return !!m && !m.soon && app().isEnabled(id) && (!m.permission || app().hasAny(...[].concat(m.permission))); },
-    async openClient(id) { if (!this.canOpenModule('clients')) return; if (await app().go('clients')) instanceOf('clients')?.openClient?.(id); },
+    async openClient(id) { if (!this.canOpenModule('clients')) return; await app().go('clients', { open: id }); },   // Clientes vive en apps/web: ?open=<id>
     statusVariant(s) { return s === 'churned' ? 'destructive' : s === 'active' ? 'secondary' : 'outline'; },
     drawChurn(el) {
       const s = this.months;

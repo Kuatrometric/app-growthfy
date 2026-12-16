@@ -356,7 +356,7 @@ function proposalsPage() {
       } catch (e) { this.del.error = this.missingFeature(e, DELETE_MIGRATION) || this.explain(e); }
       this.busy = false;
     },
-    async goClient(id) { if (await app().go('clients')) instanceOf('clients')?.openClient(id); },
+    async goClient(id) { await app().go('clients', { open: id }); },   // Clientes vive en apps/web: ?open=<id>
     async goProject(id) { if (await app().go('projects')) instanceOf('projects')?.openProject(id); },
     get resultProjects() {
       if (!this.result) return [];

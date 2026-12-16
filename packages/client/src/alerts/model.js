@@ -14,7 +14,7 @@ export const CAT_SHORT = { burn: 'consumo de horas', billing: 'facturación', co
  *  `param`: si la pantalla ya vive en React (`web: true`), la entidad viaja como parámetro de su ruta (#/capacidad?member=<id>). */
 export const TARGETS = {
   project: { module: 'projects', method: 'openProject', label: 'el proyecto' },
-  client: { module: 'clients', method: 'openClient', label: 'el cliente' },
+  client: { module: 'clients', method: 'openClient', param: 'open', label: 'el cliente' },
   invoice: { module: 'invoices', method: 'openInvoice', label: 'la factura' },
   task: { module: 'tasks', method: 'openTask', label: 'la tarea' },
   time: { module: 'time', method: null, label: 'Horas' },

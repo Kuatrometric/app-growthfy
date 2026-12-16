@@ -5,174 +5,23 @@
 import { app, emitChange, cfg, demo, helpers, register, instanceOf, CURRENCIES, guardDialog, closeGuarded, focusFirstError, PACE_TEXT, shortcutBlocked, tabFromKey } from '../../js/core.js';
 import { table } from '../../../../packages/client/src/demo/db.js';
 import * as A from '../../../../packages/core/src/agency.js';
-import { usageRanges } from '../../../../packages/client/src/queries.js';
-import { waLink, telHref, textOrNull } from '../../../../packages/core/src/text.js';
+import { waLink, telHref } from '../../../../packages/core/src/text.js';
 import { shareUrl } from '../../../../packages/core/src/share.js';
 import { mergeDemoLinks } from '../../../../packages/client/src/demo/links.js';
 import { strategyCompleteness, missingSections, brandGuide } from '../../../../packages/core/src/strategy.js';
 import { sampleInfo } from '../../../../packages/client/src/sample/index.js';
-import { EXPORT_COUNTRIES } from '../../../../packages/core/src/arca.js';
 import { confirmsName } from '../../../../packages/core/src/delete.js';
 import { api } from '../../../../packages/client/src/clients/index.js';
-import { ACCESS_STATUS, CLIENT_ADMIN, FEES, HEALTH, KINDS, MANAGE, PLATFORMS, PORTAL, STATUSES, TAX, clientErrors, deleteImpactText, safeHttps, validateAccess, validateActivity, validateContact, validateItemTitle } from '../../../../packages/client/src/clients/model.js';
+import { ACCESS_STATUS, CLIENT_ADMIN, FEES, HEALTH, KINDS, MANAGE, PLATFORMS, PORTAL, STATUSES, TAX, clientErrors, deleteImpactText, safeHttps, validateAccess, validateActivity, validateContact, validateItemTitle, isClientAdmin, COUNTRIES, isForeign, exportCountryHint, EXPORT_COLS, isMissingColumn, clientPatch, normalizeClient, normalizeContact, normalizeAccess, sumByCurrency, monthlyFees, balances, statusGroup, matchClient, clientWorkQuery, missingRates, projectBurn, DELIVERY_TEXT, projectDelivery, blankDraft, draftOf, localInput, FIELD_LABEL, ACT_ICON, STATUS_CLASS, HEALTH_PACE, ACCESS_CLASS, INV_CLASS } from '../../../../packages/client/src/clients/model.js';
 
-export const isClientAdmin = has => CLIENT_ADMIN.every(p => has(p));
-export const COUNTRIES = { AR: 'Argentina', UY: 'Uruguay', CL: 'Chile', PY: 'Paraguay', BO: 'Bolivia', BR: 'Brasil', PE: 'Perú', CO: 'Colombia',
-  EC: 'Ecuador', MX: 'México', US: 'Estados Unidos', ES: 'España', GB: 'Reino Unido', DE: 'Alemania', CA: 'Canadá' };
-
-// ---------------------------------------------------------------- funciones puras (apps/app/features/clients/clients.test.mjs)
-/** Cliente del exterior: condición de IVA «Cliente del exterior» o un país que no es Argentina. Es a quien se le emite la Factura E (docs/ARCA.md). */
-export const isForeign = c => c?.tax_condition === 'EXTERIOR' || (!!c?.country && String(c.country).toUpperCase() !== 'AR');
-/**
- * Aviso (no frena el guardado) sobre el país de un cliente del exterior: sin país del exterior, o con uno del que Growthfy no tiene el código de
- * ARCA, la Factura E no se puede emitir desde Growthfy. '' si no hay nada que avisar.
- */
-export function exportCountryHint(c) {
-  if (!isForeign(c)) return '';
-  const iso = String(c.country || '').toUpperCase();
-  if (!iso || iso === 'AR') return 'Elegí el país del cliente: ARCA lo pide para la Factura E.';
-  return EXPORT_COUNTRIES[iso] ? '' : 'Growthfy todavía no tiene el código de ARCA de ese país: la Factura E habrá que emitirla en ARCA.';
-}
-/** Columnas de la migración 20261206000100_factura_e.sql: mientras no esté aplicada, la base no las conoce. */
-export const EXPORT_COLS = ['address', 'foreign_tax_id'];
-/** ¿El error dice que falta una columna? (Postgres 42703, PostgREST PGRST204): hay una migración sin aplicar. */
-export const isMissingColumn = e => ['42703', 'PGRST204'].includes(e?.code);
-/**
- * Lo que se manda a guardar: la fila sin las columnas nuevas que no cambiaron respecto de lo guardado (`prev`; null en un alta). Así, con la
- * migración de la Factura E sin aplicar, la ficha se sigue guardando mientras nadie cargue el domicilio ni la identificación tributaria.
- */
-export function clientPatch(row, prev = null) {
-  const out = { ...row };
-  for (const k of EXPORT_COLS) if ((out[k] ?? null) === (prev?.[k] ?? null)) delete out[k];
-  return out;
-}
-
-/**
- * Fila de `client` lista para guardar a partir del formulario. Reglas: CUIT solo dígitos; churned_on solo si está perdido;
- * al pasar a activo sin fecha de inicio, la fecha de inicio es hoy; la identificación tributaria en su país solo si es del exterior.
- */
-export function normalizeClient(d, today) {
-  const status = d.status || 'onboarding';
-  const row = {
-    name: textOrNull(d.name), legal_name: textOrNull(d.legal_name), cuit: String(d.cuit ?? '').replace(/\D/g, '') || null,
-    tax_condition: d.tax_condition || 'RI', country: (textOrNull(d.country) || 'AR').toUpperCase(), currency: (textOrNull(d.currency) || 'ARS').toUpperCase(),
-    status, health: d.health || 'good', owner_id: d.owner_id || null, industry: textOrNull(d.industry), website: textOrNull(d.website), notes: textOrNull(d.notes),
-    started_on: d.started_on || null, churned_on: status === 'churned' ? d.churned_on || null : null,
-    address: textOrNull(d.address), foreign_tax_id: null,
-  };
-  // La identificación tributaria en su país es solo de clientes del exterior (el campo no se muestra para los demás).
-  if (isForeign(row)) row.foreign_tax_id = textOrNull(d.foreign_tax_id);
-  if (status === 'active' && !row.started_on) row.started_on = today;
-  return row;
-}
-
-export function normalizeContact(ct) {
-  return { id: ct.id || undefined, client_id: ct.client_id, name: textOrNull(ct.name), role: textOrNull(ct.role), email: textOrNull(ct.email)?.toLowerCase() || null,
-    phone: textOrNull(ct.phone), whatsapp: !!ct.whatsapp && !!textOrNull(ct.phone), is_primary: !!ct.is_primary, notes: textOrNull(ct.notes) };
-}
-
-export function normalizeAccess(a, today) {
-  const status = a.status || 'requested';
-  return { id: a.id || undefined, client_id: a.client_id, platform: a.platform, account_ref: textOrNull(a.account_ref), status,
-    granted_on: status === 'requested' ? null : (a.granted_on || (status === 'granted' ? today : null)), notes: textOrNull(a.notes) };
-}
-
-/** [{ currency, cents }] → sumado por moneda (nunca se mezclan monedas), en orden de moneda. */
-export function sumByCurrency(items) {
-  const m = new Map();
-  for (const { currency, cents } of items) if (cents) m.set(currency, (m.get(currency) || 0) + Number(cents));
-  return [...m].map(([currency, cents]) => ({ currency, cents })).sort((a, b) => a.currency.localeCompare(b.currency));
-}
-/** Fee mensual total de los retainers activos de un cliente en `period`, por moneda. */
-export function monthlyFees(projects, clientId, period, fees = []) {
-  return sumByCurrency(projects.filter(p => p.client_id === clientId && p.kind === 'retainer' && p.status === 'active' && !p.archived_at && A.retainerRunsIn(p, period))
-    .map(p => ({ currency: p.currency, cents: A.feeFor(p, period, fees) })));
-}
-/** Saldo abierto y vencido de un cliente (facturas emitidas con saldo), por moneda. */
-export function balances(invoices, clientId, today, grace = 0) {
-  const open = invoices.filter(i => i.client_id === clientId && i.status === 'issued' && A.balanceOf(i) > 0);
-  const overdue = open.filter(i => A.invoiceDisplayStatus(i, today, grace) === 'overdue');
-  const by = list => sumByCurrency(list.map(i => ({ currency: i.currency, cents: A.balanceOf(i) })));
-  return { open: by(open), overdue: by(overdue), openCount: open.length, overdueCount: overdue.length };
-}
-/** Grupo del filtro segmentado: Activos = activos + onboarding. */
-export const statusGroup = s => (s === 'active' || s === 'onboarding' ? 'active' : s);
-/** ¿El cliente coincide con la búsqueda? (nombre, razón social, industria o CUIT con o sin guiones). */
-const fold = s => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
-export function matchClient(c, q) {
-  q = fold(q).trim(); if (!q) return true;
-  const digits = q.replace(/\D/g, '');
-  return [c.name, c.legal_name, c.industry].some(v => fold(v).includes(q)) || (digits.length >= 3 && digits.length === q.replace(/[\s.-]/g, '').length && (c.cuit || '').includes(digits));
-}
-
-/** Los gastos y el margen usan tres meses cerrados. El tope y el consumo de un puntual cuentan desde su inicio. */
-export function clientWorkQuery(projects, today, { hours, finance }) {
-  const ids = projects.map(p => p.id), from = A.addMonths(A.periodOf(today), finance ? -3 : -1);
-  const ranges = [];
-  if (ids.length && (finance || hours)) ranges.push({ p_from: from, p_to: today, p_project_ids: ids });
-  const older = projects.filter(p => p.kind === 'one_off' && p.start_on < from &&
-    ((finance && p.pricing === 'capped') || (hours && !p.archived_at && ['active', 'paused'].includes(p.status))));
-  // project_usage acepta hasta diez años por consulta. Cada tramo termina antes de empezar el siguiente.
-  const first = older.map(p => A.periodOf(p.start_on)).sort()[0];
-  if (first) {
-    for (const range of usageRanges(first, A.addDays(from, -1))) {
-      const active = older.filter(p => p.start_on <= range.p_to);
-      ranges.push({ ...range, p_project_ids: active.map(p => p.id) });
-    }
-  }
-  return { ids, from, ranges, finance, hours, today };
-}
-/** Monedas sin tipo de cambio en alguna de las fechas (para decir cuál falta). */
-export function missingRates(currencies, rates, base, dates) {
-  return [...new Set(currencies)].filter(c => c && dates.some(d => A.rateOn(rates, c, d, base) == null)).sort();
-}
-/** Consumo de un proyecto para la barra .burn: retainer → mes en curso; puntual → presupuesto total. */
-export function projectBurn(p, entries, fees, today, { warnPct = 80, critPct = 100 } = {}) {
-  if (p.kind === 'retainer') {
-    const period = A.periodOf(today);
-    if (!A.retainerRunsIn(p, period)) return null;
-    const r = A.retainerPeriod(p, period, entries, { today, fees, warnPct, critPct });
-    return { used: r.used, total: r.available, pct: r.burn_pct, elapsed: r.elapsed_pct, pace: r.pace, fee: r.fee_cents, rollover: r.rollover_in };
-  }
-  const b = A.oneOffBudget(p, entries, { warnPct, critPct });
-  let elapsed = null;
-  if (p.start_on && p.end_on && p.end_on > p.start_on) elapsed = Math.max(0, Math.min(100, ((A.dayNum(today) - A.dayNum(p.start_on)) / (A.dayNum(p.end_on) - A.dayNum(p.start_on))) * 100));
-  return { used: b.used, total: b.budget, pct: b.burn_pct, elapsed, pace: b.pace, fee: null, rollover: 0 };
-}
-/** Ritmo de los entregables (A.deliverableProgress.pace) → texto de la barra. */
-export const DELIVERY_TEXT = { done: 'Completo', ok: 'Al día', behind: 'Atrasado' };
-/**
- * Avance de entregables de un proyecto para la barra .burn (la medida del proyecto cuando la agencia no carga horas):
- * mensual → lo entregado en el mes en curso; puntual → el total hasta hoy. null si el mensual no corre este mes.
- * Devuelve { done, planned, pct, elapsed, pace, tone, label }; sin entregables definidos: planned 0 y pace null.
- */
-export function projectDelivery(p, deliverables, logs, today) {
-  const period = A.periodOf(today);
-  if (p.kind === 'retainer' && !A.retainerRunsIn(p, period)) return null;
-  const mine = (deliverables || []).filter(d => d.project_id === p.id), ids = new Set(mine.map(d => d.id));
-  const d = A.deliverableProgress(p, period, mine, (logs || []).filter(l => ids.has(l.deliverable_id)), { today });
-  return { done: d.done, planned: d.planned, pct: Math.min(100, Math.max(0, d.pct || 0)), elapsed: d.elapsed_pct, pace: d.pace,
-    tone: d.pace === 'behind' ? 'warn' : 'ok', label: DELIVERY_TEXT[d.pace] || '' };
-}
-
-/** ¿Lo que escribió la persona es el nombre del cliente? (sin distinguir mayúsculas ni espacios de más, igual que delete_client). */
+// Las reglas puras viven en packages/client/src/clients/model.js (las comparte apps/web); se reexportan para los tests de esta pantalla.
+export { isClientAdmin, COUNTRIES, isForeign, exportCountryHint, EXPORT_COLS, isMissingColumn, clientPatch, normalizeClient, normalizeContact, normalizeAccess, sumByCurrency, monthlyFees, balances, statusGroup, matchClient, clientWorkQuery, missingRates, projectBurn, DELIVERY_TEXT, projectDelivery } from '../../../../packages/client/src/clients/model.js';
 export { confirmsName };
+
 
 if (demo) mergeDemoLinks(table('share_link').rows());   // links del portal creados en esta demo (la pestaña del portal los ve igual)
 
 // ---------------------------------------------------------------- componente
-const blankDraft = () => ({ name: '', legal_name: '', cuit: '', tax_condition: 'RI', country: 'AR', currency: cfg.CURRENCY || 'ARS', status: 'onboarding', health: 'good',
-  owner_id: app()?.me?.id || '', industry: '', website: '', notes: '', started_on: '', churned_on: '', address: '', foreign_tax_id: '' });
-const draftOf = c => ({ name: c.name || '', legal_name: c.legal_name || '', cuit: c.cuit ? A.fmtCuit(c.cuit) : '', tax_condition: c.tax_condition || 'RI', country: c.country || 'AR',
-  currency: c.currency || 'ARS', status: c.status, health: c.health || 'good', owner_id: c.owner_id || '', industry: c.industry || '', website: c.website || '',
-  notes: c.notes || '', started_on: c.started_on || '', churned_on: c.churned_on || '', address: c.address || '', foreign_tax_id: c.foreign_tax_id || '' });
-const localInput = (d = new Date()) => { const p = n => String(n).padStart(2, '0'); return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}`; };
-const FIELD_LABEL = { name: 'Nombre comercial', legal_name: 'Razón social', cuit: 'CUIT', tax_condition: 'Condición fiscal', country: 'País', currency: 'Moneda', status: 'Estado', health: 'Salud', churned_on: 'Fecha de baja', website: 'Web', notes: 'Notas', address: 'Domicilio', foreign_tax_id: 'Identificación tributaria' };
-const ACT_ICON = { note: 'pencil', call: 'phone', meeting: 'users', email: 'mail', whatsapp: 'message' };
-const STATUS_CLASS = { onboarding: 'accent', active: '', paused: 'warn', churned: 'muted' };
-const HEALTH_PACE = { good: 'pace-ok', watch: 'pace-warn', risk: 'pace-over' };
-const ACCESS_CLASS = { granted: 'ok', requested: 'warn', revoked: 'muted' };
-const INV_CLASS = { draft: 'muted', issued: '', partial: 'accent', overdue: 'bad', paid: 'ok', void: 'muted' };
 
 function clientsPage() {
   return {
@@ -181,7 +30,7 @@ function clientsPage() {
     clients: [], members: [], projects: [], fees: [], invoices: [],
     q: '', show: 'active', owner: '', archived: false,
     // panel
-    mode: 'view', cid: null, tab: 'resumen', draft: blankDraft(), original: '', error: '', tried: false, errField: '',
+    mode: 'view', cid: null, tab: 'resumen', draft: blankDraft(app()?.me?.id || '', cfg.CURRENCY || 'ARS'), original: '', error: '', tried: false, errField: '',
     detail: null, detailError: '', detailGen: 0,
     work: null, workFor: null, workLoading: false, workError: '', workGen: 0,
     ct: null, ctError: '', ctField: '', ctOrig: '', ac: null, acError: '', acField: '', acOrig: '',
@@ -364,7 +213,7 @@ function clientsPage() {
     async openCreate() {
       if (!this.canManage) return app().toast('error', 'No tenés permiso para crear clientes', 'Pedile a quien administra la agencia que te dé «Crear y editar clientes».');
       if (app().page !== 'clients' && !(await app().go('clients'))) return;
-      this.mode = 'create'; this.cid = null; this.tab = 'datos'; this.draft = blankDraft(); this.original = this.draftKey; this.detail = null; this.resetForms();
+      this.mode = 'create'; this.cid = null; this.tab = 'datos'; this.draft = blankDraft(app()?.me?.id || '', cfg.CURRENCY || 'ARS'); this.original = this.draftKey; this.detail = null; this.resetForms();
       const d = this.$refs.drawer; if (!d.open) d.showModal();
       guardDialog(d, () => this.anyDirty);
       this.$nextTick(() => document.getElementById('cl-f-name')?.focus());

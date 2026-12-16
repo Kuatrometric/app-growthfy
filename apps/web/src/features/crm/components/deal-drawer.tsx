@@ -13,7 +13,7 @@ import { ConfirmDialog } from '../../../components/confirm-dialog.tsx';
 import { Dialog } from '../../../components/dialog.tsx';
 import { Icon } from '../../../components/icon.tsx';
 import { demo } from '../../../lib/env.ts';
-import { alpineHref, screenHref } from '../../../lib/screens.ts';
+import { alpineHref, screenHref, screenLink } from '../../../lib/screens.ts';
 import { useCurrentSession } from '../../../lib/session-context.ts';
 import { toast } from '../../../lib/toast.ts';
 import { useActivity } from '../api/get-crm.ts';
@@ -220,7 +220,7 @@ export function DealDrawer({ opened, data, view, actions, valueDiff, endPosition
                         <section><p><strong>{'Ganada ' + (current.won_at ? fmt.fmtShort(fmt.dayIn(current.won_at)) : '')}</strong></p>
                           <div className="row gap-sm wrap mt-xs">
                             {canProjects && current.client_id && <a className="btn" data-size="sm" data-variant="outline" href={alpineHref('proyectos', persona)}><Icon name="folder" />Crear proyecto</a>}
-                            {current.client_id && session.has('clientes:view') && <a className="btn" data-size="sm" data-variant="outline" href={alpineHref('clientes/' + current.client_id, persona)}><Icon name="building" />Ver el cliente</a>}
+                            {current.client_id && session.has('clientes:view') && <a className="btn" data-size="sm" data-variant="outline" href={screenLink('clients', persona, { open: current.client_id })}><Icon name="building" />Ver el cliente</a>}
                             {canProposals && <a className="btn" data-size="sm" data-variant="ghost" href={newProposalHref}><Icon name="file-text" />Crear propuesta</a>}
                             <button type="button" className="btn" data-size="sm" data-variant="ghost" onClick={() => void moveDeal(current.id, 'negotiation')}>Reabrir</button>
                           </div></section></div>

@@ -254,7 +254,9 @@ function strategyPage() {
     },
     openFromHash() {
       const m = location.hash.match(/^#\/estrategia\/([^/?#]+)/);
-      if (m && this.clients.some(c => c.id === decodeURIComponent(m[1]))) this.openStrategy(decodeURIComponent(m[1]));
+      // «?from=clients»: se entró desde la ficha del cliente (que vive en apps/web); «volver» lleva ahí
+      const from = new URLSearchParams(location.hash.split('?')[1] || '').get('from') || undefined;
+      if (m && this.clients.some(c => c.id === decodeURIComponent(m[1]))) this.openStrategy(decodeURIComponent(m[1]), { from });
     },
 
     // ---- lista
@@ -304,7 +306,7 @@ function strategyPage() {
     setBase(s) {
       this.base = s; this.form = toForm(s || emptyStrategy(this.cid)); this.original = this.formKey; this.tried = false; this.saveError = '';
     },
-    /** Abre la estrategia del cliente (o el editor vacío si todavía no tiene). Desde otros módulos: app().go('strategy'); instanceOf('strategy').openStrategy(id). */
+    /** Abre la estrategia del cliente (o el editor vacío si todavía no tiene). Desde otros módulos: app().go('strategy'); instanceOf('strategy').openStrategy(id). Desde apps/web: #/estrategia/<id>?from=clients. */
     async openStrategy(client_id, { from } = {}) {
       this.fromClient = from === 'clients' ? client_id : null;   // vino de la ficha del cliente: «volver» lleva ahí
       if (app().page !== 'strategy') app().go('strategy');
@@ -329,7 +331,7 @@ function strategyPage() {
       if (!id) return this.closeEditor(force);
       if (!force && this.dirty && this.canEdit) return this.confirm('¿Descartar los cambios?', 'Los cambios que no guardaste se pierden.', 'Descartar cambios', () => this.back(true), true);
       this.fromClient = null; this.closeEditor(true);
-      if (await app().go('clients')) instanceOf('clients')?.openClient(id, { tab: 'estrategia' });
+      await app().go('clients', { open: id, tab: 'estrategia' });   // Clientes vive en apps/web: ?open=<id>&tab=estrategia
     },
     closeEditor(force = false) {
       if (!force && this.dirty && this.canEdit) return this.confirm('¿Descartar los cambios?', 'Los cambios que no guardaste se pierden.', 'Descartar cambios', () => this.closeEditor(true), true);
